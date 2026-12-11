@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理後台 · AI 工作台</title>
+<meta name="description" content="AI 工作台：單位窗口的工作台，以及平台管理員的管理後台">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0;margin-right:auto}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.icon-btn .ic{width:17px;height:17px}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1000px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:18px}
+
+/* ============ 共用元件 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-3);gap:2px}
+.seg button{height:30px;padding:0 11px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.badge .ic{width:12px;height:12px}
+.l1{--lc:var(--l1)} .l2{--lc:var(--l2)} .l3{--lc:var(--l3)}
+.badge.lv{color:var(--lc);background:color-mix(in srgb,var(--lc) 11%,transparent)}
+.badge.ttl{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:9px 10px 9px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px);min-height:40px}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{margin-left:6px;padding:4px 10px;border-radius:8px;font-weight:700;color:var(--bg);background:color-mix(in srgb,var(--bg) 18%,transparent)}
+.scrim{display:none}
+@keyframes fade{from{opacity:0}}
+
+/* ============ 窗口工作台／管理後台 ============ */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:16px 0}
+.st{padding:0 20px;border-left:1px solid var(--border)}
+.st:first-child{border-left:0}
+.st small{font-size:12.5px;color:var(--text-3)}
+.st b{display:block;font:700 22px/1.35 Inter,"Noto Sans TC",sans-serif}
+.st b span{font-size:13px;font-weight:600;color:var(--text-3);margin-left:3px}
+.st em{display:block;font-style:normal;font-size:12.5px;color:var(--text-3)}
+.st.warn b{color:var(--warn)}
+.jump{position:sticky;top:60px;z-index:10;display:flex;gap:6px;flex-wrap:wrap;padding:8px 0;margin:-6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent)}
+.jump a{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2)}
+.jump a:hover{color:var(--text);border-color:var(--border-2)}
+.jump button{height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;color:var(--text-2);cursor:pointer}
+.jump button:hover{color:var(--text);border-color:var(--border-2)}
+.jump button[aria-selected="true"]{color:var(--text);font-weight:600;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.gate{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:13.5px}
+.gate .ic{width:15px;height:15px;flex:none}
+.gate.ok{color:var(--text-2)} .gate.ok .ic{color:var(--ok)}
+.gate.no{color:var(--warn);font-weight:600}
+.t .src{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--text-3)}
+.nowrap{white-space:nowrap}
+.dlg-sub{margin:3px 0 0;font-size:13px;color:var(--text-3)}
+.gate-form{display:grid;grid-template-columns:1.4fr 1fr;gap:16px 20px}
+.gate-rate{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2);white-space:nowrap}
+.gate-rate input{width:96px!important;text-align:right}
+.hint{margin:6px 0 0;font-size:12.5px;color:var(--text-3)}
+#gRateTxt b{color:var(--text)} #gRateTxt .no{color:var(--warn);font-weight:600}
+.sp-l{margin-right:auto;font-size:12.5px}
+@media (max-width:720px){.gate-form{grid-template-columns:1fr}}
+.done-more{margin-top:6px;border-top:1px solid var(--border);padding-top:8px}
+.done-more summary{cursor:pointer;font-size:13px;color:var(--text-3);padding:4px 0}
+.done-more summary:hover{color:var(--text)}
+.jump em{min-width:18px;padding:0 6px;border-radius:99px;font:600 11.5px/18px Inter,sans-serif;font-style:normal;text-align:center;color:var(--on-accent);background:var(--accent)}
+.sec{scroll-margin-top:calc(76px + var(--jump-h, 48px));padding:18px 20px}
+.sec-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.sec-h h2{margin:0;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sec-h h2 .ic{width:18px;height:18px;color:var(--accent)}
+.sec-h p{margin:3px 0 0;font-size:13px;color:var(--text-3)}
+.sub-h{margin:18px 0 4px;font-size:13.5px;color:var(--text-2)}
+.item{display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--border)}
+.sec-h + .item,.sub-h + .item{border-top:0}
+.item .body{flex:1;min-width:0}
+.item b{font-size:14px}
+.item .sub{display:block;font-size:12.5px;color:var(--text-3);margin-top:2px}
+.item .txt{margin:4px 0 0;font-size:13.5px;line-height:1.65;color:var(--text-2)}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:52%}
+.item.done .body{opacity:.6}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
+.checks{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;color:var(--text-2)}
+.checks span{display:inline-flex;align-items:center;gap:4px}
+.checks .ic{width:13px;height:13px}
+.checks .ok{color:var(--ok)}
+.checks .warn{color:var(--warn)}
+.pre{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;line-height:1.7;color:var(--text-2);white-space:pre-wrap}
+.ret{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12.5px;color:var(--text-3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:12.5px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s,opacity .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:14px;height:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{opacity:.92;color:var(--on-accent)}
+.btn.danger:hover{color:var(--err);border-color:color-mix(in srgb,var(--err) 40%,var(--border))}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.badge.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.badge.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.badge.err{color:var(--err);background:color-mix(in srgb,var(--err) 11%,transparent)}
+.badge.mute{color:var(--text-3);background:var(--surface-3)}
+.badge.beta{color:var(--beta);background:color-mix(in srgb,var(--beta) 12%,transparent)}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 32px;margin-top:6px}
+.bar{display:grid;grid-template-columns:118px minmax(0,1fr) 104px;align-items:center;gap:10px;font-size:13px}
+.bar .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)}
+.bar .track{height:8px;border-radius:5px;background:var(--surface-3);overflow:hidden}
+.bar .track i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.bar.low .track i{background:var(--warn)}
+.bar.low .t{color:var(--warn);font-weight:600}
+.bar em{font:600 12.5px Inter,sans-serif;font-style:normal;text-align:right;color:var(--text-2)}
+.bar em small{font-weight:400;color:var(--text-3)}
+.note{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;line-height:1.65;color:var(--text-2)}
+.note.warn{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--text)}
+.note.warn .ic{color:var(--warn)}
+.note .ic{width:15px;height:15px;margin-top:3px;color:var(--text-3)}
+.table-wrap{overflow-x:auto;margin:0 -4px}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px;min-width:660px}
+.t th{text-align:left;font-size:12.5px;font-weight:500;color:var(--text-3);padding:8px 10px;border-bottom:1px solid var(--border)}
+.t td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.t tr:last-child td{border-bottom:0}
+.dots{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--border-2)}
+.dots i.on{background:var(--ok)}
+.num{font-family:Inter,sans-serif;white-space:nowrap}
+.t .r{text-align:right;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.u-stats{padding:4px 0 14px}
+/* 統計範圍 */
+.scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.scope .sc-l{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-2)}
+.scope .sc-l .ic{width:16px;height:16px;color:var(--accent)}
+.scope .sc-r{margin-left:auto;font-size:12.5px;color:var(--text-3)}
+.scope input.select{width:146px;padding:0 8px;font-family:inherit}
+#out.loading .sec{opacity:.55;transition:opacity .15s}
+/* 使用趨勢：單一數列的柱狀圖，柱寬最多 24px、上緣圓角、柱子之間留 2px */
+.trend{display:flex;align-items:flex-end;gap:2px;height:132px;padding-top:20px;margin-top:6px;border-bottom:1px solid var(--border)}
+.trend .c{position:relative;flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:4px 4px 0 0;outline:none}
+.trend .c i{display:block;width:100%;max-width:24px;height:var(--h);border-radius:4px 4px 0 0;background:var(--accent)}
+.trend .c:hover,.trend .c:focus-visible{background:var(--surface-2)}
+.trend .c:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.trend .c em{position:absolute;bottom:calc(var(--h) + 3px);font:600 11.5px Inter,sans-serif;font-style:normal;color:var(--text-2);white-space:nowrap}
+.trend-x{display:flex;justify-content:space-between;margin-top:5px;font-size:12px;color:var(--text-3)}
+.t-more{margin-top:8px;font-size:13px;color:var(--text-2)}
+.t-more summary{cursor:pointer;color:var(--text-3)}
+.t-more .table-wrap{max-height:260px;overflow-y:auto;margin-top:6px}
+.tip{position:fixed;z-index:80;pointer-events:none;padding:6px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-md);font-size:12.5px;color:var(--text-3)}
+.tip b{display:block;font:700 14px Inter,sans-serif;color:var(--text)}
+.t tr.idle td{color:var(--text-3)}
+.item .sub.proxy{display:flex;align-items:center;gap:5px;color:var(--text-2)}
+.item .sub.proxy .ic{width:14px;height:14px;color:var(--accent)}
+/* 長表格分頁：每頁 10 筆 */
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;font-size:12.5px;color:var(--text-3)}
+.pager span{margin-right:auto}
+.miss{font-size:12.5px;color:var(--text-3)}
+.deny{padding:56px 20px;text-align:center}
+.deny > .ic{width:34px;height:34px;color:var(--text-3)}
+.deny h2{margin:12px 0 6px;font-size:18px}
+.deny p{margin:4px auto;max-width:460px;color:var(--text-2);font-size:14px;line-height:1.7}
+.deny .demo{margin-top:14px;font-size:13px;color:var(--text-3)}
+.reset{display:block;margin:2px auto 0;font-size:12.5px;color:var(--text-3);text-decoration:underline}
+.none{margin:6px 0 2px;font-size:13px;color:var(--text-3)}
+.select{height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);padding:0 8px;font-size:13px;color:var(--text-2);outline:none;cursor:pointer}
+.select:focus{border-color:var(--accent)}
+.select:disabled{opacity:.6;cursor:not-allowed}
+.t-acts{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+/* 帳號搜尋（與全部工具的搜尋框一致） */
+.u-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.u-tools small{font-size:12.5px;color:var(--text-3)}
+.f-search{position:relative;display:flex;align-items:center;flex:1 1 240px;max-width:340px}
+.f-search .ic{position:absolute;left:11px;width:16px;height:16px;color:var(--text-3);pointer-events:none}
+.f-search input{width:100%;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 12px 0 34px;outline:none}
+.f-search input:focus{border-color:var(--accent)}
+/* 範本審核的預覽：分類、用途說明 */
+.pv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:8px 0 0;font-size:13px;line-height:1.65;color:var(--text-2)}
+.pv dt{font-weight:600;color:var(--text-3)}
+.pv dd{margin:0}
+.btn.danger.solid{color:#fff;background:var(--err);border-color:var(--err)}
+.btn.danger.solid:hover{opacity:.92;color:#fff;border-color:var(--err)}
+/* 新增帳號：欄位橫向並排，整個視窗不捲動 */
+dialog{border:0;border-radius:18px;padding:0;width:min(720px,calc(100% - 32px));max-height:calc(100vh - 40px);background:var(--surface);color:var(--text);box-shadow:var(--shadow-md)}
+dialog::backdrop{background:rgba(20,18,14,.45)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:14px}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dlg-h h2{margin:0;font-size:19px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.field input,.field select{width:100%;height:38px;border:1px solid var(--border-2);border-radius:10px;padding:0 11px;font-size:14px;background:var(--surface);outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.form-err{padding:8px 12px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--err) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--err) 28%,var(--border))}
+.dlg-act{display:flex;gap:8px;justify-content:flex-end}
+dialog.dlg-s{width:min(480px,calc(100% - 32px))}
+#passAsk,#passDone,#askBody{display:flex;flex-direction:column;gap:12px}
+#askText{display:flex;flex-direction:column;gap:8px}
+#passAsk[hidden],#passDone[hidden]{display:none}
+.pass-p{margin:0;font-size:14px;line-height:1.65;color:var(--text-2)}
+.pass-l{font-size:13px;font-weight:600}
+.pass-box{display:flex;gap:8px}
+.pass-box input{flex:1;min-width:0;height:42px;border:1px solid var(--border-2);border-radius:10px;padding:0 12px;font:600 17px/1 ui-monospace,Consolas,monospace;letter-spacing:.04em;background:var(--surface-2,var(--surface));color:var(--text)}
+@media (max-width:720px){
+  .row3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0}
+  .stats .st:nth-child(3){border-left:0}
+  .bars{grid-template-columns:1fr}
+  .item{flex-wrap:wrap}
+  .item .acts{max-width:none;width:100%;justify-content:flex-start}
+  .sec{padding:16px}
+  .jump{top:60px}
+}
+
+/* ============ 響應式 ============ */
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .content{padding:4px 16px 32px;gap:14px}
+  .f-search{max-width:none;flex-basis:100%}
+  .filters .seg{margin-left:0}
+  .row{flex-wrap:wrap}
+  .r-t{flex-basis:calc(100% - 50px)}
+  .r-badges{margin-left:50px}
+  .r-act{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.6A2 2 0 0 0 6.1 21.5h11.8a2 2 0 0 0 1.7-2.9L14 9V3"/><path d="M7.2 15h9.6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="原型示意：「個人設定」頁面尚未製作"><span class="avatar">小</span><span><b>王小明</b><small>培訓發展部 · 專員</small></span></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><b id="crumbName">管理後台</b></nav>
+      <button class="icon-btn" data-toast="3 則新通知：知識庫已同步、Prompt 範本獲讚、新工具上線" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色"><svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg></button>
+    </header>
+
+    <main class="content">
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-shield"/></svg></span>
+          <div><h1 id="pageTitle">管理後台</h1><p id="pageDesc">Prompt 範本審核、知識庫維護、工具上線與稽核。</p></div>
+        </div>
+      </section>
+      <div id="out" style="display:flex;flex-direction:column;gap:16px"></div>
+    </main>
+  </div>
+</div>
+
+<!-- 新增帳號 -->
+<dialog id="userDlg" aria-labelledby="userTitle">
+  <form class="dlg" id="userForm">
+    <div class="dlg-h"><h2 id="userTitle">新增帳號</h2><button class="icon-btn" type="button" data-close-user aria-label="關閉"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="row3">
+      <div class="field"><label for="uName">姓名</label><input id="uName" required maxlength="30" autocomplete="off"></div>
+      <div class="field"><label for="uEmail">Email</label><input id="uEmail" type="email" required autocomplete="off"></div>
+      <div class="field"><label for="uPass">初始密碼（至少 10 個字元）</label><input id="uPass" required minlength="10" autocomplete="new-password"></div>
+      <div class="field"><label for="uUnit">單位</label><select id="uUnit" required></select></div>
+      <div class="field"><label for="uTitle">職稱</label><input id="uTitle" maxlength="30" autocomplete="off"></div>
+      <div class="field"><label for="uRole">身分</label><select id="uRole"></select></div>
+    </div>
+    <div class="form-err" id="userErr" role="alert" hidden></div>
+    <div class="dlg-act"><button class="btn" type="button" data-close-user>取消</button><button class="btn primary" type="submit" id="userSubmit">新增帳號</button></div>
+  </form>
+</dialog>
+
+<!-- 重設密碼：先確認，再顯示一次臨時密碼 -->
+<dialog id="passDlg" aria-labelledby="passTitle" class="dlg-s">
+  <div class="dlg">
+    <div class="dlg-h"><div><h2 id="passTitle">重設密碼</h2><p class="dlg-sub" id="passSub"></p></div><button class="icon-btn" type="button" data-close-pass aria-label="關閉"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="passAsk">
+      <p class="pass-p">平台會產生一組新的臨時密碼，舊密碼立刻失效，這個人目前的登入也會被登出。帳號如果因為密碼打錯太多次被鎖住，也會一併解鎖。</p>
+      <div class="form-err" id="passErr" role="alert" hidden></div>
+      <div class="dlg-act"><button class="btn" type="button" data-close-pass>取消</button><button class="btn primary" type="button" id="passGo">重設密碼</button></div>
+    </div>
+    <div id="passDone" hidden>
+      <label class="pass-l" for="passVal">臨時密碼</label>
+      <div class="pass-box"><input id="passVal" readonly><button class="btn" type="button" id="passCopy">複製</button></div>
+      <p class="pass-p">這組密碼<b>只會顯示這一次</b>。請當面或用電話交給本人，不要寄 Email；請對方登入後，從左下角帳號選單的「變更密碼」換成自己的密碼。</p>
+      <div class="dlg-act"><button class="btn primary" type="button" data-close-pass>完成</button></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- 改身分、停用帳號：先說明影響，確認後才送出 -->
+<dialog id="askDlg" aria-labelledby="askTitle" class="dlg-s">
+  <div class="dlg">
+    <div class="dlg-h"><div><h2 id="askTitle"></h2><p class="dlg-sub" id="askSub"></p></div><button class="icon-btn" type="button" data-close-ask aria-label="關閉"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="askBody">
+      <div id="askText"></div>
+      <div class="form-err" id="askErr" role="alert" hidden></div>
+      <div class="dlg-act"><button class="btn" type="button" data-close-ask id="askNo">取消</button><button class="btn primary" type="button" id="askGo"></button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="gateDlg" aria-labelledby="gateTitle">
+  <form class="dlg" id="gateForm">
+    <div class="dlg-h"><div><h2 id="gateTitle">更新上線條件</h2><p class="dlg-sub">填入最新的核對與審查結果，四個條件都達成後，就能把工具改為「可使用」。</p></div><button class="icon-btn" type="button" data-close-gates aria-label="關閉"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="gate-form">
+      <div class="field"><label>正確率（抽樣核對）</label>
+        <div class="gate-rate">核對了<input id="gSampled" type="number" min="1" max="100000" step="1" required aria-label="核對了幾筆">筆，其中<input id="gCorrect" type="number" min="0" step="1" required aria-label="正確幾筆">筆正確</div>
+        <p class="hint" id="gRateTxt" aria-live="polite"></p></div>
+      <div class="field"><label for="gTarget">目標正確率</label><div class="gate-rate"><input id="gTarget" type="number" min="50" max="100" step="1" required>%</div><p class="hint">抽樣結果要達到這個比例才算通過</p></div>
+      <div class="field"><label>資安審查</label><div class="seg" id="gReview" role="group" aria-label="資安審查"><button type="button" data-v="1">通過</button><button type="button" data-v="0">還沒審查</button></div></div>
+      <div class="field"><label>使用說明</label><div class="seg" id="gDocs" role="group" aria-label="使用說明"><button type="button" data-v="1">完成</button><button type="button" data-v="0">撰寫中</button></div></div>
+    </div>
+    <div class="form-err" id="gateErr" role="alert" hidden></div>
+    <div class="dlg-act"><span class="miss sp-l">儲存後會記在稽核紀錄</span><button class="btn" type="button" data-close-gates>取消</button><button class="btn primary" type="submit" id="gateSubmit">儲存</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  // 一般同仁沒有權限；單位窗口看本單位的待辦；平台管理員看全平台
+  const ROLE = document.documentElement.dataset.role || 'staff';
+  const LIVE = Boolean(window.AIWB); // 由伺服器送出的頁面才有 AIWB；雙擊開檔時維持原型
+  const Q = (LIVE && AIWB.data.queue) || { templates: [], reports: [], gaps: [], uploads: [], requests: [] };
+  const A = (LIVE && AIWB.data.admin) || { units: [], totals: { calls: 0, users: 0 }, feedback: [], tools: [], audits: [], users: [], requests: [] };
+  const STORE = 'aiwb-admin-v1';
+  const fresh = () => ({ tpl: {}, rpt: {}, gap: {}, up: {}, fb: {}, perm: null, launch: {} });
+  // db 記這次處理的結果；原型存在本機，連上伺服器時只用來更新畫面
+  let db = Object.assign(fresh(), LIVE ? {} : store.get(STORE, {}));
+  const save = () => { if (!LIVE) store.set(STORE, db); };
+  // userQ：帳號管理的搜尋字；fbNow：這次在畫面上剛處理的試用回報（先留在原位，重新整理後才收起來）
+  const state = { preview: null, returning: null, users: A.users, userQ: '', fbNow: new Set(), downs: new Set(Q.reports.filter((r) => r.down).map((r) => r.tpl_id)) };
+
+  const two = (n) => String(n).padStart(2, '0');
+  const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  // 伺服器時間轉成「今天 14:20」「昨天 09:12」「11/2 10:35」
+  function when(at) {
+    const d = new Date(at);
+    const days = Math.round((dayStart(new Date()) - dayStart(d)) / 864e5);
+    const time = `${two(d.getHours())}:${two(d.getMinutes())}`;
+    return days === 0 ? `今天 ${time}` : days === 1 ? `昨天 ${time}` : `${d.getMonth() + 1}/${d.getDate()} ${time}`;
+  }
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  function toast(msg, icon = 'check') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${esc(msg)}</span>`;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  /* ---------- 單位窗口的資料（培訓發展部，內容皆為示意） ---------- */
+  // 「填空」和 Prompt 範本庫的用詞一致：{大括號} 是同仁使用時要填的地方；沒有填空只是提醒，不擋核准
+  const tplChecks = (body) => [['ok', '沒有發現個資'], /\{[^}]+\}/.test(body) ? ['ok', '有填空，同仁可以填自己的內容'] : ['warn', '沒有填空，同仁會照原文使用']];
+  // liaison：平台管理員看全機構的單位待辦時，伺服器標出由哪個單位的窗口處理（空字串＝沒有窗口，要由管理員處理；舊版伺服器沒有這個欄位）
+  const TPLS = LIVE ? Q.templates.map((t) => ({ id: t.id, title: t.title, by: t.by_name, when: `${when(t.created_at)} `, checks: tplChecks(t.body), body: t.body, cat: t.cat || '', desc: t.descr || '', liaison: t.liaison })) : [
+    { id: 'p1', title: '講師邀請信（正式版）', cat: '寫作', desc: '邀請外部講師授課的正式信件，填入講師與課程資訊就能寄出。', by: '培訓發展部 · 張專員', when: '3 天前', checks: [['ok', '沒有發現個資'], ['ok', '有填空，同仁可以填自己的內容'], ['warn', '範例內容偏長']],
+      body: '請以正式、禮貌的語氣，邀請 {講師姓名} 擔任「{課程名稱}」講師。\n內容包含：課程日期與時數、授課對象、鐘點費標準，並請對方於 {回覆期限} 前回覆。' },
+    { id: 'p2', title: '課程招生 FAQ 整理', cat: '客服', desc: '從課程簡章整理學員最常問的問題與回答。', by: '培訓發展部 · 王專員', when: '昨天', checks: [['ok', '沒有發現個資'], ['ok', '有填空，同仁可以填自己的內容'], ['ok', '和既有範本不重複']],
+      body: '請根據以下 {課程簡章}，整理學員最常問的 5 個問題與回答，回答要引用簡章原文，找不到資料的問題請標示「需洽承辦人」。' },
+  ];
+  const RET_REASONS = ['和既有範本重複', '含有不宜公開的內部資訊', '用途說明不夠清楚'];
+  const DECLINE_REASONS = ['已有工具可以處理', '需要串接機構內系統，AI 無法單獨完成', '會用到 L3 資料，要等機構內模型', '先觀察其他單位是否也需要'];
+  // 工具需求：同仁在「全部工具」按「提出新需求」送出；資訊部（管理員）評估，需求單位的窗口看得到進度
+  function requestItem(r, canDecide) {
+    const st = r.status === 'planned' ? `<span class="badge ok">${ic('check')}已排入規劃</span>`
+      : r.status === 'declined' ? '<span class="badge mute">暫不採用</span>' : '<span class="badge mute">資訊部評估中</span>';
+    const acts = canDecide && r.status === 'open'
+      ? `<button class="btn danger" data-req-decline="${r.id}">暫不採用</button><button class="btn primary" data-req-plan="${r.id}">${ic('check')}排入規劃</button>` : st;
+    return `<div class="item ${r.status === 'open' ? '' : 'done'}"><div class="body"><b>${esc(r.name)}</b><span class="sub">${esc(r.by_name || '同仁')}（${esc(r.unit || '')}）· ${when(r.created_at)} · 會用到 L${r.lv} 資料</span>
+      ${r.descr ? `<p class="txt">${esc(r.descr)}</p>` : ''}${r.status === 'declined' && r.note ? `<p class="txt">暫不採用的原因：${esc(r.note)}</p>` : ''}
+      ${state.declining === r.id ? `<div class="ret">暫不採用的原因：${DECLINE_REASONS.map((x, i) => `<button class="btn" data-req-reason="${i}">${x}</button>`).join('')}</div>` : ''}</div>
+      <div class="acts">${acts}</div></div>`;
+  }
+  const PII = '含個資或機密';
+  const DOWN = 'aiwb-tpl-down'; // 已下架的範本，「Prompt 範本庫」和站內搜尋都會讀這份
+  const REPORTS = LIVE ? Q.reports.map((r) => ({ id: r.id, tpl: r.tpl_id, title: r.title, by: r.by_name, type: r.type, t: r.text, unit: r.unit || '', when: when(r.created_at), done: r.status === 'done', proxy: r.proxy, owner: r.owner_unit, liaison: r.liaison })) : [
+    { id: 'r1', tpl: 't7', title: '問卷開放意見歸納', by: '培訓發展部 · 王專員', type: PII, t: '範例裡的代表性原文看起來像真實學員的留言，建議確認有沒有去識別化。', unit: '客服營運部', when: '今天 11:20' },
+    { id: 'r2', tpl: 't7', title: '問卷開放意見歸納', by: '培訓發展部 · 王專員', type: '結果有誤', t: '意見只有十幾則時，還是硬分成 3 個主題，建議註明適用的筆數。', unit: '創新科技部', when: '昨天' },
+  ];
+  REPORTS.forEach((r) => { if (r.done) db.rpt[r.id] = 'done'; });
+  const GAPS = LIVE ? Q.gaps.map((g) => ({ id: g.id, q: g.question, n: g.n, space: g.space, spaceId: g.space_id, liaison: g.liaison })) : [
+    { id: 'g1', q: 'TCFD 和 ISSB 的揭露要求差在哪裡？', n: 7, space: '課程講義與錄影', spaceId: 'course' },
+    { id: 'g2', q: '第 3 堂上課錄影什麼時候會上傳？', n: 3, space: '課程講義與錄影', spaceId: 'course' },
+  ];
+  const UPLOADS = LIVE ? Q.uploads.map((d) => ({ id: d.id, name: d.name, by: d.uploader, when: `${when(d.created_at)} `, space: d.space, excerpt: d.excerpt, liaison: d.liaison })) : [
+    { id: 'u1', name: '金融 AI 應用講義（2026 下半年修訂）.pdf', by: '創新科技部 · 李專員', when: '今天 09:12', space: '課程講義與錄影' },
+  ];
+
+  /* ---------- 平台管理員的資料 ---------- */
+  // [單位, 使用率 %, 人數, 本月用過的人數]
+  const UNITS = LIVE ? A.units.map((u) => [u.unit, u.pct, u.people, u.used]) : [['客服營運部', 96, 24], ['培訓發展部', 91, 30], ['資訊部', 90, 12], ['創新科技部', 88, 16], ['測驗行政部', 85, 18], ['研究部', 83, 20], ['出版傳播部', 80, 10],
+    ['國際交流部', 78, 8], ['行政管理部', 76, 14], ['公共關係部', 72, 8], ['認證業務部', 68, 12], ['數位學習部', 64, 10], ['金融教育部', 47, 10], ['職涯服務部', 41, 12]];
+  // Beta 工具的上線條件（與「全部工具」一致）：[代碼, 名稱, 一致率, 目標, 資安審查, 使用說明, 回報總數, 已處理]
+  const BETA = LIVE ? A.tools.filter((t) => t.status === 'beta').map((t) => [t.code, t.name, t.rate, t.target, t.review ? 1 : 0, t.docs ? 1 : 0, t.fbTotal, t.fbDone, t.sampled, t.correct, t.gateBy, t.gateAt]) : [
+    ['GEN-05', '開放資料查詢', 96, 95, 1, 1, 6, 4], ['IT-01', '網站運作監控', 88, 95, 1, 1, 11, 7], ['IT-02', '資安事件分析', 84, 95, 0, 1, 5, 2],
+    ['FIN-01', '開班企劃助理', 93, 90, 1, 0, 9, 9], ['FIN-02', '課程 AI 助教', 92, 95, 1, 1, 14, 10], ['PUB-03', '履歷初篩', 90, 95, 0, 1, 4, 3],
+    ['INT-01', '國際交流知識庫', 94, 95, 1, 0, 3, 3], ['PR-02', '公關名單更新', 96, 95, 1, 1, 5, 3], ['EXM-02', '題庫健檢', 89, 95, 1, 0, 7, 4],
+    ['EXM-03', '評閱與評鑑輔助', 86, 90, 1, 0, 12, 6], ['EXM-04', '報名預測與場次規劃', 91, 90, 1, 1, 3, 1], ['EXM-05', '測評數據分析', 92, 95, 1, 0, 2, 1],
+    ['CAR-01', '徵才文案與合規檢查', null, 90, 0, 1, 0, 0], ['EDU-01', '金融素養教案助理', null, 90, 0, 1, 0, 0], // 2026/11 剛開始試用，還沒有抽樣
+  ];
+  const PLAN = LIVE ? A.tools.filter((t) => t.status === 'plan').sort((a, b) => b.votes - a.votes).map((t) => [t.code, t.name, t.votes, '']) : [['ADM-01', '收支報表與預測', 23, '需先完成 MIS 與會計系統串接']];
+  const FEEDBACK = LIVE ? A.feedback.map((f) => ({ id: f.id, code: f.code, tool: f.tool, type: f.type, t: f.text, unit: f.unit || '', when: when(f.created_at), done: f.status === 'done' })) : [
+    { id: 'f1', code: 'PR-02', type: '結果有誤', t: '「職稱變更」提示的是半年前的舊新聞，資料已經過時。', unit: '公共關係部', when: '今天 10:05' },
+    { id: 'f2', code: 'PR-02', type: '功能建議', t: '希望可以一次匯出所有需要更新的名單。', unit: '公共關係部', when: '昨天' },
+    { id: 'f3', code: 'EXM-03', type: '結果有誤', t: '試教影片的建議分數，比委員實際評分高 2 分。', unit: '測驗行政部', when: '今天 09:40' },
+    { id: 'f4', code: 'EXM-03', type: '操作不順', t: '上傳影片後要等很久才有結果，畫面上沒有進度提示。', unit: '培訓發展部', when: '昨天' },
+    { id: 'f5', code: 'IT-01', type: '結果有誤', t: '半夜的例行備份被判成異常流量。', unit: '資訊部', when: '昨天' },
+    { id: 'f6', code: 'FIN-02', type: '結果有誤', t: '學員問第 4 堂的內容，助教回答卻引用了第 2 堂。', unit: '創新科技部', when: '2 天前' },
+    { id: 'f7', code: 'GEN-05', type: '操作不順', t: '找不到下載原始資料的按鈕。', unit: '研究部', when: '2 天前' },
+    { id: 'f8', code: 'EXM-04', type: '功能建議', t: '希望預測結果可以加上去年同期的實際人數對照。', unit: '認證業務部', when: '3 天前' },
+  ];
+  const AUDIT = LIVE ? A.audits.map((a) => [when(a.at), a.user_name, a.action, a.lv, a.result, a.kind]) : [
+    ['11/2 10:35', '王小明', '查詢「測評報名系統」', 2, '拒絕：沒有權限', 'err'],
+    ['11/2 10:32', '王小明', '查詢「培訓報名系統」', 2, '成功', 'ok'],
+    ['11/2 09:58', '王○○', '匯出「11 月處務會議紀錄」摘要', 3, '成功，已留存紀錄', 'ok'],
+    ['11/1 17:20', '陳○○', '要求 AI 讀取學員名單', 2, '擋下：含個人資料', 'warn'],
+    ['11/1 03:00', '系統', '到期自動刪除 L3 對話 2 段', 3, '完成', 'ok'],
+  ];
+  const toolName = (code) => (BETA.find((b) => b[0] === code) || [])[1] || (FEEDBACK.find((f) => f.code === code && f.tool) || {}).tool || code;
+  const ROLE_NAME = { staff: '一般同仁', liaison: '單位窗口', admin: '平台管理員' };
+
+  /* ---------- 計算 ---------- */
+  const localFb = () => (LIVE ? {} : store.get('aiwb-beta-fb', {})); // 「全部工具」送出的回報（原型只記數量）
+  const fbDone = (f) => f.done || db.fb[f.id];
+  const downList = () => (LIVE ? [...state.downs] : store.get(DOWN, []));
+  function setDown(id, on) {
+    if (LIVE) { if (on) state.downs.add(id); else state.downs.delete(id); return; }
+    store.set(DOWN, on ? [...store.get(DOWN, []), id] : store.get(DOWN, []).filter((x) => x !== id));
+  }
+  // 平台管理員看全機構的單位待辦：有單位窗口負責的項目照樣列出（管理員也能處理），但標明由誰處理、不算進要你處理的數字，避免重複處理
+  const byLiaison = (x) => LIVE && ROLE === 'admin' && Boolean(x.liaison);
+  const needsMe = (list, done) => list.filter((x) => !done(x) && !byLiaison(x)).length;
+  const liaisonNote = (x) => (byLiaison(x) ? `<span class="sub proxy">${ic('users')}由${esc(x.liaison)}窗口處理，你不用重複處理；有需要也可以直接處理</span>` : '');
+  const meFirst = (list) => (ROLE === 'admin' ? [...list].sort((a, b) => byLiaison(a) - byLiaison(b)) : list);
+  // 「Prompt 範本庫」送出的回報排在示意資料前面，含個資或機密的再排到最上面（管理員：要自己處理的排在窗口處理的前面）
+  function reports() {
+    if (LIVE) return [...REPORTS].sort((a, b) => (!!db.rpt[a.id] - !!db.rpt[b.id]) || (byLiaison(a) - byLiaison(b)) || ((b.type === PII) - (a.type === PII)));
+    const local = store.get('aiwb-tpl-reports', []).map((r) => {
+      const d = new Date(r.at);
+      return { ...r, when: `${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}` };
+    }).reverse();
+    return [...local, ...REPORTS].sort((a, b) => (b.type === PII) - (a.type === PII));
+  }
+  function gatesOf(b) {
+    const [code, , rate, target, review, docs, total, done] = b;
+    // 連上伺服器時看實際還沒處理的回報：初始資料的回報數沒有內容可以處理，算進去永遠達不到條件
+    if (LIVE) {
+      const open = FEEDBACK.filter((f) => f.code === code && !fbDone(f)).length;
+      return { list: [rate >= target, !!review, !!docs, !open], fb: `${open} 則待處理` };
+    }
+    const handled = FEEDBACK.filter((f) => f.code === code && db.fb[f.id]).length;
+    const all = total + (localFb()[code] || 0);
+    const finished = done + handled;
+    return { list: [rate >= target, !!review, !!docs, finished >= all], fb: `${finished} / ${all}` };
+  }
+  const GATE_NAMES = ['正確率', '資安審查', '使用說明', '試用回報'];
+
+  /* ---------- 繪製 ---------- */
+  const sec = (id, icon, title, sub, inner, extra = '') => `<section class="card sec" id="${id}"><div class="sec-h"><div><h2>${ic(icon)}${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>${inner}</section>`;
+  const none = (msg) => `<p class="none">${msg}</p>`;
+  // 備份正常就不顯示；超過兩天沒有備份才提醒
+  const backupNote = () => {
+    const last = A && A.lastBackup;
+    if (last && Date.now() - last < 2 * 864e5) return '';
+    return `<p class="note warn" role="alert">${ic('alert')}<span>${last ? `資料庫已經 ${Math.floor((Date.now() - last) / 864e5)} 天沒有自動備份` : '資料庫還沒有備份'}。請資訊部查看伺服器的記錄檔（資料夾裡的 logs），或手動執行 npm run backup。</span></p>`;
+  };
+
+  // 範本審核、範本回報、知識庫待補充、待確認的上傳：窗口的主要工作，管理員也處理得到
+  function queueParts() {
+    // 數字只算要自己處理的（管理員：沒有單位窗口負責的）
+    const tpls = needsMe(TPLS, (t) => db.tpl[t.id]);
+    const rptList = reports();
+    const rpts = needsMe(rptList, (r) => db.rpt[r.id]);
+    const gaps = needsMe(GAPS, (g) => db.gap[g.id]);
+    const ups = needsMe(UPLOADS, (u) => db.up[u.id]);
+    // 由單位窗口處理、還沒處理完的項目數（管理員畫面的說明用）
+    const shared = [[TPLS, db.tpl], [rptList, db.rpt], [GAPS, db.gap], [UPLOADS, db.up]].reduce((a, [list, d]) => a + list.filter((x) => byLiaison(x) && !d[x.id]).length, 0);
+    const tplItems = meFirst(TPLS).map((t) => {
+      const st = db.tpl[t.id];
+      return `<div class="item ${st ? 'done' : ''}"><div class="body"><b>${esc(t.title)}</b><span class="sub">${esc(t.by)} · ${t.when}送出</span>${st ? '' : liaisonNote(t)}
+        <div class="checks">${t.checks.map(([k, s]) => `<span class="${k}">${ic(k === 'ok' ? 'check' : 'alert')}${s}</span>`).join('')}</div>
+        ${state.preview === t.id ? `<dl class="pv"><dt>分類</dt><dd>${esc(t.cat || '—')}</dd><dt>用途說明</dt><dd>${t.desc ? esc(t.desc) : '<span class="miss">沒有填寫</span>'}</dd></dl><div class="pre">${esc(t.body)}</div>` : ''}
+        ${state.returning === t.id ? `<div class="ret">退回原因：${RET_REASONS.map((r, i) => `<button class="btn" data-ret-reason="${i}">${r}</button>`).join('')}</div>` : ''}</div>
+        <div class="acts">${st ? `<span class="badge ${st === 'ok' ? 'ok' : 'mute'}">${st === 'ok' ? `${ic('check')}已核准公開` : '已退回'}</span>`
+          : `<button class="btn" data-preview="${t.id}">${state.preview === t.id ? '收起' : '預覽內容'}</button><button class="btn danger" data-return="${t.id}">退回</button><button class="btn primary" data-approve="${t.id}">${ic('check')}核准公開</button>`}</div></div>`;
+    }).join('');
+    const downs = downList();
+    const rptItem = (r) => {
+      const off = downs.includes(r.tpl);
+      const toggle = off ? `<button class="btn" data-tpl-on="${esc(r.tpl)}">恢復上架</button>` : `<button class="btn danger" data-tpl-off="${esc(r.tpl)}">下架範本</button>`;
+      return `<div class="item ${db.rpt[r.id] ? 'done' : ''}"><div class="body"><div class="tags"><b>${esc(r.title)}</b><span class="badge ${r.type === PII || r.type === '結果有誤' ? 'err' : 'mute'}">${r.type === PII ? ic('alert') : ''}${esc(r.type)}</span>${off ? '<span class="badge err">範本已下架</span>' : ''}</div>
+      <p class="txt">${esc(r.t)}</p><span class="sub">${esc(r.unit)}回報 · ${esc(r.when)} · 提供者：${esc(r.by)}</span>${r.proxy ? `<span class="sub proxy">${ic('help')}${esc(r.owner)}還沒有單位窗口，由你代為處理</span>` : ''}${db.rpt[r.id] ? '' : liaisonNote(r)}</div>
+      <div class="acts">${db.rpt[r.id] ? `${off ? toggle : ''}<span class="badge ok">${ic('check')}已處理</span>` : `<a class="btn" href="Prompt範本庫.html?tpl=${esc(r.tpl)}&from=reports">查看範本</a>${toggle}<button class="btn" data-rpt="${esc(r.id)}">${ic('check')}標為已處理</button>`}</div></div>`;
+    };
+    // 已處理的回報收起來，清單才不會越拉越長（這次在畫面上剛處理的先留在原位）
+    const rptOpen = rptList.filter((r) => !r.done);
+    const rptDone = rptList.filter((r) => r.done);
+    const rptItems = rptOpen.map(rptItem).join('');
+    const rptDoneHTML = doneMore(rptDone.map(rptItem), '則');
+    // 窗口：本單位同仁回報其他單位的範本，只看進度（由負責單位的窗口或平台管理員處理）
+    const sentItem = (r) => `<div class="item ${r.status === 'done' ? 'done' : ''}"><div class="body"><div class="tags"><b>${esc(r.title)}</b><span class="badge mute">${esc(r.type)}</span></div>
+      <p class="txt">${esc(r.text)}</p><span class="sub">${esc(r.owner_unit)}負責 · ${when(r.created_at)}送出</span></div>
+      <div class="acts">${r.status === 'done' ? `<span class="badge ok">${ic('check')}已處理</span>` : `<span class="badge mute">${esc(r.handler)}處理中</span>`}</div></div>`;
+    const sentAll = Q.sentReports || [];
+    const sentItems = sentAll.filter((r) => r.status !== 'done').map(sentItem).join('') + doneMore(sentAll.filter((r) => r.status === 'done').map(sentItem), '則');
+    const sentPart = sentItems ? `<h3 class="sub-h">本單位同仁回報其他單位的範本（由負責單位處理，這裡只看進度）</h3>${sentItems}` : '';
+    const gapItems = meFirst(GAPS).map((g) => {
+      const st = db.gap[g.id];
+      const asked = LIVE ? `${esc(g.space)} · 被問 ${g.n} 次` : `本週被問 ${g.n} 次 · 只記問題，不記提問人`;
+      return `<div class="item ${st ? 'done' : ''}"><div class="body"><b>${esc(g.q)}</b><span class="sub">${asked}</span>${st ? '' : liaisonNote(g)}</div>
+      <div class="acts">${st ? `<span class="badge ${st === 'done' ? 'ok' : 'mute'}">${st === 'done' ? `${ic('check')}已補上` : '標為不需處理'}</span>` : `<button class="btn" data-gap-skip="${g.id}">不需處理</button>${LIVE ? `<button class="btn" data-gap-done="${g.id}">${ic('check')}已補上</button>` : ''}<a class="btn primary" href="知識庫.html?space=${esc(g.spaceId)}&tab=gaps">${ic('file')}補上文件</a>`}</div></div>`;
+    }).join('');
+    const upItems = meFirst(UPLOADS).map((u) => {
+      const st = db.up[u.id];
+      const detail = LIVE ? (u.excerpt ? `<div class="pre">${esc(u.excerpt)}</div>` : '') : '<p class="txt">同仁上傳的文件，要負責單位確認後，AI 才會引用。</p>';
+      return `<div class="item ${st ? 'done' : ''}"><div class="body"><b>${esc(u.name)}</b><span class="sub">${esc(u.by)} · ${u.when}上傳到「${esc(u.space)}」</span>${st ? '' : liaisonNote(u)}${detail}</div>
+        <div class="acts">${st ? `<span class="badge ${st === 'ok' ? 'ok' : 'mute'}">${st === 'ok' ? `${ic('check')}已發布` : '已退回'}</span>` : `<button class="btn danger" data-up-no="${u.id}">退回</button><button class="btn primary" data-up-ok="${u.id}">${ic('check')}確認發布</button>`}</div></div>`;
+    }).join('');
+    // 沒有內容的區段不放，頁面才不會太長（窗口上方的數字已經寫 0；原型照舊全部列出）
+    const part = (list, html) => ((ROLE === 'admin' || LIVE) && !list.length ? '' : html);
+    return {
+      n: { tpls, rpts, gaps, ups, shared },
+      has: { review: TPLS.length, reports: rptList.length + sentAll.length, gaps: GAPS.length, docs: UPLOADS.length },
+      html: `${part(TPLS, sec('review', 'bookmark', 'Prompt 範本審核', `${ROLE === 'admin' ? '' : '本單位'}同仁分享的 Prompt 範本，核准後全機構都看得到。系統已先檢查有沒有個資、有沒有留填空。`, tplItems || none('目前沒有待審核的 Prompt 範本。')))}
+      ${part([...rptList, ...sentAll], sec('reports', 'flag', 'Prompt 範本回報', `${ROLE === 'admin' ? (LIVE ? '全機構同仁對 Prompt 範本按「回報問題」送出的內容。' : '同仁對 Prompt 範本按「回報問題」送出的內容，包含還沒有指定單位窗口的單位。') :'全機構同仁對本單位負責的 Prompt 範本按「回報問題」送出的內容；本單位同仁回報其他單位的範本，那個單位還沒有窗口時也由你代為處理。'}含個資或機密的排在最前面，請優先確認；有疑慮可以先下架，確認沒問題再恢復。`, `${rptItems || none(ROLE === 'admin' ? '目前沒有待處理的 Prompt 範本回報。' : '目前沒有本單位範本的回報。')}${rptDoneHTML}${sentPart}`))}
+      ${part(GAPS, sec('gaps', 'help', LIVE ? '知識庫待補充' : '知識庫待補充：課程講義與錄影', `同仁問了，但 AI 在你負責的空間找不到資料。${LIVE ? '只記問題，不記提問人。' : ''}`, gapItems || none('目前沒有待補充的問題。')))}
+      ${part(UPLOADS, sec('docs', 'file', '待確認的上傳', LIVE ? '同仁上傳的文件，要負責單位確認後，AI 才會引用。' : '', upItems || none('目前沒有待確認的上傳。')))}`,
+    };
+  }
+
+  // 已處理／已結束的項目收在「看已處理的 N 則」裡
+  function doneMore(items, unit) {
+    return items.length ? `<details class="done-more"><summary>看已處理的 ${items.length} ${unit}</summary>${items.join('')}</details>` : '';
+  }
+  // 分頁：一次只看一類，不用一直往下捲；通知連結（#reports、#requests…）會切到對應的分頁
+  const TAB_OF = { use: 'use', overview: 'use', units: 'use', benefit: 'use', usage: 'use',
+    todo: 'todo', review: 'todo', reports: 'todo', gaps: 'todo', docs: 'todo', requests: ROLE === 'admin' ? 'tools' : 'todo',
+    tools: 'tools', launch: 'tools', feedback: 'tools', audit: 'audit', accounts: 'audit' };
+  function tabBar(tabs) {
+    return `<nav class="jump" role="tablist" aria-label="分頁">${tabs.map(([k, name, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${name}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</nav>`;
+  }
+  const reqLists = (list, canDecide) => (list.filter((r) => r.status === 'open').map((r) => requestItem(r, canDecide)).join('') || none('目前沒有評估中的需求。'))
+    + doneMore(list.filter((r) => r.status !== 'open').map((r) => requestItem(r, canDecide)), '個');
+
+  function liaisonView() {
+    const { n, html } = queueParts();
+    const todo = n.tpls + n.rpts + n.gaps + n.ups;
+    const reqs = Q.requests || [];
+    const requestsSec = reqs.length ? sec('requests', 'flask', '本單位的工具需求', '本單位同仁在「全部工具」按「提出新需求」送出的需求。由資訊部評估，有結果會通知提出的同仁，這裡只看進度。', reqLists(reqs, false)) : '';
+    if (LIVE && S) {
+      if (!state.tab) state.tab = 'todo';
+      const bar = tabBar([['todo', '待辦', todo], ['use', '使用情形與效益', 0]]);
+      if (state.tab === 'use') return `${bar}${scopeBar()}${usageRateSec()}${benefitSec()}`;
+      return `${bar}<section class="card stats" aria-label="待辦總覽">
+        <div class="st ${n.tpls ? 'warn' : ''}"><small>待審核 Prompt 範本</small><b>${n.tpls}<span>個</span></b></div>
+        <div class="st ${n.rpts ? 'warn' : ''}"><small>Prompt 範本回報</small><b>${n.rpts}<span>則</span></b></div>
+        <div class="st ${n.gaps ? 'warn' : ''}"><small>AI 答不出來的問題</small><b>${n.gaps}<span>題</span></b></div>
+        <div class="st ${n.ups ? 'warn' : ''}"><small>待確認的上傳</small><b>${n.ups}<span>份</span></b></div></section>
+      ${html.trim() ? html : `<section class="card sec">${none('目前沒有待辦事項。')}</section>`}
+      ${requestsSec}`;
+    }
+    return `<section class="card stats" aria-label="待辦總覽">
+        <div class="st ${n.tpls ? 'warn' : ''}"><small>待審核 Prompt 範本</small><b>${n.tpls}<span>個</span></b></div>
+        <div class="st ${n.rpts ? 'warn' : ''}"><small>Prompt 範本回報</small><b>${n.rpts}<span>則</span></b></div>
+        <div class="st ${n.gaps ? 'warn' : ''}"><small>AI 答不出來的問題</small><b>${n.gaps}<span>題</span></b></div>
+        <div class="st ${n.ups ? 'warn' : ''}"><small>待確認的上傳</small><b>${n.ups}<span>份</span></b></div></section>
+      ${html}
+      ${requestsSec}
+      ${LIVE ? '' : '<button class="reset" data-reset>重設示範資料</button>'}`;
+  }
+
+  /* ---------- 長表格每頁 10 筆 ----------
+     稽核紀錄會一直變多：第一次畫面用頁面帶的最近 10 筆，之後每一頁（包含回到第 1 頁）都向伺服器重新拿，
+     新紀錄進來時才不會重複或漏掉；帳號管理、成員使用情形直接在頁面上分頁 */
+  const PAGE = 10;
+  const pageOf = { audit: 1, users: 1, members: 1 };
+  const auditTuple = (a) => [when(a.at), a.user_name, a.action, a.lv, a.result, a.kind];
+  const auditNow = { rows: AUDIT.slice(0, PAGE), total: LIVE ? Math.max(A.auditTotal || 0, AUDIT.length) : 0 }; // 連上伺服器時，畫面上這一頁的稽核紀錄
+  // 向伺服器拿某一頁；伺服器會把超出範圍的頁碼改成最後一頁
+  function loadAudit(page) {
+    return AIWB.api('GET', `/audits?page=${page}`).then((r) => {
+      auditNow.rows = (r.rows || []).map(auditTuple);
+      auditNow.total = Number(r.total) || 0;
+      pageOf.audit = Number(r.page) || page;
+    });
+  }
+  function auditTableHTML() {
+    const list = [...(db.perm ? [['剛剛', '王小明（平台管理員）', `${db.perm === 'ok' ? '核准' : '拒絕'}「測評報名系統」查詢權限`, 2, '已生效', 'ok']] : []), ...AUDIT];
+    const pg = pager('audit', LIVE ? auditNow.total : list.length);
+    const page = LIVE ? auditNow.rows : list.slice((pageOf.audit - 1) * PAGE, pageOf.audit * PAGE);
+    const rows = page.map(([t, who, what, lv, res, k]) => `<tr><td class="num">${t}</td><td>${esc(who)}</td><td>${esc(what)}</td><td>${lv ? `<span class="badge lv l${lv}">L${lv}</span>` : ''}</td><td><span class="badge ${esc(k)}">${esc(res)}</span></td></tr>`).join('')
+      || '<tr><td colspan="5" class="miss">還沒有稽核紀錄</td></tr>';
+    return `<div class="table-wrap"><table class="t"><thead><tr><th>時間</th><th>人員</th><th>動作</th><th>資料等級</th><th>結果</th></tr></thead><tbody>${rows}</tbody></table></div>${pg}`;
+  }
+  const auditSec = () => sec('audit', 'shield', '稽核紀錄', '', auditTableHTML());
+  // 帳號操作、切到「稽核與帳號」分頁時：重新拿目前這一頁，只換掉稽核紀錄這一段（拿不到就維持原本的）
+  function refreshAudit() {
+    if (!LIVE || ROLE !== 'admin') return;
+    loadAudit(pageOf.audit).then(() => { const s = $('#audit'); if (s) s.outerHTML = auditSec(); }, () => {});
+  }
+  function pager(key, total) {
+    const pages = Math.max(1, Math.ceil(total / PAGE));
+    if (pageOf[key] > pages) pageOf[key] = pages;
+    if (pages === 1) return '';
+    const p = pageOf[key];
+    return `<div class="pager"><span>共 ${total.toLocaleString()} 筆，第 ${p} / ${pages} 頁</span>
+      <button class="btn" data-page="${key}" data-to="${p - 1}"${p <= 1 ? ' disabled' : ''}>上一頁</button><button class="btn" data-page="${key}" data-to="${p + 1}"${p >= pages ? ' disabled' : ''}>下一頁</button></div>`;
+  }
+  // 換頁後焦點留在同一個按鈕（到第一頁或最後一頁時改到另一個），區段標題保持在畫面上
+  function goPage(key, to, which) {
+    pageOf[key] = to;
+    render();
+    const btns = $$(`[data-page="${key}"]`);
+    const b = btns[which] && !btns[which].disabled ? btns[which] : btns[1 - which];
+    if (b) b.focus({ preventScroll: true });
+    const sec = $(`#${{ audit: 'audit', users: 'accounts', members: 'units' }[key]}`);
+    if (sec && sec.getBoundingClientRect().top < 0) sec.scrollIntoView();
+  }
+
+  // 帳號管理：自己的帳號不能停用或改身分（伺服器也會擋）。先依搜尋字篩選，再分頁
+  function userMatch() {
+    const q = state.userQ.trim().toLowerCase();
+    return q ? state.users.filter((u) => `${u.name}\n${u.email}\n${u.unit}`.toLowerCase().includes(q)) : state.users;
+  }
+  const acctCount = (list) => `${state.userQ.trim() ? `找到 ${list.length} 個 · ` : ''}共 ${state.users.length} 個帳號`;
+  function accountList(list) {
+    const pg = pager('users', list.length);
+    const start = (pageOf.users - 1) * PAGE;
+    const rows = list.slice(start, start + PAGE).map((u) => {
+      const me = u.id === AIWB.user.id;
+      const roles = Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('');
+      return `<tr><td><b>${esc(u.name)}</b>${u.title ? `<span class="miss"> · ${esc(u.title)}</span>` : ''}</td><td>${esc(u.email)}</td><td>${esc(u.unit)}</td>
+        <td><select class="select" data-user-role="${u.id}" aria-label="${esc(u.name)}的身分"${me ? ' disabled' : ''}>${roles}</select></td>
+        <td><div class="t-acts">${u.active ? '' : '<span class="badge err">已停用</span>'}${me ? '<span class="miss">你的帳號</span>' : `<button class="btn" data-user-pass="${u.id}">重設密碼</button><button class="btn ${u.active ? 'danger' : ''}" data-user-active="${u.id}" data-on="${u.active ? 0 : 1}">${u.active ? '停用' : '重新啟用'}</button>`}</div></td></tr>`;
+    }).join('') || `<tr><td colspan="5" class="miss">找不到符合「${esc(state.userQ.trim())}」的帳號</td></tr>`;
+    return `<div class="table-wrap"><table class="t"><thead><tr><th>姓名</th><th>Email</th><th>單位</th><th>身分</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${pg}`;
+  }
+  function accounts() {
+    const list = userMatch();
+    const tools = `<div class="u-tools"><label class="f-search">${ic('search')}<input type="search" data-user-q value="${esc(state.userQ)}" placeholder="搜尋姓名、Email、單位" aria-label="搜尋帳號"></label><small id="acctN">${acctCount(list)}</small></div>`;
+    return sec('accounts', 'users', '帳號管理', '', `${tools}<div id="acctList">${accountList(list)}</div>`,
+      `<button class="btn primary" data-add-user>${ic('plus')}新增帳號</button>`);
+  }
+  // 搜尋：只換掉表格，輸入框不重畫（中文輸入法選字時才不會被打斷）
+  document.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-user-q]')) return;
+    state.userQ = e.target.value;
+    pageOf.users = 1;
+    const list = userMatch();
+    $('#acctList').innerHTML = accountList(list);
+    $('#acctN').textContent = acctCount(list);
+  });
+
+  // AI 用量：本月總量、依功能／單位／工具分組、單次用量最大的幾次；有設定單價才換算費用
+  function usageHTML() {
+    const U = (S && S.usage) || A.usage;
+    if (!U) return none('目前沒有用量資料。');
+    const P = U.price || {};
+    const priced = Boolean(P.in || P.out || P.speechHour);
+    const n = (v) => Number(v || 0).toLocaleString();
+    const cost = (r) => (Number(r.inT) / 1e6) * P.in + (Number(r.outT) / 1e6) * P.out + (Number(r.mins) / 60) * P.speechHour;
+    const money = (v) => `${esc(P.currency)} ${Math.round(v).toLocaleString()}`;
+    const FEAT = { chat: 'AI 對話', tool: '工具', speech: '語音轉文字' };
+    const table = (first, list) => `<div class="table-wrap"><table class="t"><thead><tr><th>${first}</th><th class="r">次數</th><th class="r">輸入 token</th><th class="r">輸出 token</th><th class="r">語音分鐘</th>${priced ? '<th class="r">估計費用</th>' : ''}</tr></thead><tbody>
+      ${list.map(([name, r]) => `<tr><td>${esc(name)}</td><td class="r">${n(r.calls)}</td><td class="r">${n(r.inT)}</td><td class="r">${n(r.outT)}</td><td class="r">${Number(r.mins) ? n(r.mins) : '—'}</td>${priced ? `<td class="r">${money(cost(r))}</td>` : ''}</tr>`).join('') || `<tr><td colspan="${priced ? 6 : 5}" class="miss">這段期間還沒有用量</td></tr>`}</tbody></table></div>`;
+    const T = U.total;
+    const stats = `<div class="stats u-stats">
+      <div class="st"><small>輸入 token</small><b>${n(T.inT)}</b><em>送給 AI 的內容</em></div>
+      <div class="st"><small>輸出 token</small><b>${n(T.outT)}</b><em>AI 回答的內容</em></div>
+      <div class="st"><small>語音轉文字</small><b>${n(T.mins)}<span>分鐘</span></b><em>錄音長度</em></div>
+      <div class="st"><small>估計費用</small><b>${priced ? money(cost(T)) : '—'}</b><em>${priced ? '依 .env 的單價估算' : '在 .env 填單價後換算'}</em></div></div>`;
+    const heavy = U.heaviest.map((h) => `<tr><td class="num">${when(h.at)}</td><td>${esc(h.feature === 'tool' ? h.name || h.code : FEAT[h.feature] || h.feature)}</td><td>${esc(h.unit || '')}</td><td><span class="badge lv l${h.lv}">L${h.lv}</span></td><td class="r">${n(h.inT)}</td></tr>`).join('');
+    return `${stats}
+      ${U.missing ? `<p class="note">${ic('help')}<span>這段期間有 ${n(U.missing)} 次 GPT 呼叫發生在開始記錄用量之前，沒有 token 數，合計會偏低。</span></p>` : ''}
+      <h3 class="sub-h">依功能</h3>${table('功能', U.byFeature.map((r) => [FEAT[r.feature] || r.feature, r]))}
+      ${U.byUnit.length ? `<h3 class="sub-h">依單位（用量最多的 8 個）</h3>${table('單位', U.byUnit.map((r) => [r.unit || '未知', r]))}` : ''}
+      <h3 class="sub-h">依工具（用量最多的 6 個）</h3>${table('工具', U.byTool.map((r) => [r.name || r.code, r]))}
+      ${heavy ? `<h3 class="sub-h">單次用量最大的 5 次</h3><p class="note">${ic('help')}<span>單次輸入特別大，通常是附了很長的檔案或資料夾，每問一次都會整包送出。</span></p>
+      <div class="table-wrap"><table class="t"><thead><tr><th>時間</th><th>功能</th><th>單位</th><th>等級</th><th class="r">輸入 token</th></tr></thead><tbody>${heavy}</tbody></table></div>` : ''}`;
+  }
+
+  /* ---------- 使用情形與使用效益（連上伺服器時）：依統計範圍向伺服器要資料 ---------- */
+  let S = LIVE ? AIWB.data.stats : null;
+  // 伺服器還是舊版（沒有帶統計）時，用本月的舊資料湊出來，頁面照常顯示，只是不能改範圍
+  if (LIVE && !S && ROLE === 'admin') {
+    const t = new Date();
+    const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    S = { legacy: true, from: day(new Date(t.getFullYear(), t.getMonth(), 1)), to: day(t), unit: '', monthly: false, trend: [], byTool: [], members: [],
+      people: A.units.reduce((a, u) => a + u.people, 0), users: A.totals.users, calls: { calls: A.totals.calls, chat: 0, tool: 0, speech: 0 },
+      byUnit: A.units.map((u) => ({ unit: u.unit, people: u.people, users: u.used, pct: u.pct, calls: 0 })), benefit: { tools: [], comments: [] }, usage: A.usage };
+  }
+  const ORGS = (LIVE && AIWB.data.org) || [];
+  const ymd = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  const PRESETS = [['month', '本月'], ['last', '上個月'], ['d7', '近 7 天'], ['d30', '近 30 天'], ['year', '今年'], ['custom', '自訂日期']];
+  function presetRange(p) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const back = (n) => { const d = new Date(t); d.setDate(d.getDate() - n); return d; };
+    if (p === 'last') return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+    if (p === 'd7') return [back(6), t];
+    if (p === 'd30') return [back(29), t];
+    if (p === 'year') return [new Date(t.getFullYear(), 0, 1), t];
+    return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+  }
+  const scope = { preset: 'month', from: S ? S.from : '', to: S ? S.to : '', unit: '' };
+  const slash = (s) => s.replace(/-/g, '/');
+  const rangeText = () => (S.from === S.to ? slash(S.from) : `${slash(S.from)} – ${S.from.slice(0, 4) === S.to.slice(0, 4) ? slash(S.to.slice(5)) : slash(S.to)}`);
+  const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const hours = (min) => (min >= 60 ? `${(min / 60).toFixed(min % 60 ? 1 : 0)} 小時` : `${min} 分鐘`);
+  async function loadStats(focusKey) {
+    $('#out').classList.add('loading');
+    try {
+      S = await AIWB.api('GET', `/stats?from=${scope.from}&to=${scope.to}&unit=${encodeURIComponent(scope.unit)}`);
+      scope.from = S.from; scope.to = S.to; // 伺服器會修正超出範圍的日期
+      render();
+      const el = focusKey && $(`[data-scope="${focusKey}"]`);
+      if (el) el.focus();
+    } catch (err) {
+      toast(err.message, 'alert');
+    }
+    $('#out').classList.remove('loading');
+  }
+
+  // 統計範圍：期間（管理員另外可以選單位）。下面的使用率、AI 用量、使用效益都依這個範圍
+  function scopeBar() {
+    if (S.legacy) return '';
+    const units = ORGS.map(([g, list]) => `<optgroup label="${esc(g)}">${list.map((u) => `<option value="${esc(u)}"${scope.unit === u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</optgroup>`).join('');
+    const today = ymd(new Date());
+    return `<section class="card scope" aria-label="統計範圍"><span class="sc-l">${ic('calendar')}統計範圍</span>
+      <select class="select" data-scope="preset" aria-label="期間">${PRESETS.map(([v, t]) => `<option value="${v}"${scope.preset === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      ${scope.preset === 'custom' ? `<input class="select" type="date" data-scope="from" value="${scope.from}" max="${today}" aria-label="開始日期"><span class="miss">到</span><input class="select" type="date" data-scope="to" value="${scope.to}" max="${today}" aria-label="結束日期">` : ''}
+      ${ROLE === 'admin' ? `<select class="select" data-scope="unit" aria-label="單位"><option value="">全機構</option>${units}</select>` : ''}
+      <span class="sc-r">${rangeText()}${ROLE === 'admin' ? '' : ` · ${esc(S.unit)}`}</span></section>`;
+  }
+
+  // 使用趨勢：一個數列（使用次數），每天或每月一根；滑過或用鍵盤移到柱子上看數字，全部數字也列在下方
+  function trendHTML() {
+    const list = S.trend;
+    if (!list.some((d) => d.calls)) return none('這段期間還沒有使用紀錄。');
+    const max = Math.max(...list.map((d) => d.calls));
+    const peak = list.findIndex((d) => d.calls === max);
+    const name = (k) => (S.monthly ? `${Number(k.slice(5))} 月` : `${Number(k.slice(5, 7))}/${Number(k.slice(8))}`);
+    const cols = list.map((d, i) => {
+      const h = d.calls ? Math.max(3, Math.round((d.calls / max) * 100)) : 0;
+      return `<span class="c" tabindex="0" role="img" data-tip="${esc(name(d.k))}|${d.calls}|${d.users}" aria-label="${esc(name(d.k))}：使用 ${d.calls} 次、${d.users} 人" style="--h:${h}%"><i></i>${i === peak ? `<em>${d.calls}</em>` : ''}</span>`;
+    }).join('');
+    const mid = list[Math.floor((list.length - 1) / 2)];
+    const rows = list.map((d) => `<tr><td>${esc(name(d.k))}</td><td class="r">${d.calls}</td><td class="r">${d.users}</td></tr>`).join('');
+    return `<div class="trend" aria-label="使用趨勢">${cols}</div>
+      <div class="trend-x"><span>${esc(name(list[0].k))}</span>${list.length > 2 ? `<span>${esc(name(mid.k))}</span>` : ''}<span>${esc(name(list[list.length - 1].k))}</span></div>
+      <details class="t-more"><summary>看${S.monthly ? '每月' : '每天'}的數字</summary><div class="table-wrap"><table class="t"><thead><tr><th>${S.monthly ? '月份' : '日期'}</th><th class="r">使用次數</th><th class="r">使用人數</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+  }
+
+  // 成員使用情形：只有次數與工具名稱，不含對話或文件內容
+  function membersHTML() {
+    if (!S.members.length) return none('這個單位還沒有平台帳號。');
+    const pg = pager('members', S.members.length);
+    const start = (pageOf.members - 1) * PAGE;
+    const rows = S.members.slice(start, start + PAGE).map((m) => `<tr class="${m.calls ? '' : 'idle'}"><td><b>${esc(m.name)}</b>${m.title ? `<span class="miss"> · ${esc(m.title)}</span>` : ''}</td>
+      <td class="r">${m.calls}</td><td class="r">${m.chat}</td><td class="r">${m.tool}</td><td class="r">${m.speech}</td>
+      <td>${m.tools.length ? m.tools.map(esc).join('、') : '<span class="miss">—</span>'}</td><td class="num">${m.last ? when(m.last) : '<span class="miss">這段期間沒有使用</span>'}</td></tr>`).join('');
+    return `<div class="table-wrap"><table class="t"><thead><tr><th>成員</th><th class="r">使用次數</th><th class="r">AI 對話</th><th class="r">工具</th><th class="r">語音轉文字</th><th>常用工具</th><th>最近使用</th></tr></thead><tbody>${rows}</tbody></table></div>${pg}
+      <p class="note">${ic('lock')}<span>只顯示使用次數與工具名稱，不含對話、檔案與工具產出的內容。成員名單是這個單位在平台上的帳號。</span></p>`;
+  }
+
+  function toolsTable() {
+    if (!S.byTool.length) return none('這段期間還沒有使用工具。');
+    return `<div class="table-wrap"><table class="t"><thead><tr><th>工具</th><th class="r">使用次數</th><th class="r">使用人數</th></tr></thead><tbody>
+      ${S.byTool.map((t) => `<tr><td>${esc(t.name || t.code)}</td><td class="r">${t.calls}</td><td class="r">${t.users}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  // 使用率：全機構列各單位，選了單位就列成員；再加上趨勢與常用工具
+  function usageRateSec() {
+    const u = S.calls;
+    const head = `<div class="stats u-stats">
+      <div class="st"><small>使用人數</small><b>${S.users}<span>/ ${S.people} 人</span></b><em>${S.unit ? esc(S.unit) : '全機構'}使用率 ${pctOf(S.users, S.people)}%</em></div>
+      <div class="st"><small>使用次數</small><b>${u.calls.toLocaleString()}<span>次</span></b><em>對話 ${u.chat} · 工具 ${u.tool} · 語音 ${u.speech}</em></div>
+      <div class="st"><small>平均每人</small><b>${S.users ? (u.calls / S.users).toFixed(1) : 0}<span>次</span></b><em>以有使用的人計算</em></div>
+      <div class="st"><small>回饋「有幫助」</small><b>${benefitRate()}</b><em>工具用完後的回饋</em></div></div>`;
+    const anyUse = S.byUnit.some((x) => x.users);
+    const bars = [...S.byUnit].sort((a, b) => b.pct - a.pct || b.users - a.users).map((x) => `<div class="bar ${x.pct < 50 && anyUse ? 'low' : ''}"><span class="t">${esc(x.unit)}</span><span class="track"><i style="width:${Math.min(x.pct, 100)}%"></i></span><em>${x.pct}%<small> · ${x.users} / ${x.people} 人</small></em></div>`).join('');
+    const body = S.unit ? `<h3 class="sub-h">成員使用情形</h3>${membersHTML()}` : `<h3 class="sub-h">各單位使用率</h3><div class="bars">${bars}</div>`;
+    const title = ROLE === 'admin' ? (S.unit ? `${esc(S.unit)}的使用情形` : '使用率') : '本單位使用情形';
+    const desc = `${rangeText()}${ROLE === 'admin' ? '' : ' · 窗口只看得到本單位'}；使用率是這段期間至少用過一次平台的同仁比例。`;
+    return sec('units', 'chart', title, desc, `${head}${body}<h3 class="sub-h">使用趨勢（使用次數）</h3>${trendHTML()}<h3 class="sub-h">常用工具</h3>${toolsTable()}`);
+  }
+  function benefitRate() {
+    const t = S.benefit.tools.reduce((a, x) => ({ n: a.n + x.rated, g: a.g + x.good }), { n: 0, g: 0 });
+    return t.n ? `${pctOf(t.g, t.n)}<span>% · ${t.n} 則</span>` : '—';
+  }
+
+  // 使用效益：負責單位的工具，同仁用完後回饋的有沒有幫上忙、估計省下的時間與留言
+  function benefitSec() {
+    const B = S.benefit;
+    const showOwner = ROLE === 'admin' && !S.unit;
+    const rows = B.tools.map((t) => `<tr><td><b>${esc(t.name)}</b></td>${showOwner ? `<td>${esc(t.owner)}</td>` : ''}<td class="r">${t.runs}</td><td class="r">${t.rated}</td>
+      <td class="r">${t.rated ? `${t.good}<span class="miss">（${pctOf(t.good, t.rated)}%）</span>` : '—'}</td><td class="r">${t.rated ? t.fix : '—'}</td><td class="r">${t.rated ? t.no : '—'}</td><td class="r">${t.savedMin ? hours(t.savedMin) : '—'}</td></tr>`).join('');
+    const table = rows ? `<div class="table-wrap"><table class="t"><thead><tr><th>工具</th>${showOwner ? '<th>負責單位</th>' : ''}<th class="r">使用次數</th><th class="r">回饋</th><th class="r">有幫助</th><th class="r">要再修改</th><th class="r">沒幫助</th><th class="r">估計省下</th></tr></thead><tbody>${rows}</tbody></table></div>` : none('這段期間還沒有工具使用紀錄。');
+    const tone = { good: 'ok', fix: 'warn', no: 'err' };
+    const comments = B.comments.map((c) => `<div class="item"><div class="body"><div class="tags"><b>${esc(c.name)}</b><span class="badge ${tone[c.rating] || 'mute'}">${esc(c.label)}</span>${c.saved ? `<span class="badge mute">省下約 ${hours(c.saved)}</span>` : ''}</div>
+      <p class="txt">${esc(c.text)}</p><span class="sub">${esc(c.unit || '')}的同仁 · ${when(c.created_at)}</span></div></div>`).join('');
+    const title = ROLE === 'admin' ? (S.unit ? `${esc(S.unit)}負責工具的使用效益` : '使用效益') : '本單位工具的使用效益';
+    const desc = '同仁用完工具後，回答「這次結果有幫上忙嗎？」與大約省下的時間；有留言時，負責單位的窗口會收到通知。省下的時間是同仁自己估的，作為參考。';
+    return sec('benefit', 'heart', title, desc, `${table}${comments ? `<h3 class="sub-h">同仁的留言</h3>${comments}` : ''}`);
+  }
+
+  // 柱狀圖的提示：滑鼠或鍵盤移到柱子上就顯示那一天的數字
+  function showTip(c) {
+    let tip = $('#tip');
+    if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    const [day, calls, users] = c.dataset.tip.split('|');
+    tip.replaceChildren();
+    const b = document.createElement('b'); b.textContent = `${calls} 次`;
+    const s = document.createElement('span'); s.textContent = `${day} · ${users} 人使用`;
+    tip.append(b, s);
+    tip.hidden = false;
+    const r = c.getBoundingClientRect();
+    tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
+    tip.style.top = `${Math.max(8, r.top - tip.offsetHeight - 6)}px`;
+  }
+  const hideTip = () => { const t = $('#tip'); if (t) t.hidden = true; };
+  document.addEventListener('pointerover', (e) => { const c = e.target.closest('.trend .c'); if (c) showTip(c); else if (!e.target.closest('#tip')) hideTip(); });
+  document.addEventListener('focusin', (e) => { const c = e.target.closest('.trend .c'); if (c) showTip(c); else hideTip(); });
+  document.addEventListener('scroll', hideTip, true);
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-scope]');
+    if (!el) return;
+    const k = el.dataset.scope;
+    if (k === 'preset') {
+      scope.preset = el.value;
+      if (el.value === 'custom') { render(); $('[data-scope="from"]')?.focus(); return; }
+      [scope.from, scope.to] = presetRange(el.value).map(ymd);
+    } else if (k === 'from' || k === 'to') {
+      if (!el.value) return;
+      scope[k] = el.value;
+    } else scope.unit = el.value;
+    pageOf.members = 1; // 換了範圍，成員表回到第 1 頁
+    loadStats(k);
+  });
+
+  function adminView() {
+    const q = LIVE ? queueParts() : null;
+    const used = LIVE ? A.totals.users : UNITS.reduce((a, [, p, n]) => a + Math.round((n * p) / 100), 0);
+    const people = UNITS.reduce((a, [, , n]) => a + n, 0);
+    const rate = people ? Math.round((used / people) * 100) : 0;
+    const openFb = FEEDBACK.filter((f) => !fbDone(f)).length;
+    const local = Object.values(localFb()).reduce((a, n) => a + n, 0);
+    const ready = BETA.filter((b) => gatesOf(b).list.every(Boolean) && db.launch[b[0]] !== 'ok').length;
+    const low = UNITS.filter(([, p]) => p < 50);
+    const warnLow = !LIVE || used > 0; // 還沒有人用時，每個單位都低於 50%，不用特別標
+    const bars = [...UNITS].sort((a, b) => b[1] - a[1]).map(([u, p, n, got]) => `<div class="bar ${p < 50 && warnLow ? 'low' : ''}"><span class="t">${esc(u)}</span><span class="track"><i style="width:${Math.min(p, 100)}%"></i></span><em>${p}%<small> · ${LIVE ? `${got} / ${n}` : n} 人</small></em></div>`).join('');
+
+    const rows = BETA.map((b) => ({ b, g: gatesOf(b) })).sort((x, y) => y.g.list.filter(Boolean).length - x.g.list.filter(Boolean).length).map(({ b, g }) => {
+      const n = g.list.filter(Boolean).length;
+      const miss = g.list.map((ok, i) => (ok ? '' : GATE_NAMES[i])).filter(Boolean);
+      const act = db.launch[b[0]] === 'ok' ? `<span class="badge ok">${ic('check')}${LIVE ? '已改為可使用' : '已排定正式上線'}</span>`
+        : n === 4 ? `<button class="btn primary" data-golive="${esc(b[0])}">改為可使用</button>` : `<span class="miss nowrap">還差 ${miss.length} 項</span>`;
+      const [okRate, okReview, okDocs, okFb] = g.list;
+      const gate = (ok, text) => `<span class="gate ${ok ? 'ok' : 'no'}">${ic(ok ? 'check' : 'x')}${text}</span>`;
+      const rateTxt = b[2] === undefined || b[2] === null ? '還沒有資料' : `${b[2]}%（目標 ${b[3]}%）`;
+      const src = LIVE ? `<small class="src">${b[11] ? `${when(b[11])} ${esc(b[10] || '')}更新` : '初始資料，還沒更新'}</small>` : '';
+      const edit = LIVE && db.launch[b[0]] !== 'ok' ? `<button class="btn" data-gates="${esc(b[0])}">更新條件</button>` : '';
+      return `<tr><td><b>${esc(b[1])}</b>${src}</td><td>${gate(okRate, rateTxt)}</td><td>${gate(okReview, okReview ? '通過' : '還沒審查')}</td>
+        <td>${gate(okDocs, okDocs ? '完成' : '撰寫中')}</td><td>${gate(okFb, LIVE ? (okFb ? '都處理完' : g.fb) : g.fb)}</td><td><div class="t-acts">${edit}${act}</div></td></tr>`;
+    }).join('');
+    const votes = LIVE ? {} : store.get('aiwb-votes', {});
+    const plan = PLAN.map(([code, name, v, need]) => `<div class="item"><div class="body"><b>${esc(name)}</b><span class="sub">${v + (votes[code] ? 1 : 0)} 位同仁表達需要${need ? ` · ${need}` : ''}</span></div>
+      ${LIVE ? '' : `<div class="acts">${db.launch[code] === 'dev' ? '<span class="badge ok">已排入開發</span>' : `<button class="btn" data-plan="${code}">排入開發</button>`}</div>`}</div>`).join('');
+    const openReq = A.requests.filter((r) => r.status === 'open').length;
+    const reqSec = A.requests.length ? sec('requests', 'flask', '工具需求', '同仁在「全部工具」按「提出新需求」送出的需求。排入規劃或暫不採用都會通知提出的同仁；需求單位的窗口也看得到結果。', reqLists(A.requests, true)) : '';
+
+    const fbItem = (f) => `<div class="item ${fbDone(f) ? 'done' : ''}"><div class="body"><div class="tags"><span class="badge beta">${esc(toolName(f.code))}</span><span class="badge ${f.type === '結果有誤' ? 'err' : 'mute'}">${esc(f.type)}</span></div>
+      <p class="txt">${esc(f.t)}</p><span class="sub">${esc(f.unit)} · ${f.when}</span></div>
+      <div class="acts">${fbDone(f) ? `<span class="badge ok">${ic('check')}已處理</span>` : `<button class="btn" data-fb="${f.id}">${ic('check')}標為已處理</button>`}</div></div>`;
+    // 已處理的試用回報收在「看已處理的 N 則」；這次在畫面上剛處理的先留在原位
+    const fbFolded = (f) => fbDone(f) && !state.fbNow.has(String(f.id));
+    const fb = FEEDBACK.filter((f) => !fbFolded(f)).map(fbItem).join('');
+    const fbList = `${fb || none('目前沒有待處理的試用回報。')}${doneMore(FEEDBACK.filter(fbFolded).map(fbItem), '則')}`;
+
+    const permDone = db.perm ? `<span class="badge ${db.perm === 'ok' ? 'ok' : 'mute'}">${db.perm === 'ok' ? `${ic('check')}已核准（唯讀）` : '已拒絕'}</span>` : '';
+    const perm = `<div class="item"><div class="body"><b>王小明（培訓發展部）申請「測評報名系統」查詢權限</b><span class="sub">今天 10:36 · 範圍：各場次報名人數（唯讀、不含考生個資）</span>
+      <p class="txt">申請原因：規劃明年課程時，需要參考各項測驗的報名趨勢。</p></div>
+      <div class="acts">${permDone || '<button class="btn danger" data-perm="no">拒絕</button><button class="btn primary" data-perm="ok">核准（唯讀）</button>'}</div></div>
+      ${db.perm === 'ok' ? `<p class="note">${ic('help')}<span>示範：切回「一般同仁」，到 AI 對話助理問「這週 CBT 場次報名多少人？」，現在就查得到了。</span></p>` : ''}`;
+    if (LIVE) {
+      const usageSec = sec('usage', 'chart', 'AI 用量', `${rangeText()}${S.unit ? ` · ${esc(S.unit)}` : ''}送給 AI 的 token 與語音分鐘數。token 是模型計費的單位，送出和回答的字越多，token 越多。`, usageHTML());
+      // 分頁上的數字只算沒有單位窗口、要由管理員處理的；由窗口處理的另外說明
+      const todo = q.n.tpls + q.n.rpts + q.n.gaps + q.n.ups;
+      const todoNote = !q.n.shared ? ''
+        : todo ? `<p class="note">${ic('help')}<span>標著「由○○窗口處理」的 ${q.n.shared} 項，那個單位的窗口會處理，你不用重複處理，列出來讓你掌握進度。分頁上的數字只算沒有窗口、要由你處理的 ${todo} 項。</span></p>`
+          : `<p class="note">${ic('check')}<span>目前沒有要由你處理的單位待辦。下面 ${q.n.shared} 項由各單位的窗口處理，列出來讓你掌握進度；有需要也可以直接處理。</span></p>`;
+      if (!state.tab) state.tab = 'use';
+      const bar = tabBar([['use', '使用情形', 0], ['todo', '單位待辦', todo], ['tools', '工具', ready + openReq + openFb], ['audit', '稽核與帳號', 0]]);
+      const launchSec = sec('launch', 'flask', '試用中工具：可以正式上線了嗎？', '試用中（Beta）的工具要四個條件都打勾，才能按「改為可使用」：AI 結果抽樣核對的正確率達到目標、通過資安審查、使用說明寫好、同仁的試用回報都處理完。', `<div class="table-wrap"><table class="t"><thead><tr><th>工具</th><th>正確率（抽樣核對）</th><th>資安審查</th><th>使用說明</th><th>試用回報</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="miss">目前沒有試用中的工具</td></tr>`}</tbody></table></div>
+        <p class="note">${ic('help')}<span>正確率、資安審查、使用說明由管理員按「更新條件」填入，會記在稽核紀錄；工具名稱下寫「初始資料」的，是導入評估時的數字。試用回報是同仁實際送出的。同仁覺得工具有沒有幫上忙，看「使用情形」分頁的使用效益。</span></p>
+        ${plan ? `<h3 class="sub-h">規劃中：依需要人數排序</h3>${plan}` : ''}`);
+      const body = {
+        use: `${scopeBar()}${usageRateSec()}${benefitSec()}${usageSec}`,
+        todo: q.html.trim() ? `${todoNote}${q.html}` : `<section class="card sec">${none('目前沒有單位待辦。全機構的 Prompt 範本審核、範本回報、知識庫問題和上傳都會列在這裡；有單位窗口的由窗口處理，還沒有窗口的單位由你處理。')}</section>`,
+        tools: `${launchSec}${reqSec}${sec('feedback', 'send', '試用回報', '同仁在工具說明裡按「回報問題」送出的內容。', fbList)}`,
+        audit: `${auditSec()}${accounts()}`,
+      }[state.tab];
+      return `${backupNote()}${bar}${body}`;
+    }
+
+    return `<nav class="jump" aria-label="跳到區段"><a href="#overview">總覽</a><a href="#launch">工具上線${ready ? `<em>${ready}</em>` : ''}</a><a href="#feedback">試用回報${openFb ? `<em>${openFb}</em>` : ''}</a><a href="#audit">權限與稽核${db.perm ? '' : '<em>1</em>'}</a></nav>
+      <section class="card stats" id="overview" aria-label="本月總覽" style="scroll-margin-top:calc(76px + var(--jump-h, 48px))">
+        <div class="st"><small>本月使用人數</small><b>${used}<span>/ ${people} 人</span></b><em>全機構 ${rate}%</em></div>
+        <div class="st"><small>本月對話</small><b>4,812<span>次</span></b><em>比上月多 18%</em></div>
+        <div class="st"><small>估計節省時間</small><b>410<span>小時</span></b><em>依各工具平均節省時間估算</em></div>
+        <div class="st ${openFb ? 'warn' : ''}"><small>待處理試用回報</small><b>${openFb}<span>則</span></b><em>${local ? `另有 ${local} 則剛送出` : '依送出時間排序'}</em></div></section>
+      ${sec('units', 'chart', '各單位使用率', '本月至少用過一次平台的同仁比例。', `${bars}<p class="note">${ic('help')}<span>使用率低於 50% 的是${low.map(([u]) => u).join('、')}。這兩個單位的專屬工具（金融素養教案助理、徵才文案與合規檢查）剛開始試用，建議請單位窗口邀同仁試用並回報問題。</span></p>`)}
+      ${sec('launch', 'flask', '試用中工具：可以正式上線了嗎？', '試用中（Beta）的工具要四個條件都打勾，才能按「改為可使用」：AI 結果抽樣核對的正確率達到目標、通過資安審查、使用說明寫好、同仁的試用回報都處理完。', `<div class="table-wrap"><table class="t"><thead><tr><th>工具</th><th>正確率（抽樣核對）</th><th>資安審查</th><th>使用說明</th><th>試用回報</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+        <h3 class="sub-h">規劃中：依需要人數排序</h3>${plan}`)}
+      ${sec('feedback', 'send', '試用回報', '同仁在工具說明裡按「回報問題」送出的內容。', fbList)}
+      ${sec('audit', 'shield', '權限與稽核', '', `<h3 class="sub-h" style="margin-top:4px">權限申請</h3>${perm}
+        <h3 class="sub-h">稽核紀錄</h3>${auditTableHTML()}
+        <p class="note">${ic('lock')}<span>L2、L3 資料的查詢、匯出與 AI 擋下的請求都會記錄；人員姓名只有平台管理員看得到完整內容。</span></p>`)}
+      <button class="reset" data-reset>重設示範資料</button>`;
+  }
+
+  function render() {
+    const T = {
+      liaison: ['窗口工作台', `${LIVE ? AIWB.user.unit : '培訓發展部'}負責的知識庫空間，以及同單位同仁分享的 Prompt 範本，都在這裡處理。`],
+      admin: ['管理後台', LIVE ? '平台的使用情形、單位待辦、工具上線檢核、試用回報、稽核紀錄與帳號。' : '平台的使用情形、工具上線檢核、試用回報，以及權限與稽核紀錄。'],
+    };
+    if (ROLE === 'staff') {
+      $('#out').innerHTML = `<section class="card deny">${ic('lock')}<h2>這一頁只有單位窗口和平台管理員看得到</h2>
+        <p>這裡是 Prompt 範本審核、知識庫維護、工具上線與稽核等管理工作，一般同仁不需要處理。如果你被指派為單位窗口，請洽資訊部開通。</p>
+        ${LIVE ? '' : '<p class="demo">示範：點左下角的頭像，可以切換「示範身分」。</p>'}</section>`;
+      return;
+    }
+    $('#pageTitle').textContent = T[ROLE][0];
+    $('#pageDesc').textContent = T[ROLE][1];
+    $('#crumbName').textContent = T[ROLE][0];
+    document.title = `${T[ROLE][0]} · AI 工作台`;
+    $('#out').innerHTML = ROLE === 'liaison' ? liaisonView() : adminView();
+    jumpH();
+  }
+  // 跳轉列折成兩行時會變高；段落的捲動留白跟著它的實際高度，點標籤跳過去時標題才不會被蓋住
+  function jumpH() {
+    const j = $('.jump');
+    document.documentElement.style.setProperty('--jump-h', `${j ? j.offsetHeight : 0}px`);
+  }
+  window.addEventListener('resize', jumpH);
+
+  /* ---------- 事件 ---------- */
+  const enc = encodeURIComponent;
+  // 原型直接更新畫面；連上伺服器時，等伺服器回應成功才更新
+  function showTab(tab, focusTab) {
+    if (!tab || tab === state.tab) return;
+    state.tab = tab;
+    render();
+    window.scrollTo(0, 0);
+    if (focusTab) $(`[data-tab="${tab}"]`)?.focus();
+    // 稽核紀錄：切過來時重新拿目前這一頁，剛才在其他分頁做的操作也看得到
+    if (tab === 'audit') refreshAudit();
+  }
+  // 網址的 #區段：切到那一頁，再捲到該區段
+  function openHash() {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    if (TAB_OF[id] && TAB_OF[id] !== state.tab && (ROLE === 'admin' || ['todo', 'use'].includes(TAB_OF[id]))) { state.tab = TAB_OF[id]; render(); }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView();
+  }
+  window.addEventListener('hashchange', openHash);
+  function act(btn, method, path, body, after) {
+    if (!LIVE) { after(); return; }
+    btn.disabled = true;
+    AIWB.api(method, path, body).then(after, (err) => { btn.disabled = false; toast(err.message, 'alert'); });
+  }
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if ((n = el('[data-preview]'))) { state.preview = state.preview === n.dataset.preview ? null : n.dataset.preview; render(); return; }
+    if ((n = el('[data-return]'))) { state.returning = state.returning === n.dataset.return ? null : n.dataset.return; render(); return; }
+    if ((n = el('[data-ret-reason]'))) {
+      const t = TPLS.find((x) => x.id === state.returning);
+      const reason = RET_REASONS[n.dataset.retReason];
+      act(n, 'POST', `/templates/${enc(t.id)}/review`, { action: 'return', reason }, () => {
+        db.tpl[t.id] = 'ret';
+        state.returning = null;
+        save(); render();
+        toast(`已退回，並通知${t.by.split(' · ')[1] || t.by}：${reason}`, 'send');
+      });
+      return;
+    }
+    if ((n = el('[data-req-decline]'))) { const id = Number(n.dataset.reqDecline); state.declining = state.declining === id ? null : id; render(); return; }
+    if ((n = el('[data-req-reason]')) || (n = el('[data-req-plan]'))) {
+      const plan = n.hasAttribute('data-req-plan');
+      const r = A.requests.find((x) => x.id === (plan ? Number(n.dataset.reqPlan) : state.declining));
+      const reason = plan ? '' : DECLINE_REASONS[n.dataset.reqReason];
+      act(n, 'POST', `/requests/${r.id}/decide`, plan ? { action: 'plan' } : { action: 'decline', reason }, () => {
+        Object.assign(r, { status: plan ? 'planned' : 'declined', note: reason });
+        state.declining = null;
+        render();
+        toast(plan ? `已排入規劃，並通知${r.by_name || '提出的同仁'}` : `已回覆暫不採用，並通知${r.by_name || '提出的同仁'}`, 'send');
+      });
+      return;
+    }
+    if ((n = el('[data-approve]'))) {
+      const id = n.dataset.approve;
+      act(n, 'POST', `/templates/${enc(id)}/review`, { action: 'approve' }, () => { db.tpl[id] = 'ok'; state.preview = null; save(); render(); toast('已核准，這個 Prompt 範本會出現在「同仁分享」'); });
+      return;
+    }
+    if ((n = el('[data-rpt]'))) {
+      const id = n.dataset.rpt;
+      act(n, 'POST', `/reports/${enc(id)}/done`, undefined, () => { db.rpt[id] = 'done'; save(); render(); toast('已標為已處理，回報的同仁會收到通知'); });
+      return;
+    }
+    if ((n = el('[data-tpl-off]'))) {
+      const id = n.dataset.tplOff;
+      act(n, 'POST', `/templates/${enc(id)}/down`, { down: true }, () => {
+        setDown(id, true);
+        render();
+        toast(`已下架「${reports().find((r) => r.tpl === id).title}」，同仁暫時看不到，提供者會收到通知`, 'alert');
+      });
+      return;
+    }
+    if ((n = el('[data-tpl-on]'))) {
+      const id = n.dataset.tplOn;
+      act(n, 'POST', `/templates/${enc(id)}/down`, { down: false }, () => {
+        setDown(id, false);
+        render();
+        toast(`已恢復上架「${reports().find((r) => r.tpl === id).title}」`);
+      });
+      return;
+    }
+    if ((n = el('[data-gap-skip]'))) {
+      const id = n.dataset.gapSkip;
+      act(n, 'POST', `/kb/gaps/${enc(id)}`, { status: 'skip' }, () => { db.gap[id] = 'skip'; save(); render(); toast('已標為不需處理'); });
+      return;
+    }
+    if ((n = el('[data-gap-done]'))) {
+      const id = n.dataset.gapDone;
+      act(n, 'POST', `/kb/gaps/${enc(id)}`, { status: 'done' }, () => { db.gap[id] = 'done'; render(); toast('已標為補上'); });
+      return;
+    }
+    if ((n = el('[data-up-ok]'))) {
+      const id = n.dataset.upOk;
+      act(n, 'POST', `/kb/docs/${enc(id)}/review`, { action: 'approve' }, () => { db.up[id] = 'ok'; save(); render(); toast('已發布，AI 之後會引用這份文件'); });
+      return;
+    }
+    if ((n = el('[data-up-no]'))) {
+      const id = n.dataset.upNo;
+      act(n, 'POST', `/kb/docs/${enc(id)}/review`, { action: 'return' }, () => { db.up[id] = 'no'; save(); render(); toast('已退回，並通知上傳的同仁', 'send'); });
+      return;
+    }
+    if ((n = el('[data-fb]'))) {
+      const id = n.dataset.fb;
+      act(n, 'POST', `/admin/feedback/${enc(id)}/done`, undefined, () => { db.fb[id] = 'done'; state.fbNow.add(id); save(); render(); toast('已標為已處理，回報的同仁會收到通知'); });
+      return;
+    }
+    if ((n = el('[data-golive]'))) {
+      const code = n.dataset.golive;
+      act(n, 'POST', `/admin/tools/${enc(code)}/status`, { status: 'ok' }, () => {
+        db.launch[code] = 'ok';
+        save(); render();
+        toast(LIVE ? `「${toolName(code)}」已改為可使用` : `「${toolName(code)}」已排定改為可使用`);
+      });
+      return;
+    }
+    if ((n = el('[data-tab]'))) { showTab(n.dataset.tab, true); return; }
+    if ((n = el('[data-page]'))) {
+      const key = n.dataset.page;
+      const to = Number(n.dataset.to);
+      const which = n.textContent.includes('上一頁') ? 0 : 1;
+      // 稽核紀錄每一頁都向伺服器拿最新的
+      if (key === 'audit' && LIVE) {
+        n.disabled = true;
+        loadAudit(to).then(() => goPage(key, pageOf.audit, which), (err) => { n.disabled = false; toast(err.message, 'alert'); });
+        return;
+      }
+      goPage(key, to, which);
+      return;
+    }
+    if ((n = el('[data-gates]'))) { openGates(n.dataset.gates); return; }
+    if ((n = el('[data-close-gates]'))) { $('#gateDlg').close(); return; }
+    if ((n = el('#gReview [data-v], #gDocs [data-v]'))) { n.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === n)); return; }
+    if ((n = el('[data-add-user]'))) { openUserDlg(); return; }
+    if ((n = el('[data-close-user]'))) { $('#userDlg').close(); return; }
+    if ((n = el('[data-user-pass]'))) { openPassDlg(state.users.find((x) => x.id === Number(n.dataset.userPass))); return; }
+    if ((n = el('[data-close-pass]'))) { $('#passDlg').close(); return; }
+    if ((n = el('[data-user-active]'))) {
+      const u = state.users.find((x) => x.id === Number(n.dataset.userActive));
+      // 重新啟用只是讓本人可以再登入，直接處理；停用會立刻登出，先確認
+      if (n.dataset.on === '1') {
+        act(n, 'POST', `/admin/users/${u.id}`, { active: true }, () => {
+          u.active = 1;
+          render();
+          refreshAudit();
+          toast(`已重新啟用 ${u.name} 的帳號，本人可以再登入`);
+        });
+        return;
+      }
+      openAsk({ title: `停用 ${u.name} 的帳號？`, sub: `${u.unit} · ${u.email}`, lines: stopEffect(u), go: '停用帳號', danger: true },
+        () => AIWB.api('POST', `/admin/users/${u.id}`, { active: false }).then(() => { u.active = 0; return `已停用 ${u.name} 的帳號，這個帳號已被登出`; }),
+        `[data-user-active="${u.id}"]`);
+      return;
+    }
+    if ((n = el('[data-close-ask]'))) { $('#askDlg').close(); return; }
+    if ((n = el('[data-plan]'))) { db.launch[n.dataset.plan] = 'dev'; save(); render(); toast('已排入開發，表達需要的同仁會收到通知'); return; }
+    if ((n = el('[data-perm]'))) { db.perm = n.dataset.perm; save(); render(); toast(db.perm === 'ok' ? '已核准，權限立即生效' : '已拒絕，並通知申請人', db.perm === 'ok' ? 'check' : 'x'); return; }
+    if ((n = el('[data-reset]'))) { db = fresh(); try { localStorage.removeItem(STORE); localStorage.removeItem('aiwb-tpl-reports'); localStorage.removeItem(DOWN); } catch (err) {} render(); toast('已重設示範資料', 'refresh'); return; }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('nav-open'); });
+
+  /* ---------- 帳號管理：改身分、停用前先說明會發生什麼事 ---------- */
+  function roleEffect(u, role) {
+    const from = u.role;
+    const out = [];
+    if (role === 'admin') out.push(`改成平台管理員後，${u.name}看得到全機構的使用情形、稽核紀錄和所有帳號，也能新增、停用帳號和調整別人的身分。請確認這個人需要這些權限。`);
+    else if (from === 'admin') out.push(`${u.name}會失去平台管理員的權限，看不到全機構的稽核紀錄和帳號，也不能再管理帳號。`);
+    if (role === 'liaison') out.push(`改成單位窗口後，${u.name}要負責${u.unit}的 Prompt 範本審核、範本回報和知識庫上傳確認，這些待辦的通知也會送給他。`);
+    if (from === 'liaison') out.push(`${u.name}不再是${u.unit}的單位窗口；${u.unit}沒有其他窗口時，範本審核、範本回報和知識庫上傳改由平台管理員處理。`);
+    if (role === 'staff') out.push(`改成一般同仁後，${u.name}就不能再進${from === 'admin' ? '管理後台' : '窗口工作台'}，其他功能照常使用。`);
+    out.push('改完立刻生效，對方重新整理頁面就會看到。');
+    return out;
+  }
+  function stopEffect(u) {
+    const out = [`停用後，${u.name}會立刻被登出，也不能再登入平台。帳號的資料不會刪除，之後按「重新啟用」就能恢復登入。`];
+    if (u.role === 'liaison') out.push(`${u.name}是${u.unit}的單位窗口；${u.unit}沒有其他窗口時，範本審核、範本回報和知識庫上傳改由平台管理員處理。`);
+    if (u.role === 'admin') out.push(`${u.name}是平台管理員，停用後就不能再管理平台。`);
+    return out;
+  }
+  // 確認對話框：run 回傳 Promise，成功時給 toast 的文字；失敗時錯誤留在對話框裡，可以再試
+  let askRun = null;
+  let askFocus = null;
+  function openAsk({ title, sub, lines, go, danger }, run, focusSel) {
+    askRun = run;
+    askFocus = focusSel;
+    $('#askTitle').textContent = title;
+    $('#askSub').textContent = sub;
+    $('#askText').innerHTML = lines.map((l) => `<p class="pass-p">${esc(l)}</p>`).join('');
+    $('#askGo').textContent = go;
+    $('#askGo').className = `btn ${danger ? 'danger solid' : 'primary'}`;
+    $('#askGo').disabled = false;
+    $('#askErr').hidden = true;
+    $('#askDlg').showModal();
+    $('#askNo').focus();
+  }
+  $('#askGo').addEventListener('click', async () => {
+    if (!askRun) return;
+    $('#askGo').disabled = true;
+    $('#askErr').hidden = true;
+    try {
+      const msg = await askRun();
+      askRun = null;
+      $('#askDlg').close();
+      toast(msg);
+      refreshAudit();
+    } catch (err) {
+      $('#askErr').textContent = err.message;
+      $('#askErr').hidden = false;
+      $('#askGo').disabled = false;
+    }
+  });
+  // 取消或關掉：重新繪製（身分選單回到原本的值），焦點回到原本的按鈕或選單
+  $('#askDlg').addEventListener('close', () => {
+    askRun = null;
+    render();
+    const f = askFocus && $(askFocus);
+    if (f) f.focus();
+    askFocus = null;
+  });
+  document.addEventListener('change', (e) => {
+    const n = e.target.closest('[data-user-role]');
+    if (!n) return;
+    const u = state.users.find((x) => x.id === Number(n.dataset.userRole));
+    const role = n.value;
+    if (!u || role === u.role) return;
+    openAsk({ title: `把 ${u.name} 改為${ROLE_NAME[role]}？`, sub: `${u.unit} · ${u.email} · 目前是${ROLE_NAME[u.role] || u.role}`, lines: roleEffect(u, role), go: `改為${ROLE_NAME[role]}`, danger: false },
+      () => AIWB.api('POST', `/admin/users/${u.id}`, { role }).then(() => { u.role = role; return `已把 ${u.name} 改為${ROLE_NAME[role]}`; }),
+      `[data-user-role="${u.id}"]`);
+  });
+  // 上線條件：先帶入目前的數字，改完按儲存
+  let gateCode = null;
+  function gateRate() {
+    const s = Number($('#gSampled').value);
+    const c = Number($('#gCorrect').value);
+    const tg = Number($('#gTarget').value);
+    if (s && c > s) { $('#gRateTxt').innerHTML = '<span class="no">正確筆數不能大於核對筆數</span>'; return; }
+    if (!s || c < 0) { $('#gRateTxt').textContent = '填入核對筆數和正確筆數，會自動算出正確率'; return; }
+    const r = Math.round((c / s) * 100);
+    $('#gRateTxt').innerHTML = `正確率 <b>${r}%</b>${tg ? (r >= tg ? '，達到目標' : `，<span class="no">還沒達到目標 ${tg}%</span>`) : ''}`;
+  }
+  function openGates(code) {
+    const b = BETA.find((x) => x[0] === code);
+    gateCode = code;
+    $('#gateTitle').textContent = `更新「${b[1]}」的上線條件`;
+    $('#gSampled').value = b[8] || '';
+    $('#gCorrect').value = b[9] ?? '';
+    $('#gTarget').value = b[3] || 95;
+    [['#gReview', b[4]], ['#gDocs', b[5]]].forEach(([id, on]) => $$(`${id} button`).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === (on ? '1' : '0')))));
+    $('#gateErr').hidden = true;
+    $('#gateSubmit').disabled = false;
+    gateRate();
+    $('#gateDlg').showModal();
+    $('#gSampled').focus();
+  }
+  ['#gSampled', '#gCorrect', '#gTarget'].forEach((id) => $(id).addEventListener('input', gateRate));
+  $('#gateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { sampled: $('#gSampled').value, correct: $('#gCorrect').value, target: $('#gTarget').value,
+      review: $('#gReview [aria-pressed="true"]')?.dataset.v === '1', docs: $('#gDocs [aria-pressed="true"]')?.dataset.v === '1' };
+    $('#gateSubmit').disabled = true;
+    $('#gateErr').hidden = true;
+    try {
+      const { rate } = await AIWB.api('POST', `/admin/tools/${encodeURIComponent(gateCode)}/gates`, body);
+      const b = BETA.find((x) => x[0] === gateCode);
+      Object.assign(b, { 2: rate, 3: Number(body.target), 4: body.review ? 1 : 0, 5: body.docs ? 1 : 0, 8: Number(body.sampled), 9: Number(body.correct), 10: AIWB.user.name, 11: Date.now() });
+      $('#gateDlg').close();
+      render();
+      toast(`已更新「${b[1]}」的上線條件`);
+    } catch (err) {
+      $('#gateErr').textContent = err.message;
+      $('#gateErr').hidden = false;
+      $('#gateSubmit').disabled = false;
+    }
+  });
+  function openUserDlg() {
+    const units = [...new Set([...UNITS.map(([u]) => u), ...state.users.map((u) => u.unit)])];
+    $('#userForm').reset();
+    $('#uUnit').innerHTML = units.map((u) => `<option>${esc(u)}</option>`).join('');
+    $('#uRole').innerHTML = Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('#userErr').hidden = true;
+    $('#userSubmit').disabled = false;
+    $('#userDlg').showModal();
+    $('#uName').focus();
+  }
+  $('#userForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { email: $('#uEmail').value.trim(), name: $('#uName').value.trim(), unit: $('#uUnit').value, role: $('#uRole').value, title: $('#uTitle').value.trim(), password: $('#uPass').value };
+    $('#userSubmit').disabled = true;
+    $('#userErr').hidden = true;
+    try {
+      const { id } = await AIWB.api('POST', '/admin/users', body);
+      state.users.push({ id, email: body.email.toLowerCase(), name: body.name, unit: body.unit, title: body.title, role: body.role, active: 1 });
+      state.users.sort((a, b) => a.unit.localeCompare(b.unit, 'zh-Hant') || a.name.localeCompare(b.name, 'zh-Hant'));
+      $('#userDlg').close();
+      render();
+      refreshAudit();
+      toast(`已新增 ${body.name} 的帳號，請把初始密碼交給本人`);
+    } catch (err) {
+      $('#userErr').textContent = err.message;
+      $('#userErr').hidden = false;
+      $('#userSubmit').disabled = false;
+    }
+  });
+
+  // 重設密碼：伺服器產生臨時密碼，只在這個對話框顯示一次；關掉就清掉
+  let passUser = null;
+  function openPassDlg(u) {
+    if (!u) return;
+    passUser = u;
+    $('#passSub').textContent = `${u.name}（${u.email}）`;
+    $('#passAsk').hidden = false;
+    $('#passDone').hidden = true;
+    $('#passErr').hidden = true;
+    $('#passGo').disabled = false;
+    $('#passDlg').showModal();
+  }
+  $('#passGo').addEventListener('click', async () => {
+    $('#passGo').disabled = true;
+    try {
+      const { password } = await AIWB.api('POST', `/admin/users/${passUser.id}/password`);
+      $('#passVal').value = password;
+      $('#passAsk').hidden = true;
+      $('#passDone').hidden = false;
+      $('#passCopy').textContent = '複製';
+      $('#passVal').select();
+      refreshAudit();
+    } catch (err) {
+      // 舊版伺服器沒有這個功能時只會回「發生錯誤」，提示重新啟動
+      $('#passErr').textContent = err.message === '發生錯誤，請稍後再試' ? '重設失敗：伺服器可能還是舊版，請重新啟動平台後再試。' : err.message;
+      $('#passErr').hidden = false;
+      $('#passGo').disabled = false;
+    }
+  });
+  $('#passCopy').addEventListener('click', () => {
+    const v = $('#passVal').value;
+    const ok = () => { $('#passCopy').textContent = '已複製'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(v).then(ok, () => { $('#passVal').select(); document.execCommand('copy'); ok(); });
+    else { $('#passVal').select(); document.execCommand('copy'); ok(); }
+  });
+  $('#passDlg').addEventListener('close', () => { $('#passVal').value = ''; passUser = null; });
+
+  // 深淺色、手機選單
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  render();
+  // 從通知點進來（#review、#launch…）：切到對應的分頁，再捲到該區段
+  openHash();
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

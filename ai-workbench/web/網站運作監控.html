@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網站運作監控 · AI 工作台</title>
+<meta name="description" content="AI 工作台：網站運作監控工具內頁原型">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.search{flex:1;max-width:420px;margin-left:auto;position:relative;display:flex;align-items:center}
+.search > .ic{position:absolute;left:12px;color:var(--text-3);width:16px;height:16px;pointer-events:none}
+.search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 56px 0 36px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:var(--text-3)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.search kbd{position:absolute;right:10px;font:500 11px Inter,sans-serif;color:var(--text-3);border:1px solid var(--border);border-radius:5px;padding:1px 5px;pointer-events:none}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:20px}
+
+/* ============ 共用元件 ============ */
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-3);gap:2px}
+.seg button{height:28px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s,background .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{opacity:.92;color:var(--on-accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-h small{color:var(--text-3);font-size:12.5px;font-weight:400}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.dot.warn{background:var(--warn)}
+.dot.err{background:var(--err)}
+.count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;font:600 12px Inter,sans-serif;color:#fff;background:var(--err)}
+.count.zero{background:var(--surface-3);color:var(--text-3)}
+@keyframes fade{from{opacity:0}}
+
+/* ============ 頁首 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.ph-right{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--text-3)}
+.live{display:inline-flex;align-items:center;gap:7px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 50%,transparent);animation:ping 2s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.beta-tag{display:inline-flex;vertical-align:4px;margin-left:6px;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:6px;color:var(--beta);background:color-mix(in srgb,var(--beta) 13%,transparent)}
+.beta-bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--beta) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--beta) 28%,var(--border));font-size:13px;color:var(--text-2);line-height:1.6}
+.beta-bar > .ic{width:16px;height:16px;color:var(--beta);flex:none}
+.beta-bar span{flex:1;min-width:220px}
+.beta-bar b{color:var(--text)}
+.beta-bar a{font-weight:600;color:var(--accent);white-space:nowrap}
+.beta-bar a:hover{text-decoration:underline}
+
+/* ============ 狀態總覽 ============ */
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 0}
+.sm{padding:0 20px;border-left:1px solid var(--border);min-width:0}
+.sm:first-child{border-left:0}
+.sm small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-3)}
+.sm b{display:block;font:700 22px/1.35 Inter,"Noto Sans TC",sans-serif;margin-top:2px;white-space:nowrap}
+.sm b span{font-size:13px;font-weight:600;color:var(--text-3);margin-left:3px}
+.sm em{display:block;font-style:normal;font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm.err b{color:var(--err)}
+.sm.warn b{color:var(--warn)}
+
+/* ============ 主要區塊 ============ */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+/* 訂單量圖 */
+.chart{position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.c-grid line{stroke:var(--border);stroke-width:1}
+.c-grid text,.c-x text{font:500 10.5px Inter,sans-serif;fill:var(--text-3)}
+.c-x text{text-anchor:middle}
+.c-band{fill:color-mix(in srgb,var(--accent) 9%,transparent)}
+.c-line{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.c-now{fill:var(--accent)}
+.c-now-ring{fill:color-mix(in srgb,var(--accent) 20%,transparent)}
+.c-mark{stroke:var(--surface);stroke-width:2}
+.c-mark.warn{fill:var(--warn)}
+.c-mark.err{fill:var(--err)}
+.c-guide{stroke:var(--border-2);stroke-width:1;stroke-dasharray:3 3}
+.c-hit{fill:transparent;cursor:crosshair}
+.tip{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:var(--text);color:var(--bg);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap;box-shadow:var(--shadow-md);opacity:0;transition:opacity .12s}
+.tip.show{opacity:1}
+.tip b{font:700 13px Inter,sans-serif}
+.tip small{display:block;opacity:.75}
+.c-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--text-3)}
+.c-legend span{display:inline-flex;align-items:center;gap:6px}
+.c-legend .sw-line{width:16px;height:2.5px;border-radius:2px;background:var(--accent)}
+.c-legend .sw-band{width:16px;height:10px;border-radius:3px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+
+/* 服務狀態 */
+.svc-head,.svc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 64px 70px;gap:16px;align-items:center}
+.svc-head{font-size:12px;color:var(--text-3);padding:0 0 8px;border-bottom:1px solid var(--border)}
+.svc-head span:nth-child(n+3),.svc > span:nth-child(n+3){text-align:right}
+.svc{padding:11px 0;border-bottom:1px solid var(--border)}
+.svc:last-child{border-bottom:0;padding-bottom:0}
+.svc-n{display:flex;align-items:center;gap:10px;min-width:0}
+.svc-n b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc-n small{display:block;font-size:12px;color:var(--text-3)}
+.svc-n small.warn{color:var(--warn)}
+.svc-n small.err{color:var(--err)}
+.ticks{display:flex;gap:2px;height:22px}
+.ticks i{flex:1;border-radius:2px;background:color-mix(in srgb,var(--ok) 55%,var(--surface))}
+.ticks i.warn{background:var(--warn)}
+.ticks i.err{background:var(--err)}
+.svc-up,.svc-rt{font:500 12.5px Inter,sans-serif;color:var(--text-2)}
+.svc-rt.slow{color:var(--warn);font-weight:700}
+
+/* 主機負載 */
+.hosts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.host{display:flex;flex-direction:column;gap:7px}
+.host-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.host-h b{font:600 13px Inter,sans-serif}
+.host-h small{font-size:12px;color:var(--text-3)}
+.meter{display:grid;grid-template-columns:40px 1fr 38px;gap:8px;align-items:center;font-size:12px;color:var(--text-3)}
+.meter .bt{height:6px;border-radius:4px;background:var(--surface-3);overflow:hidden}
+.meter .bt i{display:block;height:100%;border-radius:4px;background:var(--accent);transition:width .5s}
+.meter .bt i.warn{background:var(--warn)}
+.meter em{font:600 12px Inter,sans-serif;font-style:normal;text-align:right;color:var(--text-2)}
+.meter em.warn{color:var(--warn)}
+
+/* 異常事件 */
+.events{position:sticky;top:76px}
+.ev-list{display:flex;flex-direction:column;gap:10px}
+.ev{border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden;transition:border-color .2s}
+.ev.open.err{border-color:color-mix(in srgb,var(--err) 40%,var(--border))}
+.ev.open.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--border))}
+.ev.resolved{background:var(--surface-2)}
+.ev-h{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:12px 14px;text-align:left}
+.ev-h .dot{margin-top:6px}
+.ev-h b{display:block;font-size:13.5px;font-weight:600;line-height:1.45}
+.ev.resolved .ev-h b{color:var(--text-2)}
+.ev-h small{display:block;font-size:12px;color:var(--text-3);margin-top:2px}
+.ev-h .chev{width:16px;height:16px;color:var(--text-3);margin-top:3px;transition:transform .2s}
+.ev[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.ev-b{padding:0 14px 14px 32px;display:flex;flex-direction:column;gap:12px;animation:fade .25s ease}
+.ai-box{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.ai-box b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:3px}
+.ai-box b .ic{width:13px;height:13px}
+.ai-box p{margin:0;font-size:13px;line-height:1.7}
+.ev-meta{display:grid;grid-template-columns:44px 1fr;gap:6px 10px;margin:0;font-size:12.5px}
+.ev-meta dt{color:var(--text-3)}
+.ev-meta dd{margin:0;line-height:1.6}
+.orders{width:100%;border-collapse:collapse;font-size:12px}
+.orders th{text-align:left;font-weight:500;color:var(--text-3);padding:0 0 6px}
+.orders td{padding:6px 0;border-top:1px solid var(--border);font-family:Inter,"Noto Sans TC",sans-serif}
+.orders th:nth-child(n+2),.orders td:nth-child(n+2){text-align:right}
+.orders .diff{color:var(--err);font-weight:600}
+.ev-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-act .who{font-size:12px;color:var(--text-3)}
+.menu-wrap{position:relative}
+.menu{position:absolute;left:0;top:calc(100% + 6px);z-index:30;min-width:150px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-md);display:flex;flex-direction:column}
+.menu button{padding:8px 10px;border-radius:8px;font-size:13px;color:var(--text-2);text-align:left}
+.menu button:hover{background:var(--surface-2);color:var(--text)}
+.ev-empty{display:flex;align-items:center;gap:8px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--ok) 8%,var(--surface));color:var(--ok);font-size:13px;font-weight:600}
+.ev-empty .ic{width:16px;height:16px}
+.sub-label{font-size:12px;color:var(--text-3);margin:6px 0 -2px}
+.note{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--text-3);margin:4px 0 0;text-align:center}
+.note .ic{width:13px;height:13px}
+
+/* 通知 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.scrim{display:none}
+
+/* ============ 響應式 ============ */
+@media (max-width:1100px){
+  .grid{grid-template-columns:1fr}
+  .events{position:static;order:-1}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .search kbd{display:none}
+  .search input{padding-right:12px}
+  .content{padding:4px 16px 32px;gap:16px}
+  .summary{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+  .sm{padding:14px 16px}
+  .sm:nth-child(3){border-left:0}
+  .sm:nth-child(n+3){border-top:1px solid var(--border)}
+  .sm b{font-size:19px}
+  .card{padding:16px}
+  .svc-head,.svc{grid-template-columns:minmax(0,1fr) 64px 62px}
+  .svc-head span:nth-child(2),.svc .ticks{display:none}
+  .hosts{grid-template-columns:1fr}
+  .ev-b{padding-left:14px}
+}
+@media (max-width:560px){
+  .search{display:none}
+  .crumb{margin-right:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.6A2 2 0 0 0 6.1 21.5h11.8a2 2 0 0 0 1.7-2.9L14 9V3"/><path d="M7.2 15h9.6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ========== 側邊欄 ========== -->
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html" class="active"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="個人設定">
+        <span class="avatar">小</span>
+        <span><b>王小明</b><small>培訓發展部 · 專員</small></span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ========== 頂部列 ========== -->
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><a href="全部工具.html">全部工具</a><span class="sep">/</span><b>網站運作監控</b></nav>
+      <label class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="搜尋工具…" autocomplete="off" aria-label="搜尋工具">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <button class="icon-btn" data-toast-msg="2 則新告警：訂單金額異常、測驗報名系統回應變慢" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色">
+        <svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg>
+      </button>
+    </header>
+
+    <main class="content">
+      <!-- ========== 頁首 ========== -->
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-activity"/></svg></span>
+          <div><h1>網站運作監控<span class="beta-tag">Beta</span></h1><p>即時掌握服務、主機與訂單狀況，異常時由 AI 判斷可能原因並通知負責同仁。</p></div>
+        </div>
+        <div class="ph-right">
+          <button class="btn" id="alertBtn" data-toast-msg="原型示意：可設定告警門檻與通知方式（Email、Teams、簡訊）"><svg class="ic"><use href="#i-sliders"/></svg>告警設定</button>
+          <a class="btn report-btn" href="全部工具.html?tool=IT-01&amp;report=1"><svg class="ic"><use href="#i-send"/></svg>回報問題</a>
+        </div>
+      </section>
+
+      <div class="beta-bar" role="note"><svg class="ic"><use href="#i-flask"/></svg><span><b>試用中</b>：還沒串接各系統，畫面中的服務、訂單與金額都是示意資料；異常判斷的門檻也還在調整。有問題請按右上角「回報問題」。</span></div>
+
+      <!-- ========== 狀態總覽 ========== -->
+      <section class="summary" id="summary" aria-label="狀態總覽"></section>
+
+      <div class="grid">
+        <div class="col">
+          <!-- 訂單量 -->
+          <section class="card" aria-labelledby="ordersTitle">
+            <div class="card-h">
+              <h2 id="ordersTitle">訂單量 <small id="ordersSub"></small></h2>
+              <div class="seg" id="rangeSeg" role="group" aria-label="時間範圍">
+                <button data-range="today" aria-pressed="true">今天</button>
+                <button data-range="week" aria-pressed="false">近 7 天</button>
+              </div>
+            </div>
+            <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+            <div class="c-legend">
+              <span><i class="sw-line"></i>實際訂單</span>
+              <span><i class="sw-band"></i>AI 預期範圍</span>
+              <span><i class="dot err"></i>金額異常</span>
+              <span><i class="dot warn"></i>訂單量異常</span>
+            </div>
+          </section>
+
+          <!-- 服務狀態 -->
+          <section class="card" aria-labelledby="svcTitle">
+            <div class="card-h"><h2 id="svcTitle">服務狀態</h2><small>每一格代表一天</small></div>
+            <div class="svc-head"><span>服務</span><span>近 30 天</span><span>可用率</span><span>回應時間</span></div>
+            <div id="services"></div>
+          </section>
+
+          <!-- 主機負載 -->
+          <section class="card" aria-labelledby="hostTitle">
+            <div class="card-h"><h2 id="hostTitle">主機負載</h2><small>超過 80% 會標示</small></div>
+            <div class="hosts" id="hosts"></div>
+          </section>
+        </div>
+
+        <!-- 異常事件 -->
+        <aside class="card events" aria-labelledby="evTitle">
+          <div class="card-h"><h2 id="evTitle">異常事件 <span class="count" id="evCount"></span></h2><small>AI 自動偵測</small></div>
+          <div class="ev-list" id="events"></div>
+        </aside>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const NOW = '14:35';
+  // 透過伺服器開啟時才有；監控還沒串接各系統，畫面都是示意資料，但操作的人要用登入者，也不能說會通知別人
+  const LIVE = window.AIWB || null;
+  const ME = LIVE ? LIVE.user.name : '王小明';
+  if (LIVE) $('#alertBtn').dataset.toastMsg = '還沒串接各系統，告警門檻與通知方式目前還不能設定';
+
+  /* ---------- 示意資料 ---------- */
+  const SERVICES = [
+    { id: 'web', name: '官方網站', up: '99.98%', rt: '220 ms', ticks: {} },
+    { id: 'enroll', name: '線上報名系統', up: '99.95%', rt: '410 ms', ticks: { 8: 'warn' } },
+    { id: 'member', name: '會員系統', up: '100%', rt: '180 ms', ticks: {} },
+    { id: 'pay', name: '金流付款', up: '99.72%', rt: '350 ms', ticks: { 12: 'warn', 29: 'warn' } },
+    { id: 'lms', name: '線上學習平台', up: '99.90%', rt: '520 ms', ticks: { 20: 'err' } },
+    { id: 'cbt', name: '測驗報名系統', up: '99.93%', rt: '1.8 s', slow: true, ticks: { 29: 'warn' } },
+  ];
+  const HOSTS = [
+    { name: 'web-01', role: '官網、報名系統', cpu: 42, mem: 61 },
+    { name: 'web-02', role: '測驗報名系統', cpu: 87, mem: 74 },
+    { name: 'db-01', role: '資料庫', cpu: 55, mem: 68 },
+    { name: 'pay-gw', role: '金流閘道', cpu: 23, mem: 40 },
+  ];
+  const INCIDENTS = [
+    {
+      id: 'i1', sev: 'err', svc: 'enroll', time: '14:32', status: 'open',
+      title: '3 筆訂單金額與課程定價不符',
+      ai: '這 3 筆訂單都使用優惠碼「EARLY2026」，又同時套用團報 9 折，折扣被重複計算。',
+      impact: '少收 NT$ 4,500',
+      suggest: '先暫停這組優惠碼，請財務確認是否補收，再修正折扣規則避免重複套用。',
+      orders: [['A2610-0381', 12000, 10500], ['A2610-0384', 12000, 10500], ['A2610-0390', 12000, 10500]],
+    },
+    {
+      id: 'i2', sev: 'warn', svc: 'cbt', time: '14:10', status: 'open',
+      title: '測驗報名系統回應變慢（平均 1.8 秒）',
+      ai: '報名截止前 2 天，流量是平常的 3 倍；負責這個系統的 web-02 CPU 已達 87%。',
+      impact: '部分考生的報名頁載入超過 3 秒',
+      suggest: '暫時增加一台應用伺服器，或替場次查詢加上快取。',
+    },
+    {
+      id: 'i3', sev: 'warn', svc: 'pay', time: '10:05', status: 'resolved', by: '系統組 · 10:30',
+      title: '訂單量比預期少 40%',
+      ai: '同一時段金流付款連線失敗率升高，判斷是金流供應商短暫中斷，約 12 分鐘後恢復。',
+      impact: '約 15 筆訂單延後付款',
+      suggest: '已自動通知受影響的學員重新付款。',
+    },
+  ];
+  const SERIES = {
+    today: {
+      sub: '今天 00:00–14:35 · 每小時',
+      labels: Array.from({ length: 15 }, (_, i) => `${String(i).padStart(2, '0')}:00`),
+      xEvery: 2,
+      values: [2, 1, 0, 0, 1, 3, 8, 15, 28, 36, 22, 30, 26, 34, 40],
+      low: [0, 0, 0, 0, 0, 1, 4, 10, 20, 26, 30, 24, 20, 26, 30],
+      high: [4, 3, 2, 2, 3, 6, 12, 22, 36, 44, 45, 38, 34, 42, 48],
+      marks: { 10: 'warn', 14: 'err' },
+      unit: '筆',
+    },
+    week: {
+      sub: '近 7 天 · 每日',
+      labels: ['10/24', '10/25', '10/26', '10/27', '10/28', '10/29', '今天'],
+      xEvery: 1,
+      values: [312, 298, 335, 410, 388, 162, 246],
+      low: [270, 270, 290, 330, 330, 120, 220],
+      high: [350, 350, 370, 430, 430, 200, 300],
+      marks: {},
+      unit: '筆',
+    },
+  };
+  let range = 'today';
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  function toast(msg, icon = 'sparkles') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${msg}</span>`;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ---------- 狀態計算 ---------- */
+  const openIncidents = () => INCIDENTS.filter((x) => x.status === 'open');
+  function svcState(id) {
+    const list = openIncidents().filter((x) => x.svc === id);
+    if (list.some((x) => x.sev === 'err')) return 'err';
+    if (list.length) return 'warn';
+    return 'ok';
+  }
+  const STATE_TEXT = { ok: '正常', warn: '需注意', err: '異常' };
+
+  function renderSummary() {
+    const okCount = SERVICES.filter((s) => svcState(s.id) === 'ok').length;
+    const top = HOSTS.reduce((a, b) => (b.cpu > a.cpu ? b : a));
+    const open = openIncidents().length;
+    const today = SERIES.today.values.reduce((a, b) => a + b, 0);
+    $('#summary').innerHTML = `
+      <div class="sm ${okCount < SERVICES.length ? 'warn' : ''}"><small>服務狀態</small><b>${okCount}<span>/ ${SERVICES.length} 正常</span></b><em>${SERVICES.length - okCount ? `${SERVICES.length - okCount} 個服務需要注意` : '全部服務正常'}</em></div>
+      <div class="sm ${top.cpu >= 80 ? 'warn' : ''}"><small>主機最高負載</small><b>${top.cpu}%</b><em>${top.name} · ${top.role}</em></div>
+      <div class="sm"><small>今日訂單</small><b>${today}<span>筆</span></b><em>金額 NT$ 1,284,600</em></div>
+      <div class="sm ${open ? 'err' : ''}"><small>待處理異常</small><b>${open}<span>件</span></b><em>${open ? '請盡快確認' : '目前沒有待處理事件'}</em></div>`;
+  }
+
+  function renderServices() {
+    $('#services').innerHTML = SERVICES.map((s) => {
+      const st = svcState(s.id);
+      const ticks = Array.from({ length: 30 }, (_, i) => `<i class="${s.ticks[i] || ''}" title="${30 - i} 天前${s.ticks[i] ? '：有異常紀錄' : '：正常'}"></i>`).join('');
+      return `<div class="svc">
+        <div class="svc-n"><span class="dot ${st === 'ok' ? '' : st}"></span><span><b>${s.name}</b><small class="${st === 'ok' ? '' : st}">${STATE_TEXT[st]}</small></span></div>
+        <div class="ticks" aria-label="近 30 天紀錄">${ticks}</div>
+        <span class="svc-up">${s.up}</span>
+        <span class="svc-rt ${s.slow && st !== 'ok' ? 'slow' : ''}">${s.rt}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderHosts() {
+    const meter = (label, v) => `<div class="meter"><span>${label}</span><span class="bt"><i class="${v >= 80 ? 'warn' : ''}" style="width:${v}%"></i></span><em class="${v >= 80 ? 'warn' : ''}">${v}%</em></div>`;
+    $('#hosts').innerHTML = HOSTS.map((h) => `
+      <div class="host">
+        <div class="host-h"><b>${h.name}</b><small>${h.role}</small></div>
+        ${meter('CPU', h.cpu)}${meter('記憶體', h.mem)}
+      </div>`).join('');
+  }
+
+  /* ---------- 異常事件 ---------- */
+  const expanded = new Set(['i1']);
+  const svcName = (id) => SERVICES.find((s) => s.id === id).name;
+  const money = (n) => n.toLocaleString();
+
+  function eventHTML(x) {
+    const isOpen = expanded.has(x.id);
+    const orders = x.orders ? `
+      <table class="orders">
+        <thead><tr><th>訂單</th><th>應收</th><th>實收</th><th>差額</th></tr></thead>
+        <tbody>${x.orders.map(([id, a, b]) => `<tr><td>${id}</td><td>${money(a)}</td><td>${money(b)}</td><td class="diff">-${money(a - b)}</td></tr>`).join('')}</tbody>
+      </table>` : '';
+    const actions = x.status === 'open'
+      ? `<button class="btn primary" data-resolve="${x.id}">${ic('check')}確認已處理</button>
+         <div class="menu-wrap"><button class="btn" data-assign="${x.id}">${ic('user')}${x.assignee ? `已指派：${x.assignee}` : '指派'}${ic('chev-d')}</button>
+           <div class="menu" data-menu="${x.id}" hidden>${['系統組', '網路組', '財務處窗口'].map((p) => `<button data-assign-to="${p}" data-ev="${x.id}">${p}</button>`).join('')}</div></div>`
+      : `<span class="who">${ic('check')} 已由 ${x.by} 處理</span>`;
+    return `<div class="ev ${x.sev} ${x.status}" aria-expanded="${isOpen}">
+      <button class="ev-h" data-toggle="${x.id}">
+        <span class="dot ${x.status === 'resolved' ? '' : x.sev}"></span>
+        <span><b>${x.title}</b><small>${svcName(x.svc)} · 今天 ${x.time}${x.status === 'resolved' ? ' · 已處理' : ''}</small></span>
+        ${ic('chev-d', 'chev')}
+      </button>
+      ${isOpen ? `<div class="ev-b">
+        <div class="ai-box"><b>${ic('sparkles')}AI 判斷</b><p>${x.ai}</p></div>
+        <dl class="ev-meta"><dt>影響</dt><dd>${x.impact}</dd><dt>建議</dt><dd>${x.suggest}</dd></dl>
+        ${orders}
+        <div class="ev-act">${actions}</div>
+      </div>` : ''}
+    </div>`;
+  }
+
+  function renderEvents() {
+    const open = openIncidents();
+    const done = INCIDENTS.filter((x) => x.status === 'resolved');
+    $('#evCount').textContent = open.length;
+    $('#evCount').className = `count ${open.length ? '' : 'zero'}`;
+    $('#events').innerHTML =
+      (open.length ? open.map(eventHTML).join('') : `<div class="ev-empty">${ic('check')}目前沒有待處理的異常</div>`) +
+      (done.length ? `<div class="sub-label">今天已處理</div>${done.map(eventHTML).join('')}` : '');
+  }
+
+  function renderAll() {
+    renderSummary();
+    renderServices();
+    renderHosts();
+    renderEvents();
+  }
+
+  /* ---------- 訂單量圖 ---------- */
+  function renderChart() {
+    const s = SERIES[range];
+    const box = $('#chart');
+    const W = Math.max(280, box.clientWidth);
+    const H = W < 500 ? 190 : 230;
+    const pad = { l: 34, r: 14, t: 14, b: 28 };
+    const n = s.values.length;
+    const max = Math.ceil(Math.max(...s.high, ...s.values) / 10) * 10;
+    const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / (n - 1);
+    const y = (v) => H - pad.b - (v / max) * (H - pad.t - pad.b);
+    const pts = (arr) => arr.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    const band = `M${pts(s.high).join(' L')} L${pts(s.low).reverse().join(' L')} Z`;
+    const grid = [0, max / 2, max].map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${pad.l - 8}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`).join('');
+    const xl = s.labels.map((l, i) => (i % s.xEvery === 0 || i === n - 1 ? `<text x="${x(i)}" y="${H - 8}">${range === 'today' ? l.slice(0, 2) : l}</text>` : '')).join('');
+    const marks = Object.entries(s.marks).map(([i, k]) => `<circle class="c-mark ${k}" cx="${x(+i)}" cy="${y(s.values[i])}" r="5.5"/>`).join('');
+    const last = n - 1;
+    const now = range === 'today' && !s.marks[last] ? `<circle class="c-now-ring" cx="${x(last)}" cy="${y(s.values[last])}" r="9"/><circle class="c-now" cx="${x(last)}" cy="${y(s.values[last])}" r="4"/>` : '';
+    const step = (W - pad.l - pad.r) / (n - 1);
+    const hits = s.values.map((_, i) => `<rect class="c-hit" data-i="${i}" x="${x(i) - step / 2}" y="${pad.t}" width="${step}" height="${H - pad.t - pad.b}"/>`).join('');
+
+    box.querySelector('svg')?.remove();
+    box.insertAdjacentHTML('afterbegin', `
+      <svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${s.sub}訂單量折線圖">
+        <g class="c-grid">${grid}</g>
+        <path class="c-band" d="${band}"/>
+        <line class="c-guide" id="guide" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" visibility="hidden"/>
+        <path class="c-line" d="M${pts(s.values).join(' L')}"/>
+        ${now}${marks}
+        <g class="c-x">${xl}</g>
+        <g>${hits}</g>
+      </svg>`);
+    $('#ordersSub').textContent = s.sub;
+
+    const tip = $('#tip');
+    const guide = $('#guide');
+    box.querySelector('svg').addEventListener('mousemove', (e) => {
+      const r = e.target.closest('.c-hit');
+      if (!r) return;
+      const i = Number(r.dataset.i);
+      const rect = box.getBoundingClientRect();
+      const svgRect = box.querySelector('svg').getBoundingClientRect();
+      const scale = svgRect.width / W;
+      const v = s.values[i];
+      const flag = s.marks[i] === 'err' ? '<small>金額異常 · 3 筆</small>' : s.marks[i] === 'warn' ? '<small>低於預期 · 金流中斷</small>' : '';
+      tip.innerHTML = `${s.labels[i]}　<b>${v}</b> ${s.unit}<small>預期 ${s.low[i]}–${s.high[i]} ${s.unit}</small>${flag}`;
+      tip.style.left = `${Math.min(Math.max(x(i) * scale, 70), rect.width - 70)}px`;
+      tip.style.top = `${y(v) * scale - 12}px`;
+      tip.classList.add('show');
+      guide.setAttribute('x1', x(i));
+      guide.setAttribute('x2', x(i));
+      guide.setAttribute('visibility', 'visible');
+    });
+    box.querySelector('svg').addEventListener('mouseleave', () => {
+      tip.classList.remove('show');
+      guide.setAttribute('visibility', 'hidden');
+    });
+  }
+
+  /* ---------- 事件 ---------- */
+  function closeMenus(except) { $$('[data-menu]').forEach((m) => { if (m !== except) m.hidden = true; }); }
+
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if (!el('.menu-wrap')) closeMenus();
+    if ((n = el('[data-range]'))) {
+      range = n.dataset.range;
+      $$('#rangeSeg button').forEach((b) => b.setAttribute('aria-pressed', b === n));
+      renderChart();
+      return;
+    }
+    if ((n = el('[data-toggle]'))) {
+      const id = n.dataset.toggle;
+      if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+      renderEvents();
+      return;
+    }
+    if ((n = el('[data-resolve]'))) {
+      const x = INCIDENTS.find((v) => v.id === n.dataset.resolve);
+      x.status = 'resolved';
+      x.by = `${esc(ME)} · ${NOW}`;
+      expanded.delete(x.id);
+      renderAll();
+      toast(LIVE ? `已標記為處理完成（示意資料，重新整理後會還原）：${x.title}` : `已標記為處理完成：${x.title}`, 'check');
+      return;
+    }
+    if ((n = el('[data-assign]'))) {
+      const m = $(`[data-menu="${n.dataset.assign}"]`);
+      closeMenus(m);
+      m.hidden = !m.hidden;
+      return;
+    }
+    if ((n = el('[data-assign-to]'))) {
+      const x = INCIDENTS.find((v) => v.id === n.dataset.ev);
+      x.assignee = n.dataset.assignTo;
+      renderEvents();
+      toast(LIVE ? `已標記指派給${x.assignee}（示意資料，不會真的通知對方）` : `已指派給${x.assignee}，對方會收到通知`, 'user');
+      return;
+    }
+    if ((n = el('[data-toast-msg]'))) { toast(n.dataset.toastMsg); return; }
+    if ((n = el('[data-toast]'))) { e.preventDefault(); toast(`原型示意：「${n.dataset.toast}」頁面尚未製作`); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); }
+    if (e.key === 'Escape') { document.body.classList.remove('nav-open'); closeMenus(); }
+  });
+  $('#search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.value.trim()) location.href = `全部工具.html?q=${encodeURIComponent(e.target.value.trim())}`;
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 120); });
+
+  // 深淺色
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+
+  // 手機選單
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  /* ---------- 初始化 ---------- */
+  renderAll();
+  renderChart();
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

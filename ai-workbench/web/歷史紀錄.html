@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歷史紀錄 · AI 工作台</title>
+<meta name="description" content="AI 工作台：個人的對話與工具成果紀錄">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0;margin-right:auto}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.icon-btn .ic{width:17px;height:17px}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1000px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:18px}
+
+/* ============ 共用元件 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.badge .ic{width:12px;height:12px}
+.l1{--lc:var(--l1)} .l2{--lc:var(--l2)} .l3{--lc:var(--l3)}
+.badge.lv{color:var(--lc);background:color-mix(in srgb,var(--lc) 11%,transparent)}
+.badge.ttl{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:9px 10px 9px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px);min-height:40px}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{margin-left:6px;padding:4px 10px;border-radius:8px;font-weight:700;color:var(--bg);background:color-mix(in srgb,var(--bg) 18%,transparent)}
+.scrim{display:none}
+@keyframes fade{from{opacity:0}}
+
+/* ============ 說明 ============ */
+.how{font-size:12.5px;color:var(--text-3);margin:-6px 0 0}
+.how summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;font-weight:500}
+.how summary::-webkit-details-marker{display:none}
+.how summary:hover{color:var(--text)}
+.how .ic{width:14px;height:14px}
+.how dl{margin:8px 0 0;max-width:760px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:13px;line-height:1.7;color:var(--text-2)}
+.how dt{font-weight:600;color:var(--text);white-space:nowrap}
+.how dd{margin:0}
+
+/* ============ 篩選 ============ */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border)}
+.tab{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;font-size:14px;font-weight:500;color:var(--text-3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.tab em{font:500 12px Inter,sans-serif;font-style:normal;color:var(--text-3)}
+.filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.f-search{position:relative;display:flex;align-items:center;flex:1 1 240px;max-width:340px}
+.f-search .ic{position:absolute;left:11px;width:16px;height:16px;color:var(--text-3);pointer-events:none}
+.f-search input{width:100%;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 12px 0 34px;outline:none}
+.f-search input:focus{border-color:var(--accent)}
+.select{height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 30px 0 12px;font-size:13px;color:var(--text-2);outline:none;cursor:pointer}
+
+/* ============ 紀錄清單 ============ */
+.group h2{margin:6px 0 6px;font-size:12.5px;font-weight:600;color:var(--text-3)}
+.list{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:0 6px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid var(--border);animation:fade .25s ease both}
+.row:last-child{border-bottom:0}
+.r-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;color:var(--text-2);background:var(--surface-3)}
+.r-ic.tool{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.r-ic .ic{width:18px;height:18px}
+.r-t{flex:1;min-width:0}
+.r-t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-t a b:hover{color:var(--accent)}
+.r-t small{display:block;font-size:12.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-badges{display:flex;gap:6px;flex:none}
+.r-act{display:flex;flex:none}
+.r-out{margin:0 10px 12px 60px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px;line-height:1.7;color:var(--text-2);white-space:pre-wrap;overflow-wrap:anywhere}
+/* 工具成果：和工具頁面一樣，把 AI 回答的 Markdown 轉成標題、條列、表格 */
+.md{font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.md > :first-child{margin-top:0}
+.md > :last-child{margin-bottom:0}
+.md h2{margin:20px 0 8px;font-size:17px;line-height:1.4;color:var(--text)}
+.md h3{margin:18px 0 6px;font-size:15px;line-height:1.4;color:var(--text)}
+.md h4{margin:14px 0 4px;font-size:14px;line-height:1.4;color:var(--text)}
+.md p{margin:0 0 10px}
+.md ul,.md ol{margin:0 0 10px;padding-left:22px}
+.md li{margin:3px 0}
+.md li > ul,.md li > ol{margin:3px 0 0}
+.md hr{margin:16px 0;border:0;border-top:1px solid var(--border)}
+.md blockquote{margin:0 0 10px;padding:2px 12px;border-left:3px solid var(--border-2);color:var(--text-2)}
+.md code{padding:1px 5px;border-radius:5px;background:var(--surface-3);font:12.5px/1.6 ui-monospace,Consolas,monospace}
+.md pre{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);overflow-x:auto;overflow-wrap:normal}
+.md pre code{padding:0;background:none}
+.md-table{margin:0 0 12px;border:1px solid var(--border);border-radius:10px;overflow-x:auto;overflow-wrap:normal;background:var(--surface)}
+.md table{width:100%;border-collapse:collapse;font-size:13.5px}
+.md th{padding:8px 12px;text-align:left;font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+.md td{min-width:72px;padding:8px 12px;vertical-align:top;border-bottom:1px solid var(--border)}
+.md tbody tr:last-child td{border-bottom:0}
+.r-out.md{white-space:normal;font-size:13.5px}
+.row-menu{position:fixed;z-index:70;min-width:150px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-md);display:flex;flex-direction:column}
+.row-menu[hidden]{display:none}
+.row-menu button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--text-2);text-align:left}
+.row-menu button:hover{background:var(--surface-2);color:var(--text)}
+.row-menu .ic{width:15px;height:15px}
+.row-menu .danger,.row-menu .danger:hover{color:var(--err)}
+.empty{padding:48px 16px;text-align:center;color:var(--text-3);border:1.5px dashed var(--border-2);border-radius:16px}
+
+/* ---------- 調整版本（參考 WorkBuddy，原型展示版才有）：處理狀態、重試、多選、定期執行 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:border-color .15s,color .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+.btn.danger{color:var(--err)}
+.f-end{margin-left:auto}
+.badge.run{color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.badge.fail{color:var(--err);background:color-mix(in srgb,var(--err) 10%,transparent)}
+.badge.off{color:var(--text-3);background:var(--surface-3)}
+.badge.on{color:var(--ok);background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.badge.run i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.r-why{color:var(--err)!important}
+.r-pick{width:17px;height:17px;flex:none;accent-color:var(--accent);margin:0 2px 0 4px;cursor:pointer}
+.pick-bar{position:sticky;top:64px;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px 8px 14px;margin-bottom:10px;border-radius:12px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));box-shadow:var(--shadow-md);font-size:13.5px}
+.pick-bar b{margin-right:auto}
+.sch-note{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;line-height:1.6;color:var(--text-2)}
+.sch-note .ic{width:16px;height:16px;flex:none;margin-top:2px;color:var(--text-3)}
+
+/* ============ 響應式 ============ */
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .content{padding:4px 16px 32px;gap:14px}
+  .f-search{max-width:none;flex-basis:100%}
+  .row{flex-wrap:wrap}
+  .r-t{flex-basis:calc(100% - 50px)}
+  .r-badges{margin-left:50px}
+  .r-act{margin-left:auto}
+  .r-out{margin-left:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html" class="active"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="原型示意：「個人設定」頁面尚未製作"><span class="avatar">小</span><span><b>王小明</b><small>培訓發展部 · 專員</small></span></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><b>歷史紀錄</b></nav>
+      <button class="icon-btn" data-toast="3 則新通知：知識庫已同步、Prompt 範本獲讚、新工具上線" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色"><svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg></button>
+    </header>
+
+    <main class="content">
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-history"/></svg></span>
+          <div><h1>歷史紀錄</h1><p>你和 AI 的對話，以及用工具產出的結果，都可以在這裡找回來、重新使用。</p></div>
+        </div>
+      </section>
+
+      <details class="how"><summary><svg class="ic"><use href="#i-shield"/></svg>只有你看得到，到期會自動刪除</summary><dl>
+        <dt>保存期限</dt><dd>L3 機密的紀錄保存 30 天，其他保存 1 年，到期自動刪除。</dd>
+        <dt>不會記錄</dt><dd>單純瀏覽頁面（例如查看網站監控）不會出現在這裡。</dd>
+        <dt>稽核紀錄</dt><dd>完整的操作紀錄由管理者另外保存，和這一頁是分開的。</dd>
+      </dl></details>
+
+      <div class="tabs" id="tabs" role="tablist" aria-label="紀錄類型"></div>
+      <section class="filters" aria-label="篩選">
+        <label class="f-search"><svg class="ic"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜尋紀錄" aria-label="搜尋紀錄"></label>
+        <select class="select" id="tool" aria-label="只看某個工具的成果" hidden></select>
+        <select class="select" id="st" aria-label="依處理狀態篩選" hidden></select>
+        <button type="button" class="btn f-end" id="pickBtn" hidden><svg class="ic"><use href="#i-check"/></svg>選取</button>
+      </section>
+
+      <section id="out" aria-live="polite"></section>
+    </main>
+  </div>
+</div>
+
+<div class="row-menu" id="rowMenu" role="menu" aria-label="更多操作" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const LIVE = Boolean(window.AIWB); // 由伺服器送出的頁面才有 AIWB；雙擊開檔時維持原型
+  // 調整版本：參考 WorkBuddy 加的處理狀態、重試、多選、定期執行。目前只在原型裡，正式平台還沒做；
+  // 原型展示版的「原本版本」（build-demo 加上 APP_V1）關掉這些功能，給主管對照
+  const V2 = !LIVE && !window.APP_V1;
+
+  /* ---------- Markdown（和工具頁面相同）：先跳脫 HTML，再轉換標題、條列、表格、粗體與程式碼 ---------- */
+  const HEAD = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+  const FENCE = /^\s*(```|~~~)/;
+  const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+  const QUOTE = /^\s*&gt;\s?/;
+  const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  const inline = (s) => s.split(/(`[^`]+`)/).map((p, i) => (i % 2 ? `<code>${p.slice(1, -1)}</code>` : p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'))).join('');
+  const cells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+  const isTable = (a, b) => a.includes('|') && b !== undefined && b.includes('|') && TABLE_SEP.test(b);
+  const isBlock = (l, next) => HEAD.test(l) || FENCE.test(l) || RULE.test(l) || QUOTE.test(l) || LIST.test(l) || isTable(l, next);
+  function mdList(lines, start) {
+    const open = []; // 巢狀層級：{ indent, tag }
+    const close = () => `</li></${open.pop().tag}>`;
+    let html = '';
+    let i = start;
+    for (; i < lines.length; i += 1) {
+      const m = RULE.test(lines[i]) ? null : lines[i].match(LIST);
+      if (!m) {
+        // 項目之間的空行、縮排的續行都算同一個清單
+        if (!lines[i].trim() && LIST.test(lines[i + 1] || '')) continue;
+        if (/^\s{2,}\S/.test(lines[i])) { html += `<br>${inline(lines[i].trim())}`; continue; }
+        break;
+      }
+      const indent = m[1].length;
+      const tag = /\d/.test(m[2]) ? 'ol' : 'ul';
+      const from = tag === 'ol' && parseInt(m[2], 10) !== 1 ? ` start="${parseInt(m[2], 10)}"` : '';
+      while (open.length > 1 && indent < open.at(-1).indent) html += close();
+      const top = open.at(-1);
+      if (top && indent <= top.indent && top.tag === tag) html += '</li><li>';
+      else {
+        if (top && indent <= top.indent) html += close();
+        html += `<${tag}${from}><li>`;
+        open.push({ indent, tag });
+      }
+      html += inline(m[3]);
+    }
+    while (open.length) html += close();
+    return [html, i];
+  }
+  function md(src) {
+    const lines = esc(src).replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      let m;
+      if (!l.trim()) {
+        i += 1;
+      } else if ((m = l.match(FENCE))) {
+        const code = [];
+        for (i += 1; i < lines.length && !lines[i].trim().startsWith(m[1]); i += 1) code.push(lines[i]);
+        i += 1;
+        out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      } else if ((m = l.match(HEAD))) {
+        const n = Math.min(m[1].length + 1, 4); // 頁面的 h1 是「歷史紀錄」，結果從 h2 開始
+        out.push(`<h${n}>${inline(m[2])}</h${n}>`);
+        i += 1;
+      } else if (RULE.test(l)) {
+        out.push('<hr>');
+        i += 1;
+      } else if (isTable(l, lines[i + 1])) {
+        const head = cells(l);
+        const rows = [];
+        for (i += 2; i < lines.length && lines[i].trim() && lines[i].includes('|'); i += 1) rows.push(cells(lines[i]));
+        out.push(`<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${head.map((h, n) => `<td>${inline(r[n] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      } else if (QUOTE.test(l)) {
+        const q = [];
+        for (; i < lines.length && QUOTE.test(lines[i]); i += 1) q.push(inline(lines[i].replace(QUOTE, '')));
+        out.push(`<blockquote>${q.join('<br>')}</blockquote>`);
+      } else if (LIST.test(l)) {
+        const [html, next] = mdList(lines, i);
+        out.push(html);
+        i = next;
+      } else {
+        const p = [];
+        for (; i < lines.length && lines[i].trim() && (!p.length || !isBlock(lines[i], lines[i + 1])); i += 1) p.push(inline(lines[i].trim()));
+        out.push(`<p>${p.join('<br>')}</p>`);
+      }
+    }
+    return out.join('');
+  }
+
+  /* ---------- 真實紀錄：工具成果來自伺服器，對話來自 AI 對話助理存的資料 ---------- */
+  const CHAT_KEY = 'aiwb-chat-v2';
+  const TOOL_ICON = { 'GEN-03': 'file', 'GEN-04': 'mic', 'TRN-01': 'help', 'TRN-02': 'layout', 'TRN-03': 'chart' };
+  const two = (n) => String(n).padStart(2, '0');
+  const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  // at 轉成畫面用的 day（幾天前）與 time；沒有時間的紀錄當作今天
+  function stamp(at) {
+    const d = at ? new Date(at) : new Date();
+    const when = Number.isNaN(d.getTime()) ? new Date() : d;
+    return { at: when.getTime(), day: Math.round((dayStart(new Date()) - dayStart(when)) / 864e5), time: `${two(when.getHours())}:${two(when.getMinutes())}` };
+  }
+  function loadItems() {
+    const { folders = [], chats = [] } = store.get(CHAT_KEY, null) || {};
+    const chatItems = chats.filter((c) => (c.msgs || []).length).map((c) => {
+      const folder = folders.find((f) => f.id === c.folder);
+      return { id: `c-${c.id}`, chatId: c.id, kind: 'chat', icon: 'chat', title: c.title, where: folder ? `AI 對話助理 · ${folder.name}` : 'AI 對話助理',
+        lv: c.lv || (folder && folder.lv) || 2, href: `AI對話助理.html?chat=${encodeURIComponent(c.id)}`, ...stamp(c.at) };
+    });
+    const runItems = AIWB.data.history.map((r) => ({ id: `r-${r.id}`, runId: r.id, kind: 'tool', icon: TOOL_ICON[r.code] || 'file', tool: r.tool, title: r.title,
+      where: r.summary, lv: r.lv, toolHref: r.href, rerun: Boolean(r.href), ...stamp(r.at) }));
+    return [...chatItems, ...runItems].sort((a, b) => b.at - a.at);
+  }
+
+  /* ---------- 示意資料（day：幾天前） ---------- */
+  const ITEMS = LIVE ? loadItems() : [
+    { id: 'h1', kind: 'chat', icon: 'chat', title: '課程大綱調整建議', where: 'AI 對話助理 · 永續金融班企劃', day: 0, time: '14:20', lv: 2, href: 'AI對話助理.html?chat=c1' },
+    { id: 'h7', kind: 'tool', icon: 'file', tool: '文件摘要', title: '2026 金融科技趨勢報告.pdf 的摘要', where: '標準長度 · 重點條列', day: 0, time: '14:05', lv: 2, href: '文件摘要.html?doc=fintech', rerun: true },
+    { id: 'h2', kind: 'chat', icon: 'chat', title: '決議追蹤表', where: 'AI 對話助理 · 11 月處務會議', day: 0, time: '10:05', lv: 3, href: 'AI對話助理.html?chat=c4' },
+    { id: 'h8', kind: 'tool', icon: 'mic', tool: '錄影與會議整理', title: '11 月處務會議錄影：逐字稿與決議', where: '42 分鐘錄影 · 決議 4 項', day: 0, time: '09:30', lv: 3, rerun: true, href: '錄影與會議整理.html?sample=meeting' },
+    { id: 'h3', kind: 'chat', icon: 'chat', title: '各單位需求整理', where: 'AI 對話助理 · AI 平台導入提案', day: 1, time: '16:40', lv: 2, href: 'AI對話助理.html?chat=c6' },
+    { id: 'h9', kind: 'tool', icon: 'file', tool: '文件摘要', title: '11 月處務會議紀錄.docx 的摘要', where: '精簡 · 重點條列', day: 1, time: '13:48', lv: 2, href: '文件摘要.html?doc=meeting', rerun: true },
+    { id: 'h10', kind: 'tool', icon: 'layout', tool: '招生網頁產生', title: '永續金融班招生頁', where: '已匯出 HTML', day: 1, time: '10:20', lv: 1, rerun: true, href: '招生網頁產生.html?sample=esg' },
+    { id: 'h4', kind: 'chat', icon: 'chat', title: '國內出差住宿費上限？', where: 'AI 對話助理', day: 1, time: '09:12', lv: 2, href: 'AI對話助理.html?chat=c8' },
+    { id: 'h11', kind: 'tool', icon: 'chart', tool: '課程成效與滿意度', title: '2026 第三季課後問卷分析', where: '312 份問卷 · 5 個改善建議', day: 3, time: '14:00', lv: 2, rerun: true, href: '課程成效與滿意度.html?sample=esg' },
+    { id: 'h5', kind: 'chat', icon: 'chat', title: '招生 EDM 標題三種語氣', where: 'AI 對話助理 · 永續金融班企劃', day: 4, time: '15:30', lv: 2, href: 'AI對話助理.html?chat=c2' },
+    { id: 'h6', kind: 'chat', icon: 'chat', title: '英文 email 潤稿', where: 'AI 對話助理', day: 5, time: '11:02', lv: 1, href: 'AI對話助理.html?chat=c9' },
+    { id: 'h12', kind: 'tool', icon: 'file', tool: '文件摘要', title: '永續金融課程簡報.pptx 的摘要', where: '簡報大綱', day: 6, time: '17:10', lv: 2, href: '文件摘要.html?doc=course', rerun: true },
+    { id: 'h13', kind: 'tool', icon: 'help', tool: '客服回覆助理', title: '學員補課詢問回覆（8 則）', where: '已送出 6 則 · 2 則待確認', day: 12, time: '11:30', lv: 2, href: '客服回覆助理.html?sample=makeup' },
+    { id: 'h14', kind: 'chat', icon: 'chat', title: '講師鐘點費的計算方式', where: 'AI 對話助理', day: 20, time: '10:00', lv: 2 },
+    { id: 'h15', kind: 'tool', icon: 'mic', tool: '錄影與會議整理', title: '10 月處務會議錄影：逐字稿與決議', where: '55 分鐘錄影 · 決議 6 項', day: 27, time: '09:40', lv: 3 },
+  ];
+  const LV = { 1: 'L1 公開', 2: 'L2 內部', 3: 'L3 機密' };
+  const state = { kind: 'all', q: '', tool: 'all', st: 'all', pick: null, open: null, deleted: new Set(LIVE ? [] : store.get('aiwb-history-deleted', [])) };
+  const nowTime = () => { const d = new Date(); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+
+  /* ---------- 調整版本：處理中、失敗的工作（長的錄影轉文字要幾分鐘；失敗的可以重試），以及定期執行 ---------- */
+  if (V2) {
+    ITEMS.push(
+      { id: 'h16', kind: 'tool', icon: 'mic', tool: '錄影與會議整理', title: '11 月講師座談會錄影：逐字稿與摘要', where: '68 分鐘錄影', doneWhere: '68 分鐘錄影 · 逐字稿與摘要', day: 0, time: '15:10', lv: 2, st: 'run', pct: 58, href: '錄影與會議整理.html' },
+      { id: 'h17', kind: 'tool', icon: 'file', tool: '文件摘要', title: '2027 年度課程規劃.pdf 的摘要', where: '標準長度 · 重點條列', why: '處理到一半連線中斷，沒有產生完', day: 0, time: '11:42', lv: 2, st: 'fail', href: '文件摘要.html' },
+    );
+    ITEMS.sort((a, b) => a.day - b.day || b.time.localeCompare(a.time));
+    const done = store.get('aiwb-history-st', {});
+    ITEMS.forEach((it) => { if (done[it.id] === 'done') { it.st = 'done'; if (it.doneWhere) it.where = it.doneWhere; } });
+  }
+  const DAYS = '日一二三四五六';
+  const freqText = (s) => (s.freq === 'day' ? `每天 ${s.time}` : s.freq === 'week' ? `每週${DAYS[s.day]} ${s.time}` : `每月 ${s.day} 日 ${s.time}`);
+  function nextRun(s) {
+    const [h, m] = s.time.split(':').map(Number);
+    const now = new Date();
+    const at = new Date(now);
+    at.setHours(h, m, 0, 0);
+    if (s.freq === 'day') { if (at <= now) at.setDate(at.getDate() + 1); } else if (s.freq === 'week') {
+      at.setDate(at.getDate() + ((s.day - at.getDay() + 7) % 7));
+      if (at <= now) at.setDate(at.getDate() + 7);
+    } else {
+      at.setDate(s.day);
+      if (at <= now) { at.setDate(1); at.setMonth(at.getMonth() + 1); at.setDate(s.day); }
+    }
+    return `${at.getMonth() + 1}/${at.getDate()}（${DAYS[at.getDay()]}）${s.time}`;
+  }
+  const SCH_DEFAULT = [
+    { id: 's1', name: '每週網站運作摘要', tool: '網站運作監控', freq: 'week', day: 1, time: '08:30', on: true, last: '上週一 08:30 · 完成' },
+    { id: 's2', name: '每月課後問卷彙整', tool: '課程成效與滿意度', freq: 'month', day: 1, time: '09:00', on: true, last: '11/1 09:00 · 完成' },
+    { id: 's3', name: '每週招生廣告成效', tool: '廣告成效分析', freq: 'week', day: 5, time: '17:00', on: false, fail: true, last: '11/14 17:00 · 失敗：廣告平台的資料沒有更新，已先暫停' },
+  ];
+  let schedules = [];
+  if (V2) {
+    // 工具頁按「定期執行」新增的，先放在 aiwb-schedules-add，這裡併進清單
+    schedules = store.get('aiwb-schedules', null) || SCH_DEFAULT;
+    const added = store.get('aiwb-schedules-add', []);
+    if (added.length) { schedules = [...added, ...schedules]; store.set('aiwb-schedules-add', []); }
+    store.set('aiwb-schedules', schedules);
+    if (new URLSearchParams(location.search).get('tab') === 'schedule') state.kind = 'schedule';
+  }
+  const saveSch = () => store.set('aiwb-schedules', schedules);
+  function renderSchedules() {
+    const rows = schedules.map((s) => `<div class="row">
+      <span class="r-ic tool">${ic('calendar')}</span>
+      <span class="r-t"><b>${esc(s.name)}</b><small>${esc(s.tool)} · ${freqText(s)}${s.on ? ` · 下次 ${nextRun(s)}` : ''}</small><small${s.fail ? ' class="r-why"' : ''}>上次：${esc(s.last || '還沒有執行過')}</small></span>
+      <span class="r-badges"><span class="badge ${s.on ? 'on' : 'off'}">${s.on ? '啟用中' : '已暫停'}</span></span>
+      <span class="r-act"><button type="button" class="btn sm" data-sch-toggle="${esc(s.id)}">${ic(s.on ? 'pause' : 'play')}${s.on ? '暫停' : '恢復'}</button>
+        <button type="button" class="icon-btn" data-sch-more="${esc(s.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="「${esc(s.name)}」的更多操作" title="更多操作">${ic('more')}</button></span>
+    </div>`).join('');
+    $('#out').innerHTML = `<p class="sch-note">${ic('info')}<span>固定時間自動執行工具，結果會出現在「工具成果」並通知你。要新增，到工具頁按「定期執行」。展示版示意：正式平台要部署在機構內伺服器後才能使用。</span></p>
+      ${rows ? `<div class="list">${rows}</div>` : '<div class="empty">還沒有定期執行的工作。到工具頁按「定期執行」就可以新增。</div>'}`;
+  }
+  // 處理中的工作每隔一下更新進度，做完就通知（原型示意）
+  let ticker = 0;
+  function tick() {
+    const running = ITEMS.filter((it) => it.st === 'run' && !state.deleted.has(it.id));
+    if (!running.length) { clearInterval(ticker); ticker = 0; return; }
+    running.forEach((it) => {
+      it.pct = Math.min(100, it.pct + 7 + Math.floor(Math.random() * 8));
+      if (it.pct < 100) {
+        const b = $(`[data-st="${it.id}"] span`);
+        if (b) b.textContent = `處理中 ${it.pct}%`;
+        return;
+      }
+      it.st = 'done';
+      if (it.doneWhere) it.where = it.doneWhere;
+      const done = store.get('aiwb-history-st', {});
+      done[it.id] = 'done';
+      store.set('aiwb-history-st', done);
+      const s = it.sch && schedules.find((x) => x.id === it.sch);
+      if (s) { s.last = `今天 ${it.time} · 完成`; s.fail = false; saveSch(); }
+      toast(`「${it.title}」處理好了`, 'check');
+      render();
+    });
+  }
+  const startTicker = () => { if (V2 && !ticker && ITEMS.some((it) => it.st === 'run')) ticker = setInterval(tick, 1200); };
+  // 多選的操作列：勾選時只更新這一列，清單不重畫（勾選框不會失去焦點）
+  function pickBarHTML(ids) {
+    const picked = ids.filter((id) => state.pick.has(id)).length;
+    return `<div class="pick-bar" role="region" aria-label="多選"><b>已選 ${picked} 筆</b>
+      <button type="button" class="btn sm" data-pick-all>${ids.length && picked === ids.length ? '全部取消' : '全選'}</button>
+      <button type="button" class="btn sm" data-pick-export${picked ? '' : ' disabled'}>${ic('download')}匯出</button>
+      <button type="button" class="btn sm danger" data-pick-del${picked ? '' : ' disabled'}>${ic('trash')}刪除</button>
+      <button type="button" class="btn sm" data-pick-done>完成</button></div>`;
+  }
+
+  /* ---------- 通知（可復原） ---------- */
+  let toastTimer;
+  function toast(msg, icon = 'sparkles', undo) {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${esc(msg)}</span>${undo ? '<button id="undoBtn">復原</button>' : ''}`;
+    el.classList.add('show');
+    if (undo) $('#undoBtn').onclick = () => { undo(); el.classList.remove('show'); };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 5000 : 2600);
+  }
+
+  /* ---------- 日期顯示 ---------- */
+  const today = new Date();
+  function when(it) {
+    if (it.day === 0) return `今天 ${it.time}`;
+    if (it.day === 1) return `昨天 ${it.time}`;
+    const d = new Date(today);
+    d.setDate(d.getDate() - it.day);
+    return `${d.getMonth() + 1}/${d.getDate()} ${it.time}`;
+  }
+  const groupOf = (it) => (it.day === 0 ? '今天' : it.day === 1 ? '昨天' : it.day < 7 ? '這週' : '更早');
+
+  /* ---------- 繪製 ---------- */
+  const alive = () => ITEMS.filter((it) => !state.deleted.has(it.id));
+  function renderTabs() {
+    const list = alive();
+    const n = (k) => list.filter((it) => k === 'all' || it.kind === k).length;
+    $('#tabs').innerHTML = [['all', '全部'], ['chat', '對話'], ['tool', '工具成果'], ...(V2 ? [['schedule', '定期執行']] : [])]
+      .map(([k, name]) => `<button class="tab" role="tab" data-kind="${k}" aria-selected="${state.kind === k}">${name}<em>${k === 'schedule' ? schedules.length : n(k)}</em></button>`).join('');
+  }
+  // 工具選單只在「工具成果」分頁、而且用過兩種以上工具時出現；對話已經有自己的分頁，不放進選單
+  function renderFilters() {
+    const list = alive();
+    $('.filters').hidden = !list.length || state.kind === 'schedule';
+    // 調整版本：依處理狀態篩選、多選
+    if (V2) {
+      const inTab = list.filter((it) => state.kind === 'all' || it.kind === state.kind);
+      const c = (k) => inTab.filter((it) => (it.st || 'done') === k).length;
+      $('#st').hidden = false;
+      $('#st').innerHTML = [['all', `所有狀態（${inTab.length}）`], ['run', `處理中（${c('run')}）`], ['done', `完成（${c('done')}）`], ['fail', `失敗（${c('fail')}）`]]
+        .map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+      $('#st').value = state.st;
+      $('#pickBtn').hidden = false;
+      $('#pickBtn').lastChild.textContent = state.pick ? '取消選取' : '選取';
+    }
+    const count = {};
+    list.forEach((it) => { if (it.kind === 'tool') count[it.tool] = (count[it.tool] || 0) + 1; });
+    const names = Object.keys(count);
+    const show = state.kind === 'tool' && names.length >= 2;
+    if (!show || !count[state.tool]) state.tool = 'all';
+    const sel = $('#tool');
+    sel.hidden = !show;
+    if (show) {
+      sel.innerHTML = `<option value="all">所有工具（${list.filter((it) => it.kind === 'tool').length}）</option>${names.map((t) => `<option value="${esc(t)}">${esc(t)}（${count[t]}）</option>`).join('')}`;
+      sel.value = state.tool;
+    }
+  }
+  function render() {
+    renderTabs();
+    renderFilters();
+    if (state.kind === 'schedule') { renderSchedules(); return; }
+    const q = state.q.toLowerCase();
+    const list = alive().filter((it) =>
+      (state.kind === 'all' || it.kind === state.kind) &&
+      (state.tool === 'all' || it.tool === state.tool) &&
+      (state.st === 'all' || (it.st || 'done') === state.st) &&
+      (!q || `${it.title}${it.where}${it.tool || ''}`.toLowerCase().includes(q)));
+    if (!list.length) {
+      const none = !alive().length ? '還沒有紀錄。用過 AI 對話助理或工具之後，就可以在這裡找回來。'
+        : !alive().some((it) => state.kind === 'all' || it.kind === state.kind) ? (state.kind === 'tool' ? '還沒有工具成果。用過工具之後，成果會出現在這裡。' : '還沒有對話紀錄。')
+        : '沒有符合的紀錄。';
+      $('#out').innerHTML = `<div class="empty">${none}</div>`;
+      return;
+    }
+    const groups = ['今天', '昨天', '這週', '更早'];
+    // 調整版本：多選時上方出現操作列
+    const bar = state.pick ? pickBarHTML(list.map((it) => it.id)) : '';
+    $('#out').innerHTML = bar + groups.map((g) => {
+      const rows = list.filter((it) => groupOf(it) === g);
+      if (!rows.length) return '';
+      return `<div class="group"><h2>${g}</h2><div class="list">${rows.map((it) => {
+        const left = it.lv === 3 ? Math.max(30 - it.day, 0) : null;
+        const st = it.st || 'done';
+        const title = `<a href="${esc(it.href || '#')}"${it.href ? '' : ` data-open="${esc(it.id)}"`}><b>${esc(it.title)}</b></a>`;
+        const what = st === 'fail' ? `<span class="r-why">${esc(it.why)}</span>` : esc(it.where);
+        const pick = state.pick ? `<input type="checkbox" class="r-pick" data-pick="${esc(it.id)}" aria-label="選取「${esc(it.title)}」"${state.pick.has(it.id) ? ' checked' : ''}>` : '';
+        const stBadge = st === 'run' ? `<span class="badge run" data-st="${esc(it.id)}"><i></i><span>處理中 ${it.pct}%</span></span>` : st === 'fail' ? `<span class="badge fail">${ic('alert')}失敗</span>` : '';
+        return `<div class="row">${pick}
+          <span class="r-ic ${it.kind === 'tool' ? 'tool' : ''}">${ic(it.icon)}</span>
+          <span class="r-t">${title}<small>${it.kind === 'tool' ? `${esc(it.tool)} · ${when(it)} · ${what}` : `${esc(it.where)} · ${when(it)}`}</small></span>
+          <span class="r-badges">${stBadge}<span class="badge lv l${it.lv}">${it.lv === 3 ? ic('lock') : ''}${LV[it.lv]}</span>${left !== null ? `<span class="badge ttl" title="L3 紀錄保存 30 天">${ic('clock')}${left ? `${left} 天後刪除` : '今天到期'}</span>` : ''}</span>
+          <span class="r-act">${st === 'fail' ? `<button type="button" class="btn sm" data-retry="${esc(it.id)}">${ic('refresh')}重試</button>` : ''}<button class="icon-btn" data-more="${esc(it.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="更多操作" title="更多操作">${ic('more')}</button></span>
+        </div>${state.open === it.id ? outHTML(it) : ''}`;
+      }).join('')}</div></div>`;
+    }).join('');
+  }
+
+  /* ---------- 每一列的「⋯」選單 ---------- */
+  function closeMenu() {
+    const m = $('#rowMenu');
+    if (m.hidden) return;
+    m.hidden = true;
+    const b = $('[data-more][aria-expanded="true"], [data-sch-more][aria-expanded="true"]');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function openMenu(btn, it) {
+    const m = $('#rowMenu');
+    const id = esc(it.id);
+    // 連上伺服器時只會打開空白的工具頁面（不會帶入原本的設定），用詞照實說
+    m.innerHTML = `${it.rerun ? `<button role="menuitem" data-rerun="${id}">${ic('refresh')}${LIVE ? '再開一次這個工具' : '用不同設定再跑一次'}</button>` : ''}
+      <button role="menuitem" data-export="${id}">${ic('download')}匯出</button>
+      <button role="menuitem" class="danger" data-del="${id}">${ic('trash')}刪除</button>`;
+    m.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
+    m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+    $('button', m).focus();
+  }
+
+  /* ---------- 查看、匯出、刪除真實紀錄 ---------- */
+  const outputs = {}; // 已讀過的工具成果全文
+  // 展開的工具成果：AI 回答是 Markdown，和工具頁面一樣轉成標題、條列、表格（先跳脫，不會執行裡面的 HTML）
+  function outHTML(it) {
+    const text = outputs[it.id];
+    if (text === undefined) return '<div class="r-out">讀取中…</div>';
+    return text ? `<div class="r-out md">${md(text)}</div>` : '<div class="r-out">這筆紀錄沒有內容。</div>';
+  }
+  async function outputOf(it) {
+    if (outputs[it.id] === undefined) outputs[it.id] = (await AIWB.api('GET', `/history/${it.runId}`)).output;
+    return outputs[it.id];
+  }
+  async function toggleOutput(it) {
+    state.open = state.open === it.id ? null : it.id;
+    render();
+    if (state.open !== it.id || outputs[it.id] !== undefined) return;
+    try {
+      await outputOf(it);
+    } catch (err) {
+      state.open = null;
+      toast(err.message, 'alert');
+    }
+    render();
+  }
+  // AI 回答存的是 HTML，匯出時轉成純文字
+  const plain = (html) => new DOMParser().parseFromString(String(html).replace(/<\/(p|li|tr|ul|ol|table|h[1-6])>|<br\s*\/?>/gi, '$&\n'), 'text/html').body.textContent.trim();
+  function chatText(it) {
+    const chat = ((store.get(CHAT_KEY, null) || {}).chats || []).find((c) => c.id === it.chatId);
+    return ((chat && chat.msgs) || []).filter((m) => m.r === 'u' || m.r === 'a')
+      .map((m) => `${m.r === 'u' ? '我' : 'AI'}：\n${m.t || plain(m.h || '')}`).join('\n\n');
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿', text], { type: 'text/plain;charset=utf-8' }));
+    a.download = `${name.replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 60)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function exportItem(it) {
+    try {
+      const body = it.kind === 'tool' ? await outputOf(it) : chatText(it);
+      const d = new Date(it.at);
+      const date = `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())} ${it.time}`;
+      download(it.title, `${it.title}\n${it.kind === 'tool' ? it.tool : 'AI 對話助理'} · ${date} · ${LV[it.lv]}\n\n${body}\n`);
+      toast(`已匯出「${it.title}」`, 'download');
+    } catch (err) {
+      toast(err.message, 'alert');
+    }
+  }
+
+  // 工具紀錄：畫面先拿掉，toast 消失才真的刪除，這段時間內可以復原
+  let pendingDel = null;
+  function commitDel() {
+    if (!pendingDel) return;
+    const { it, timer } = pendingDel;
+    clearTimeout(timer);
+    pendingDel = null;
+    AIWB.api('DELETE', `/history/${it.runId}`).catch((err) => {
+      state.deleted.delete(it.id);
+      render();
+      toast(err.message, 'alert');
+    });
+  }
+  // 復原期間就離開頁面：直接送出，不會留下看起來刪了但其實還在的紀錄
+  window.addEventListener('pagehide', () => {
+    if (!pendingDel) return;
+    clearTimeout(pendingDel.timer);
+    const url = AIWB.apiUrl ? AIWB.apiUrl(`/history/${pendingDel.it.runId}`) : `/api/history/${pendingDel.it.runId}`; // 分頁各自登入時要走同一個網址
+    fetch(url, { method: 'DELETE', keepalive: true, headers: { 'X-AIWB': '1' } });
+    pendingDel = null;
+  });
+  function delRun(it) {
+    pendingDel = { it, timer: setTimeout(commitDel, 5400) }; // toast 5 秒後開始淡出
+    toast(`已刪除「${it.title}」`, 'trash', () => {
+      if (!pendingDel) return;
+      clearTimeout(pendingDel.timer);
+      pendingDel = null;
+      state.deleted.delete(it.id);
+      render();
+    });
+  }
+  // 對話：馬上從 AI 對話助理的資料移除，復原時放回原位
+  function delChat(it) {
+    const data = store.get(CHAT_KEY, null);
+    const i = data ? data.chats.findIndex((c) => c.id === it.chatId) : -1;
+    if (i < 0) return;
+    const [chat] = data.chats.splice(i, 1);
+    store.set(CHAT_KEY, data);
+    toast(`已刪除「${it.title}」`, 'trash', () => {
+      const now = store.get(CHAT_KEY, null) || data;
+      now.chats.splice(i, 0, chat);
+      store.set(CHAT_KEY, now);
+      state.deleted.delete(it.id);
+      render();
+    });
+  }
+
+  /* ---------- 事件 ---------- */
+  $('#q').addEventListener('input', (e) => { state.q = e.target.value.trim(); render(); });
+  $('#tool').addEventListener('change', (e) => { state.tool = e.target.value; render(); });
+  // 調整版本：狀態篩選、多選
+  $('#st').addEventListener('change', (e) => { state.st = e.target.value; render(); });
+  $('#pickBtn').addEventListener('click', () => { state.pick = state.pick ? null : new Set(); render(); });
+  $('#out').addEventListener('change', (e) => {
+    const box = e.target.closest('[data-pick]');
+    if (!box || !state.pick) return;
+    if (box.checked) state.pick.add(box.dataset.pick); else state.pick.delete(box.dataset.pick);
+    $('.pick-bar').outerHTML = pickBarHTML(shownItems());
+  });
+  const shownItems = () => [...$('#out').querySelectorAll('[data-pick]')].map((b) => b.dataset.pick);
+  function openSchMenu(btn, s) {
+    const m = $('#rowMenu');
+    m.innerHTML = `<button role="menuitem" data-sch-run="${esc(s.id)}">${ic('play')}立即執行一次</button><button role="menuitem" class="danger" data-sch-del="${esc(s.id)}">${ic('trash')}刪除</button>`;
+    m.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
+    m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+    $('button', m).focus();
+  }
+
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if ((n = el('[data-sch-more]'))) {
+      const open = n.getAttribute('aria-expanded') === 'true';
+      closeMenu();
+      if (!open) openSchMenu(n, schedules.find((s) => s.id === n.dataset.schMore));
+      return;
+    }
+    if (V2) {
+      const sch = (attr) => schedules.find((s) => s.id === n.dataset[attr]);
+      if ((n = el('[data-sch-toggle]'))) {
+        const s = sch('schToggle');
+        s.on = !s.on;
+        saveSch();
+        render();
+        toast(s.on ? `已恢復「${s.name}」，下次 ${nextRun(s)} 執行` : `已暫停「${s.name}」，恢復前不會自動執行`, s.on ? 'play' : 'pause');
+        return;
+      }
+      if ((n = el('[data-sch-run]'))) {
+        closeMenu();
+        const s = sch('schRun');
+        ITEMS.unshift({ id: `h-${Date.now()}`, sch: s.id, kind: 'tool', icon: 'calendar', tool: s.tool, title: `${s.name}（手動執行）`, where: '定期執行', doneWhere: '定期執行 · 已完成', day: 0, time: nowTime(), lv: 2, st: 'run', pct: 0 });
+        s.last = `今天 ${nowTime()} · 執行中…`;
+        s.fail = false;
+        saveSch();
+        render();
+        startTicker();
+        toast(`已開始執行「${s.name}」，進度在「工具成果」看得到`, 'play');
+        return;
+      }
+      if ((n = el('[data-sch-del]'))) {
+        closeMenu();
+        const i = schedules.findIndex((s) => s.id === n.dataset.schDel);
+        const [gone] = schedules.splice(i, 1);
+        saveSch();
+        render();
+        toast(`已刪除「${gone.name}」`, 'trash', () => { schedules.splice(i, 0, gone); saveSch(); render(); });
+        return;
+      }
+      if ((n = el('[data-retry]'))) {
+        const it = ITEMS.find((x) => x.id === n.dataset.retry);
+        it.st = 'run';
+        it.pct = 0;
+        it.time = nowTime();
+        it.doneWhere = it.where;
+        render();
+        startTicker();
+        toast(`已重新開始處理「${it.title}」`, 'refresh');
+        return;
+      }
+      if ((n = el('[data-pick-all]'))) {
+        const ids = shownItems();
+        const all = ids.every((id) => state.pick.has(id));
+        ids.forEach((id) => (all ? state.pick.delete(id) : state.pick.add(id)));
+        render();
+        return;
+      }
+      if ((n = el('[data-pick-done]'))) { state.pick = null; render(); return; }
+      if ((n = el('[data-pick-export]'))) {
+        const k = shownItems().filter((id) => state.pick.has(id)).length;
+        toast(`原型示意：把 ${k} 筆紀錄匯出成一個 Word 檔`, 'download');
+        return;
+      }
+      if ((n = el('[data-pick-del]'))) {
+        const ids = shownItems().filter((id) => state.pick.has(id));
+        ids.forEach((id) => state.deleted.add(id));
+        store.set('aiwb-history-deleted', [...state.deleted]);
+        state.pick = null;
+        render();
+        toast(`已刪除 ${ids.length} 筆紀錄`, 'trash', () => {
+          ids.forEach((id) => state.deleted.delete(id));
+          store.set('aiwb-history-deleted', [...state.deleted]);
+          render();
+        });
+        return;
+      }
+    }
+    if ((n = el('[data-more]'))) {
+      const open = n.getAttribute('aria-expanded') === 'true';
+      closeMenu();
+      if (!open) openMenu(n, ITEMS.find((it) => it.id === n.dataset.more));
+      return;
+    }
+    closeMenu();
+    if ((n = el('[data-kind]'))) { state.kind = n.dataset.kind; if (state.kind === 'schedule') state.pick = null; render(); return; }
+    const item = (attr) => ITEMS.find((it) => it.id === n.dataset[attr]);
+    if ((n = el('[data-open]'))) {
+      e.preventDefault();
+      if (LIVE) { toggleOutput(item('open')); return; }
+      toast(`原型示意：開啟「${item('open').title}」`, item('open').icon);
+      return;
+    }
+    if ((n = el('[data-rerun]'))) {
+      const it = item('rerun');
+      if (LIVE) location.href = it.toolHref;
+      else if (it.href && it.kind === 'tool') location.href = it.href.split('?')[0];
+      else toast(`原型示意：用「${it.tool}」帶入原本的資料，重新設定後再跑一次`, 'refresh');
+      return;
+    }
+    if ((n = el('[data-export]'))) {
+      if (LIVE) exportItem(item('export'));
+      else toast(`原型示意：匯出「${item('export').title}」為 Word`, 'download');
+      return;
+    }
+    if ((n = el('[data-del]'))) {
+      const it = item('del');
+      if (LIVE) {
+        commitDel(); // 前一筆還在等待的話先送出
+        state.deleted.add(it.id);
+        if (state.open === it.id) state.open = null;
+        render();
+        if (it.kind === 'tool') delRun(it); else delChat(it);
+        return;
+      }
+      state.deleted.add(it.id);
+      store.set('aiwb-history-deleted', [...state.deleted]);
+      render();
+      toast(`已刪除「${it.title}」`, 'trash', () => {
+        state.deleted.delete(it.id);
+        store.set('aiwb-history-deleted', [...state.deleted]);
+        render();
+      });
+      return;
+    }
+    if ((n = el('[data-toast]'))) { e.preventDefault(); toast(n.dataset.toast); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.body.classList.remove('nav-open');
+    const b = $('[data-more][aria-expanded="true"]');
+    closeMenu();
+    if (b) b.focus();
+  });
+  window.addEventListener('scroll', closeMenu, true);
+  window.addEventListener('resize', closeMenu);
+
+  // 深淺色、手機選單
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  render();
+  startTicker(); // 調整版本：處理中的工作繼續更新進度
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

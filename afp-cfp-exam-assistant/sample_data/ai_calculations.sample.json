@@ -1,0 +1,14 @@
+{
+  "_note": "合成樣本：結構仿照知識庫中由 AI 逐題列出的算式清單，內容全部虛構。s_d04 那筆刻意寫錯；s_c01 第二筆用符號變數，程式無法求值、需人工覆核。",
+  "checked_on": "2026-01-01",
+  "scope": "synthetic sample for verify_ai_calcs.py",
+  "calculations": [
+    {"question_id": "s_d01", "label": "期初年金現值", "expression": "60×(1-1.03^-20)/0.03×1.03", "result": 919.427946, "unit": "萬元"},
+    {"question_id": "s_d02", "label": "支出成長到退休年", "expression": "50×1.03^6", "result": 59.702615, "unit": "萬元"},
+    {"question_id": "s_d03", "label": "複利現值", "expression": "3000÷1.02^20", "result": 2018.913999, "unit": "萬元"},
+    {"question_id": "s_d04", "label": "年提撥額", "expression": "36000×12", "result": 423000, "unit": "元"},
+    {"question_id": "s_f03", "label": "累進稅額（示例級距）", "expression": "5000×10%+1000×15%", "result": 650, "unit": "萬元"},
+    {"question_id": "s_c01", "label": "年金現值", "expression": "40×(1-1.02^-25)/0.02", "result": 780.938259, "unit": "萬元"},
+    {"question_id": "s_c01", "label": "扣除既有部位後的缺口", "expression": "年金現值 − 既有投資", "result": 380.938259, "unit": "萬元"}
+  ]
+}

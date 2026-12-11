@@ -1,0 +1,4 @@
+out/
+*.sqlite
+__pycache__/
+.env

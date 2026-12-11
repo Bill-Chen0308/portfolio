@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6faf7;
+  --foreground: #1a2e22;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), var(--font-noto-tc), "Microsoft JhengHei",
+    "PingFang TC", Arial, Helvetica, sans-serif;
+}
+
+/* 測驗選項按下時的微動效 */
+@keyframes pop-in {
+  0% { transform: scale(0.96); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop-in {
+  animation: pop-in 0.25s ease-out both;
+}

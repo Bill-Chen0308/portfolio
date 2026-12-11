@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用說明 · AI 工作台</title>
+<meta name="description" content="AI 工作台：各功能的操作方式、資料等級與常見問題">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0;margin-right:auto}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.icon-btn .ic{width:17px;height:17px}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1160px;margin:0 auto;padding:12px 32px 64px;display:flex;flex-direction:column;gap:18px}
+.scrim{display:none}
+
+/* ============ 頁首 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.m-search{position:relative;display:flex;align-items:center;flex:0 1 300px}
+.m-search .ic{position:absolute;left:11px;width:16px;height:16px;color:var(--text-3);pointer-events:none}
+.m-search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 12px 0 34px;outline:none;font-size:13.5px}
+.m-search input:focus{border-color:var(--accent)}
+
+/* ============ 說明書：左側目錄＋內容 ============ */
+.man{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
+.toc{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow-y:auto;display:flex;flex-direction:column;gap:1px;padding:2px 0 12px}
+.toc-g{font-size:12px;font-weight:700;color:var(--text-3);padding:12px 10px 3px;letter-spacing:.02em}
+.toc-g:first-child{padding-top:2px}
+.toc a{display:flex;gap:8px;padding:5px 10px;border-radius:8px;font-size:13.5px;line-height:1.45;color:var(--text-2)}
+.toc a i{font:600 12px/1.45 Inter,sans-serif;font-style:normal;color:var(--text-3);min-width:16px}
+.toc a:hover{color:var(--text);background:var(--surface-3)}
+.toc a.on{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--accent) 10%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+.toc a.dim{opacity:.4}
+/* 目前這一章的小節：只在讀到那一章時展開，目錄不會太長 */
+.toc a.sub{padding:3px 10px 3px 34px;font-size:12.5px;color:var(--text-3)}
+.toc a.sub:hover{color:var(--text)}
+.toc a.sub.on{color:var(--accent);font-weight:600;background:none;box-shadow:none}
+.toc a.sub[hidden]{display:none}
+/* 我想要… */
+.tasks-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 20px 18px}
+.tasks-card h2{margin:0 0 10px;font-size:16px}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.task{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-size:14px;font-weight:500;color:var(--text);transition:border-color .15s,background .15s}
+.task:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.task span{color:var(--text-3);font-size:16px;line-height:1}
+.tasks-sub{margin:-4px 0 12px;font-size:13.5px;line-height:1.7;color:var(--text-3)}
+/* 導覽卡片：標題、說明與步數；看過的標「看過了」 */
+.task.tour{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 12px}
+.task.tour b{font-size:14.5px;font-weight:600}
+.task.tour small{grid-column:1;font-size:12.5px;font-weight:400;color:var(--text-3)}
+.task.tour .go{grid-column:2;grid-row:1 / span 2;font-size:13px;font-weight:600;color:var(--accent)}
+.task.tour .done{grid-column:1;font-style:normal;font-size:12px;font-weight:600;color:var(--ok)}
+.task.tour .done[hidden]{display:none}
+.tour-go{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:9px;border:1px solid var(--border-2);font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+.tour-go:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.m-sec>h2 .who + .tour-go{margin-left:8px}
+@media print{.tour-go{display:none}}
+@media (max-width:720px){.tasks{grid-template-columns:1fr 1fr}}
+.toc-m{display:none}
+.doc{min-width:0;max-width:800px;display:flex;flex-direction:column;gap:18px}
+.m-sec{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 26px 24px;scroll-margin-top:72px}
+.m-sec>h2{margin:0 0 4px;font-size:19px;line-height:1.4;display:flex;align-items:center;gap:10px}
+.m-sec>h2 .n{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;font:700 13px Inter,sans-serif;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface))}
+.m-sec>h2 .who{margin-left:auto;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;color:var(--l3);background:color-mix(in srgb,var(--l3) 10%,transparent)}
+.m-sec>h2 .who.li{color:var(--l2);background:color-mix(in srgb,var(--l2) 10%,transparent)}
+.blk{scroll-margin-top:72px}
+.blk h3{margin:22px 0 6px;font-size:15.5px;line-height:1.45}
+.blk:first-of-type h3{margin-top:14px}
+.doc p{margin:6px 0;font-size:14.5px;line-height:1.85;color:var(--text-2)}
+.doc p.lead{margin:2px 0 4px;color:var(--text-3)}
+.doc ul,.doc ol{margin:6px 0;padding-left:22px;font-size:14.5px;line-height:1.85;color:var(--text-2)}
+.doc li{margin:2px 0}
+.doc b{color:var(--text);font-weight:600}
+.steps{counter-reset:s;list-style:none;padding:0!important;display:flex;flex-direction:column;gap:6px}
+.steps>li{counter-increment:s;position:relative;padding-left:36px;margin:0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:3px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12.5px Inter,sans-serif;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.ui{display:inline-block;padding:0 7px;margin:0 1px;border-radius:6px;border:1px solid var(--border-2);background:var(--surface-2);font-size:13px;font-weight:600;line-height:1.65;color:var(--text);white-space:nowrap}
+kbd{display:inline-block;padding:0 6px;border-radius:5px;border:1px solid var(--border-2);border-bottom-width:2px;background:var(--surface-2);font:600 12px/1.6 Inter,sans-serif;color:var(--text)}
+.lv{display:inline-block;padding:0 7px;border-radius:6px;font-size:12.5px;font-weight:700;line-height:1.7;white-space:nowrap;color:var(--lc);background:color-mix(in srgb,var(--lc) 12%,transparent)}
+.lv.l1{--lc:var(--l1)} .lv.l2{--lc:var(--l2)} .lv.l3{--lc:var(--l3)}
+.note{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:11px 14px;border-radius:12px;font-size:14px;line-height:1.75;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border)}
+.note .ic{width:17px;height:17px;margin-top:4px;color:var(--text-3)}
+.note.tip{background:color-mix(in srgb,var(--ok) 6%,var(--surface));border-color:color-mix(in srgb,var(--ok) 24%,var(--border))}
+.note.tip .ic{color:var(--ok)}
+.note.warn{background:color-mix(in srgb,var(--warn) 7%,var(--surface));border-color:color-mix(in srgb,var(--warn) 28%,var(--border))}
+.note.warn .ic{color:var(--warn)}
+.note p{margin:0;font-size:14px}
+figure{margin:14px 0 6px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+figure a{display:block}
+figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:top left}
+figcaption{padding:8px 12px;font-size:12.5px;color:var(--text-3);border-top:1px solid var(--border);background:var(--surface)}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--border);border-radius:12px}
+.tbl table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.7}
+.tbl th{text-align:left;font-weight:600;font-size:12.5px;color:var(--text-3);background:var(--surface-2);padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{white-space:nowrap;color:var(--text);font-weight:600}
+.faq details{border-bottom:1px solid var(--border)}
+.faq details:last-child{border-bottom:0}
+.faq summary{display:flex;align-items:center;gap:10px;padding:13px 2px;cursor:pointer;list-style:none;font-size:14.5px;font-weight:600}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg) translateY(-3px);transition:transform .15s;flex:none}
+.faq details[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.faq summary:hover{color:var(--accent)}
+.faq details>div{padding:0 2px 12px}
+.m-empty{padding:40px 16px;text-align:center;color:var(--text-3);border:1.5px dashed var(--border-2);border-radius:16px;font-size:14px;line-height:1.8}
+.m-empty a{color:var(--accent);font-weight:600}
+mark.hit{background:color-mix(in srgb,var(--brand) 30%,transparent);color:inherit;border-radius:3px}
+.doc a.lnk{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+
+/* ============ 響應式 ============ */
+@media (max-width:1100px){
+  .man{grid-template-columns:1fr}
+  .toc{display:none}
+  .toc-m{display:block;position:sticky;top:60px;z-index:10}
+  .toc-m select{width:100%;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 12px;font-size:14px;color:var(--text)}
+  .doc{max-width:none}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .content{padding:4px 16px 40px;gap:14px}
+  .m-search{flex-basis:100%}
+  .m-sec{padding:18px 16px 20px}
+  .doc p,.doc ul,.doc ol{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+@media print{
+  .sidebar,.topbar,.toc,.toc-m,.m-search,.gs-box{display:none!important}
+  .app{display:block}
+  .m-sec{break-inside:avoid-page;border:0;padding:0 0 12px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="個人設定"><span class="avatar">小</span><span><b>王小明</b><small>培訓發展部 · 專員</small></span></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><b>使用說明</b></nav>
+      <button class="icon-btn" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot" hidden></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色"><svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg></button>
+    </header>
+
+    <main class="content">
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+          <div><h1>使用說明</h1><p>第一次用，從下面的「認識平台」導覽開始；遇到問題，用左邊目錄或右邊搜尋找答案。</p></div>
+        </div>
+        <label class="m-search"><svg class="ic"><use href="#i-search"/></svg><input id="mq" type="search" placeholder="搜尋說明，例如：錄音、密碼" aria-label="在說明裡搜尋" autocomplete="off"></label>
+      </section>
+
+      <div class="man">
+        <nav class="toc" id="toc" aria-label="說明目錄"></nav>
+        <div class="doc" id="doc">
+          <div class="toc-m"><select id="tocM" aria-label="跳到章節"></select></div>
+          <p class="m-empty" id="mEmpty" hidden></p>
+
+<!-- ============ 導覽：在真的畫面上一步一步帶著操作（tour.js） ============ -->
+<nav class="tasks-card" id="tasks" aria-label="導覽">
+  <h2>跟著導覽，一步一步操作</h2>
+  <p class="tasks-sub">點一個導覽，平台會帶你到那個畫面，一次框出一個地方，告訴你看哪裡、按哪裡。隨時可以按 × 結束；想看文字說明，用左邊的目錄。</p>
+  <div class="tasks">
+    <a class="task tour" href="index.html?tour=start" data-tour="start"><b>認識平台</b><small>第一次使用必看 · 10 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="AI對話助理.html?tour=chat" data-tour="chat"><b>問 AI、讓 AI 讀檔案</b><small>開新對話、選等級、加入檔案 · 6 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="AI對話助理.html?tour=folders" data-tour="folders"><b>用工作資料夾</b><small>持續好幾天的工作 · 4 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="全部工具.html?tour=tools" data-tour="tools"><b>找工具並使用</b><small>以文件摘要實際走一次 · 9 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="知識庫.html?tour=kb" data-tour="kb"><b>查知識庫</b><small>機構內文件與上傳 · 5 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="Prompt範本庫.html?tour=templates" data-tour="templates"><b>用 Prompt 範本</b><small>填空後帶進對話、分享範本 · 4 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="歷史紀錄.html?tour=history" data-tour="history"><b>找回以前的結果</b><small>搜尋、匯出、刪除 · 4 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="index.html?tour=account" data-tour="account"><b>帳號、通知與畫面設定</b><small>換密碼、收起側邊欄 · 5 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="管理後台.html?tour=liaison" data-tour="liaison" data-for="liaison-only"><b>窗口工作台</b><small>單位窗口的待辦 · 5 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+    <a class="task tour" href="管理後台.html?tour=admin" data-tour="admin" data-for="admin"><b>管理後台</b><small>平台管理員 · 5 步</small><em class="done" hidden>✓ 看過了</em><span class="go" aria-hidden="true">開始 ›</span></a>
+  </div>
+</nav>
+
+<!-- ============ 1 快速上手 ============ -->
+<section class="m-sec" id="start" data-group="開始使用" data-toc="快速上手">
+  <h2><span class="n"></span>快速上手</h2>
+  <p class="lead">AI 工作台是機構內的 AI 平台：可以直接問 AI、用專門做好的工具處理文件和錄音、查機構內知識庫，也能套用同仁分享的 Prompt 範本。</p>
+  <div class="blk">
+    <h3>第一次使用，照這五步做</h3>
+    <ol class="steps">
+      <li><b>登入並換密碼</b>：用資訊部給你的帳號登入，接著點左下角自己的名字，選 <span class="ui">變更密碼</span>，換成自己的密碼（至少 10 個字元）。</li>
+      <li><b>先選資料等級</b>：輸入框下方的等級按鈕（例如 <span class="ui">L2 內部資料</span>）點一下可以換成 <span class="lv l1">L1 公開</span> <span class="lv l2">L2 內部</span> <span class="lv l3">L3 機密</span>。依你要交給 AI 的內容選，不確定就看下一節「資料等級」。</li>
+      <li><b>直接問</b>：在首頁的輸入框打字，按 <kbd>Enter</kbd> 送出；要給 AI 看檔案，按 <span class="ui">＋ 加入資料</span>。</li>
+      <li><b>用工具</b>：重複性的工作（摘要文件、整理會議錄音、回覆學員）到「全部工具」找現成的工具，填好欄位就能產出。</li>
+      <li><b>找回成果</b>：做過的對話和工具結果都在「歷史紀錄」，可以再打開、匯出或重新跑一次。</li>
+    </ol>
+    <figure data-shot="home"><a href="help/home.jpg" target="_blank" rel="noopener"><img src="help/home.jpg" alt="首頁畫面：上方是問 AI 的輸入框，下方是工具清單" loading="lazy"></a><figcaption>首頁：上方輸入框直接問 AI，下方是「接續上次的工作」和工具清單。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>左側選單各是什麼</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>選單</th><th>什麼時候用</th></tr></thead>
+      <tbody>
+        <tr><td>首頁</td><td>一進來就能問 AI；常用工具、最近的對話都在這裡。</td></tr>
+        <tr><td>AI 對話助理</td><td>需要來回討論、改寫、翻譯，或一件工作要持續好幾天（用「工作資料夾」）。</td></tr>
+        <tr><td>全部工具</td><td>找針對特定工作做好的工具，例如文件摘要、錄影與會議整理、客服回覆。</td></tr>
+        <tr><td>知識庫</td><td>看 AI 回答時會引用哪些機構內文件，也可以上傳文件給負責單位確認。</td></tr>
+        <tr><td>Prompt 範本庫</td><td>同仁整理好的問法，填好空格就能用；也可以分享自己的範本。</td></tr>
+        <tr><td>歷史紀錄</td><td>找回過去的對話與工具成果。</td></tr>
+        <tr data-for="liaison"><td>窗口工作台</td><td>單位窗口處理本單位的範本審核、回報與知識庫問題。</td></tr>
+        <tr data-for="admin"><td>管理後台</td><td>平台管理員看使用情形、管理工具上線、稽核與帳號。</td></tr>
+        <tr><td>使用說明</td><td>就是這一頁，在側邊欄最下方。用左邊目錄跳到想看的章節。</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note tip"><svg class="ic"><use href="#i-bulb"/></svg><p>想讓畫面寬一點，按側邊欄右邊緣中間的細長條 <span class="ui">‹</span> 把側邊欄收起來；要用時按畫面左邊緣中間的 <span class="ui">›</span> 展開。換頁、下次登入都會記得你的選擇。</p></div>
+  </div>
+</section>
+
+<!-- ============ 2 資料等級 ============ -->
+<section class="m-sec" id="levels" data-group="開始使用" data-toc="資料等級（L1／L2／L3）">
+  <h2><span class="n"></span>資料等級：每次都要先選</h2>
+  <p class="lead">等級決定 AI 可以查哪些機構內知識、由哪個模型回答、紀錄保存多久。<b>看你要交給 AI 的內容來選，不確定就選高一級。</b></p>
+  <div class="blk" id="levels-pick">
+    <h3>什麼時候選哪一級</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>等級</th><th>什麼時候選</th><th>AI 會查</th><th>由誰回答</th><th>紀錄保存</th></tr></thead>
+      <tbody>
+        <tr><td><span class="lv l1">L1 公開</span></td><td>要寫對外的內容（回信、文案、新聞稿），或要把公開的錄音轉成文字。</td><td>只用公開資料，不會帶入內部知識</td><td data-ai="1">機構內 Azure GPT</td><td>1 年</td></tr>
+        <tr><td><span class="lv l2">L2 內部</span></td><td><b>一般內部工作都選這個</b>：內部文件、會議資料都可以放。</td><td>內規、研究等內部知識庫</td><td data-ai="2">機構內 Azure GPT</td><td>1 年</td></tr>
+        <tr><td><span class="lv l3">L3 機密</span></td><td>有個資、成績、人事或財務資料。</td><td>機構內知識庫</td><td data-ai="3">機構內地端模型（尚未上線）</td><td>30 天</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note warn" data-l3-off><svg class="ic"><use href="#i-alert"/></svg><p>機構內地端模型還沒上線，<b>L3 目前不能用</b>，標示「等地端模型上線」的工具也還不能用。有機密資料的工作，請先不要交給 AI。</p></div>
+  </div>
+  <div class="blk">
+    <h3>選錯等級會怎樣</h3>
+    <ul>
+      <li><b>選太低</b>（例如把內部文件放在 L1）：AI 不會查內部知識庫，回答可能不完整；L1 的內容也會被當成可以對外的資料處理。內部文件請改用 L2。</li>
+      <li><b>選太高</b>：沒有風險，只是 L3 要等地端模型上線才能用，紀錄也只保存 30 天。</li>
+      <li>在 L1 問了問題但找不到答案、而 L2 的知識庫有相關資料時，平台會提醒你改用 L2；<b>不會</b>把 L2 的內容交給 L1。</li>
+    </ul>
+  </div>
+  <div class="blk">
+    <h3>送出前，平台會先幫你檢查</h3>
+    <ul>
+      <li><b>個資</b>：內容看起來有身分證字號、手機、Email 等個資時，會跳出「內容可能有個資」，你可以選 <span class="ui">遮罩後送出</span>、<span class="ui">照原文送出</span> 或 <span class="ui">回去修改</span>。選「照原文送出」會留下稽核紀錄。</li>
+      <li><b>密碼與金鑰</b>：看起來像密碼、API 金鑰的內容一律擋下，請刪掉後再送。</li>
+      <li><b>要分享給別人的內容</b>（Prompt 範本、分享出去的資料夾）檢查會更嚴格。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 3 AI 對話助理 ============ -->
+<section class="m-sec" id="chat" data-group="日常操作" data-toc="AI 對話助理">
+  <h2><span class="n"></span>AI 對話助理</h2>
+  <p class="lead">適合需要來回的工作：問問題、改寫、翻譯、整理文件、討論想法。</p>
+  <div class="blk">
+    <h3>開始一段對話</h3>
+    <ol class="steps">
+      <li>在首頁輸入框送出問題，或到「AI 對話助理」按 <span class="ui">新對話</span>。</li>
+      <li>確認輸入框下方的資料等級。</li>
+      <li>打字後按 <kbd>Enter</kbd> 送出；要換行請按 <kbd>Shift</kbd> + <kbd>Enter</kbd>。AI 回答到一半想停，按 <span class="ui">停止產生</span>。</li>
+    </ol>
+    <figure data-shot="chat"><a href="help/chat.jpg" target="_blank" rel="noopener"><img src="help/chat.jpg" alt="AI 對話助理畫面：最左邊是平台選單，中間是對話與資料夾清單，右邊是對話內容" loading="lazy"></a><figcaption>AI 對話助理：最左邊是平台選單，中間是對話與資料夾，右邊是對話內容。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>AI 回答後可以做什麼</h3>
+    <ul>
+      <li>每則回答下方有 <span class="ui">複製</span>、<span class="ui">重新產生</span>，以及 <span class="ui">有幫助</span>／<span class="ui">需要改進</span>，你的回饋會幫助我們調整。</li>
+      <li>AI 引用知識庫文件時，會在回答裡標出文件名稱，可以點開核對原文。</li>
+      <li>對話標題右邊的 <span class="ui">⋯</span> 可以 <span class="ui">重新命名</span> 或 <span class="ui">刪除</span>；刪除後幾秒內可以按 <span class="ui">復原</span>。</li>
+    </ul>
+  </div>
+  <div class="blk" id="chat-files">
+    <h3>加入檔案</h3>
+    <p>按輸入框的 <span class="ui">＋ 加入資料</span> 選擇檔案，AI 會讀檔案內容來回答。</p>
+    <ul>
+      <li>可以放：<b>PDF、Word（.docx）、純文字、Markdown、CSV／TSV、JSON、log</b>，一個檔案最多 20 MB。</li>
+      <li>Excel 請另存成 CSV、PowerPoint 請另存成 PDF；舊版 Word（.doc）請另存成 .docx。</li>
+      <li>掃描成圖片的 PDF 沒有文字可以讀，AI 會看不到內容。</li>
+    </ul>
+  </div>
+  <div class="blk" id="chat-audio">
+    <h3>錄音轉成文字</h3>
+    <p data-speech>錄音轉文字<b>目前只開放 L1</b>（資安確認後才會開放 L2），所以只能放可以公開的錄音，例如公開講座、記者會。</p>
+    <ul>
+      <li>格式：MP3、WAV、OGG、OPUS、FLAC、WMA、AAC、WebM、AMR。</li>
+      <li>一個檔案最多 200 MB（大約 2 小時），太長請分段上傳。</li>
+      <li>影片請先轉成 MP3 再上傳。</li>
+      <li>內部會議的錄音不要用這個功能，請改用文字紀錄。</li>
+    </ul>
+  </div>
+  <div class="blk">
+    <h3>只查某一個知識空間</h3>
+    <p>從知識庫、或「行政小幫手」「研究資料庫檢索」這類工具進來時，AI 只會在那個知識空間找資料，輸入框上方會出現空間名稱。按名稱旁的 <span class="ui">×</span> 取消限定，就會查全部空間。</p>
+  </div>
+</section>
+
+<!-- ============ 4 工作資料夾 ============ -->
+<section class="m-sec" id="folders" data-group="日常操作" data-toc="工作資料夾">
+  <h2><span class="n"></span>工作資料夾：持續進行的工作</h2>
+  <p class="lead">一件會持續一段時間的工作（例如年度招生、某個研究案、每月例會），建一個資料夾，把檔案和「給 AI 的指示」放進去。之後在資料夾裡開的對話，AI 都會記得這些背景，不用每次重講。</p>
+  <div class="blk">
+    <h3>建立與使用資料夾</h3>
+    <ol class="steps">
+      <li>在 AI 對話助理左側「資料夾」旁按 <span class="ui">＋</span>，填名稱、資料等級、誰看得到，以及給 AI 的指示（選填，例如「回答用條列、語氣正式」）。</li>
+      <li><b>點資料夾</b>，就會在這個資料夾裡開新對話。</li>
+      <li>按輸入框的 <span class="ui">＋ 加入資料</span> → <span class="ui">上傳到「資料夾名稱」</span>，檔案會留在資料夾裡，之後每段對話都會參考。</li>
+      <li>資料夾頁面右側可以 <span class="ui">編輯</span> 給 AI 的指示，或 <span class="ui">修改</span> 資料安全（等級與誰看得到）。</li>
+      <li>已經開始的對話，可以用對話上方的 <span class="ui">放進資料夾</span> 移進來。</li>
+    </ol>
+    <div class="note tip"><svg class="ic"><use href="#i-bulb"/></svg><p>一次性的問題不用建資料夾，直接問就好。資料夾的資料等級，就是裡面所有對話與檔案的等級。</p></div>
+  </div>
+  <div class="blk">
+    <h3>分享給同單位</h3>
+    <p>「誰看得到」選 <span class="ui">我的單位</span>，同單位同仁也能用這個資料夾開始對話，但不能修改檔案和指示；每個人在裡面的對話只有自己看得到。想收回時，改回 <span class="ui">只有你</span> 就好。</p>
+  </div>
+</section>
+
+<!-- ============ 5 全部工具 ============ -->
+<section class="m-sec" id="tools" data-group="日常操作" data-toc="全部工具與工具頁">
+  <h2><span class="n"></span>全部工具與工具頁</h2>
+  <p class="lead">工具是針對特定工作做好的功能：填好欄位，AI 就照固定格式產出結果，比自己下指令穩定。</p>
+  <div class="blk">
+    <h3>找到需要的工具</h3>
+    <ul>
+      <li>用上方搜尋，或用類型選單、狀態（<span class="ui">可使用</span>／<span class="ui">Beta</span>／<span class="ui">規劃中</span>）、資料等級篩選。</li>
+      <li>點工具卡片，可以看用途、適用單位、資料等級與負責窗口；按 <span class="ui">開啟工具</span> 開始用。</li>
+      <li>常用的工具按卡片右上角的 <span class="ui">☆</span>（或詳細說明裡的 <span class="ui">加入常用</span>），之後在首頁的「常用」就找得到。</li>
+    </ul>
+    <figure data-shot="tools"><a href="help/tools.jpg" target="_blank" rel="noopener"><img src="help/tools.jpg" alt="全部工具畫面：上方是搜尋與篩選，下方是工具卡片" loading="lazy"></a><figcaption>全部工具：上方搜尋與篩選，點卡片看詳細說明。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>工具上的標籤是什麼意思</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>標籤</th><th>意思</th><th>你可以</th></tr></thead>
+      <tbody>
+        <tr><td>（沒有標籤）</td><td>正式上線，可以使用。</td><td>直接使用。</td></tr>
+        <tr><td>Beta</td><td>試用中，已經可以用，但還在確認正確率。</td><td>使用時多核對結果，有問題按「回報問題」。</td></tr>
+        <tr><td>規劃中</td><td>還不能用，正在評估要不要做。</td><td>需要的話按 <span class="ui">我也需要</span>，需要的人越多越優先開發。</td></tr>
+        <tr><td>等地端模型上線</td><td>要處理 L3 機密資料，必須等機構內地端模型上線。</td><td>先等候；上線後會通知。</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="blk">
+    <h3>工具頁的共同操作</h3>
+    <ol class="steps">
+      <li>先看標題旁的資料等級：<b>每個工具的等級是固定的</b>，只能放那個等級以下的資料（例如標 <span class="lv l1">L1 公開</span> 的工具只能放公開資料）。</li>
+      <li>填左邊的欄位，標「選填」的可以不填；參考資料可以貼上文字或按 <span class="ui">上傳檔案</span>。</li>
+      <li>不知道怎麼填，按欄位上方 <span class="ui">填入範例</span> 後面的按鈕，會填好一份虛構的範例，可以先修改再送出（這會真的送給 AI）。已經填的內容被範例蓋掉時，按通知裡的 <span class="ui">復原</span> 拿回來。</li>
+      <li>按下方的產生按鈕後，結果會出現在右邊；可以按 <span class="ui">複製結果</span> 或 <span class="ui">下載 Word</span>（複製時會去掉格式符號，表格貼到 Excel 也會分欄）。</li>
+      <li>文件摘要、錄影與會議整理等工具有 <span class="ui">先看示範結果</span>，用內建範例讓你先看產出長什麼樣子，不會送給 AI。</li>
+      <li>用完後會問你這次有沒有幫助，回饋會直接交給這個工具的負責單位。</li>
+      <li>結果有錯、或工具不好用，按工具頁右上角的 <span class="ui">回報問題</span>，平台管理員和工具的負責單位都會收到。</li>
+    </ol>
+    <figure data-shot="tool"><a href="help/tool.jpg" target="_blank" rel="noopener"><img src="help/tool.jpg" alt="開班企劃助理工具頁：左邊填欄位，右邊顯示結果" loading="lazy"></a><figcaption>工具頁（以「開班企劃助理」為例）：標題旁是工具的資料等級，左邊填資料（不知道怎麼填可以先按範例），右邊看結果。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>找不到需要的工具</h3>
+    <p>到全部工具右上角按 <span class="ui">提出新需求</span>，說明想解決的工作、現在怎麼做、大約多常做。平台管理員和你單位的窗口都會收到，回覆後你會收到通知。</p>
+  </div>
+</section>
+
+<!-- ============ 6 知識庫 ============ -->
+<section class="m-sec" id="kb" data-group="日常操作" data-toc="知識庫">
+  <h2><span class="n"></span>知識庫</h2>
+  <p class="lead">知識庫是 AI 回答時會引用的機構內文件，依主題分成幾個空間（例如內規與行政、對外客服 FAQ、研究資料庫），每個空間有負責單位和資料等級。</p>
+  <div class="blk">
+    <h3>查資料</h3>
+    <ul>
+      <li>在知識庫點空間，可以看裡面有哪些文件、由哪個單位維護。</li>
+      <li>要找答案時，直接問 AI 對話助理（選 L2），AI 會從知識庫找資料並標出出處。</li>
+      <li>AI 答不出來的問題會<b>匿名</b>轉給負責單位，他們會補上資料；不會記錄是誰問的。</li>
+    </ul>
+    <figure data-shot="kb"><a href="help/kb.jpg" target="_blank" rel="noopener"><img src="help/kb.jpg" alt="知識庫畫面：各知識空間與文件清單" loading="lazy"></a><figcaption>知識庫：每個空間標示負責單位與資料等級。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>上傳文件</h3>
+    <p>在有權限的空間按 <span class="ui">上傳文件</span>。文件要經過負責單位確認，<b>確認後 AI 才會引用</b>。確認前，你在知識庫看得到自己上傳的文件標著「待負責單位確認」；被退回的會標「被退回，未加入」，避免過時或錯誤的資料被當成標準答案。</p>
+  </div>
+</section>
+
+<!-- ============ 7 Prompt 範本庫 ============ -->
+<section class="m-sec" id="templates" data-group="日常操作" data-toc="Prompt 範本庫">
+  <h2><span class="n"></span>Prompt 範本庫</h2>
+  <p class="lead">Prompt 範本是整理好的問法。用 {大括號} 標示的地方填上自己的內容，就能帶進 AI 對話助理使用。</p>
+  <div class="blk">
+    <h3>使用範本</h3>
+    <ol class="steps">
+      <li>用分類或搜尋找範本，點開看內容。</li>
+      <li>在 <span class="ui">填空</span> 填好每個空格。</li>
+      <li>按 <span class="ui">用這個範本</span>，會帶到 AI 對話助理，確認後送出。</li>
+    </ol>
+    <ul>
+      <li>常用的範本按 <span class="ui">☆</span> 加入常用；覺得好用可以按讚。</li>
+      <li>卡片上的「N 人用過」「採用 N%」是其他同仁使用的情形，可以當作參考。</li>
+    </ul>
+    <figure data-shot="tpl"><a href="help/tpl.jpg" target="_blank" rel="noopener"><img src="help/tpl.jpg" alt="Prompt 範本庫畫面：範本卡片清單" loading="lazy"></a><figcaption>Prompt 範本庫：點範本填空後就能使用。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>範本有問題</h3>
+    <p>範本內容有錯、過時，或可能含個資時，按 <span class="ui">回報問題</span>。回報會交給<b>範本所屬單位的窗口</b>處理；那個單位還沒有窗口時，由<b>你單位的窗口</b>代為處理。送出後畫面會告訴你由誰處理。</p>
+  </div>
+  <div class="blk">
+    <h3>分享自己的範本</h3>
+    <ol class="steps">
+      <li>按 <span class="ui">分享範本</span>，填標題、分類、內容，以及用途說明（選填，寫清楚什麼情況用這個範本，審核比較快）；需要使用者填的地方用 {大括號} 包起來，例如 {課程名稱}。</li>
+      <li>系統會先檢查個資與格式，再交給單位窗口審核；<b>核准後全機構都看得到</b>。</li>
+      <li>在「我分享的」可以看審核進度：還沒審核前可以 <span class="ui">撤回送審</span>；已公開的可以 <span class="ui">停止分享</span>；被退回的可以看退回原因，按 <span class="ui">修改後重新送審</span>。</li>
+    </ol>
+    <div class="note warn"><svg class="ic"><use href="#i-alert"/></svg><p>範本會給全機構同仁看，請不要放真實的個資、學員資料或機密內容。</p></div>
+  </div>
+</section>
+
+<!-- ============ 8 歷史紀錄 ============ -->
+<section class="m-sec" id="history" data-group="日常操作" data-toc="歷史紀錄">
+  <h2><span class="n"></span>歷史紀錄</h2>
+  <p class="lead">你和 AI 的對話，以及用工具產出的結果，都在這裡。只有你自己看得到。</p>
+  <div class="blk">
+    <h3>找回與重新使用</h3>
+    <ul>
+      <li>上方分成 <span class="ui">全部</span>、<span class="ui">對話</span>、<span class="ui">工具成果</span>，也可以用關鍵字搜尋。</li>
+      <li>每筆紀錄右邊的 <span class="ui">⋯</span>：<span class="ui">用不同設定再跑一次</span>（工具成果才有）、<span class="ui">匯出</span>、<span class="ui">刪除</span>。刪除後幾秒內可以按 <span class="ui">復原</span>。</li>
+    </ul>
+  </div>
+  <div class="blk">
+    <h3>保存多久</h3>
+    <p><span class="lv l3">L3</span> 的紀錄保存 <b>30 天</b>，其他保存 <b>1 年</b>，到期自動刪除。要長期留存的成果，請匯出後存到公務資料夾。完整的操作稽核紀錄由平台另外保存，和這一頁是分開的。</p>
+  </div>
+</section>
+
+<!-- ============ 9 搜尋、通知與帳號 ============ -->
+<section class="m-sec" id="account" data-group="日常操作" data-toc="搜尋、通知與帳號設定">
+  <h2><span class="n"></span>搜尋、通知與帳號</h2>
+  <div class="blk">
+    <h3>站內搜尋</h3>
+    <p>按 <kbd>Ctrl</kbd> + <kbd>K</kbd>（或點右上角的搜尋框）輸入關鍵字，可以一次找工具、Prompt 範本、知識庫文件、自己的對話和頁面；第一個結果是「問 AI」，按 <kbd>Enter</kbd> 就直接拿這句話去問 AI。</p>
+  </div>
+  <div class="blk">
+    <h3>通知</h3>
+    <p>右上角的鈴鐺有紅點時，表示有新通知，例如範本審核結果、工具需求的回覆、知識庫更新。點通知會直接帶你到相關頁面。</p>
+  </div>
+  <div class="blk">
+    <h3>深色與淺色</h3>
+    <p>按右上角的月亮切換成深色（深色時是太陽，按一下切回淺色），平台會記住你的選擇；還沒切換過時，跟著電腦的設定。</p>
+  </div>
+  <div class="blk" id="account-menu">
+    <h3>帳號選單</h3>
+    <p>點左下角自己的名字：</p>
+    <ul>
+      <li><b>每個分頁各自登入</b>：在某個分頁登出或換帳號，只影響那一個分頁。開新分頁時，這個瀏覽器只登入過一個帳號就直接用它；登入過兩個以上，會先問「這個分頁要用哪個帳號？」，點一下就好，不用再打密碼。想直接用另一個帳號，選 <span class="ui">用其他帳號開新分頁</span>。</li>
+      <li><b>變更密碼</b>：輸入目前的密碼和新密碼（至少 10 個字元）。</li>
+      <li><b>登出</b>：用公用電腦時記得登出。</li>
+    </ul>
+    <div class="note"><svg class="ic"><use href="#i-info"/></svg><p><b>忘記密碼或帳號被鎖住</b>（密碼連續打錯會鎖 15 分鐘）：請洽資訊部的平台管理員重設，你會拿到一組臨時密碼，登入後請馬上變更。</p></div>
+  </div>
+</section>
+
+<!-- ============ 10 單位窗口 ============ -->
+<section class="m-sec" id="liaison" data-group="單位窗口與管理員" data-toc="窗口工作台（單位窗口）" data-for="liaison">
+  <h2><span class="n"></span>單位窗口：窗口工作台<span class="who li">窗口與管理員</span></h2>
+  <p class="lead">單位窗口負責本單位的 Prompt 範本審核、範本回報和知識庫維護。左側選單的「窗口工作台」只有窗口和管理員看得到。</p>
+  <div class="blk">
+    <h3>「待辦」分頁</h3>
+    <ul>
+      <li><b>Prompt 範本審核</b>：本單位同仁分享的範本。確認沒有個資、內容正確後按 <span class="ui">核准公開</span>；不適合就按 <span class="ui">退回</span> 並選原因，同仁會收到通知。系統會先標出「沒有發現個資」，以及範本有沒有用 {大括號} 留填空；黃色的「沒有填空，同仁會照原文使用」只是提醒，固定指示的範本可以直接核准，每次要換內容的範本才需要退回請對方補上填空。</li>
+      <li><b>Prompt 範本回報</b>：同仁對本單位範本的回報，含個資或機密的排在最前面。處理完按 <span class="ui">標為已處理</span>；有疑慮可以先 <span class="ui">下架範本</span>，確認沒問題再恢復。其他單位還沒有窗口時，他們的回報也會轉給你代為處理，畫面會標示「由你代為處理」。</li>
+      <li><b>知識庫待補充</b>：同仁問了、但 AI 在你負責的空間找不到資料的問題（只記問題，不記提問人）。可以直接按 <span class="ui">補上文件</span> 上傳，或補好後按 <span class="ui">已補上</span>；不需要處理的按 <span class="ui">不需處理</span>。</li>
+      <li><b>待確認的上傳</b>：同仁上傳到你負責空間的文件，確認後 AI 才會引用。</li>
+      <li><b>本單位的工具需求</b>：同仁提出的新工具需求，方便你掌握單位的需要。</li>
+    </ul>
+    <p>已處理的項目會收在 <span class="ui">看已處理的 N 則</span> 裡，畫面不會越堆越長。</p>
+    <figure data-shot="liaison"><a href="help/liaison.jpg" target="_blank" rel="noopener"><img src="help/liaison.jpg" alt="窗口工作台畫面：待辦分頁" loading="lazy"></a><figcaption>窗口工作台：「待辦」分頁列出要處理的事項。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>「使用情形與效益」分頁</h3>
+    <ul>
+      <li>本單位的使用率與趨勢，可以選期間。</li>
+      <li>本單位成員各自的使用情形，方便找出需要協助的同仁。</li>
+      <li>本單位負責的工具收到的回饋（有沒有幫助、省了多少時間、同仁的意見）。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 11 平台管理員 ============ -->
+<section class="m-sec" id="admin" data-group="單位窗口與管理員" data-toc="管理後台（平台管理員）" data-for="admin">
+  <h2><span class="n"></span>平台管理員：管理後台<span class="who">管理員</span></h2>
+  <p class="lead">管理後台分成四個分頁，通知裡的連結會直接切到對應的分頁。</p>
+  <div class="blk">
+    <h3>四個分頁</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>分頁</th><th>內容</th></tr></thead>
+      <tbody>
+        <tr><td>使用情形</td><td>全機構與各單位的使用率、趨勢、工具效益回饋、AI 用量；可以自訂期間與單位。</td></tr>
+        <tr><td>單位待辦</td><td>和窗口相同的待辦，另外包含還沒有窗口的單位的範本回報與知識庫問題。</td></tr>
+        <tr><td>工具</td><td>試用中工具的上線條件、同仁提出的工具需求、試用回報。</td></tr>
+        <tr><td>稽核與帳號</td><td>稽核紀錄（每頁 10 筆）與帳號管理。</td></tr>
+      </tbody>
+    </table></div>
+    <figure data-shot="admin"><a href="help/admin.jpg" target="_blank" rel="noopener"><img src="help/admin.jpg" alt="管理後台畫面：使用情形分頁" loading="lazy"></a><figcaption>管理後台：「使用情形」分頁，可以選期間與單位。</figcaption></figure>
+  </div>
+  <div class="blk">
+    <h3>讓試用中的工具正式上線</h3>
+    <p>在「工具」分頁的「試用中工具：可以正式上線了嗎？」表格，每個工具要達成四個條件：<b>正確率</b>（抽樣核對）、<b>資安審查</b>、<b>使用說明</b>、<b>試用回報都處理完</b>。按該列的 <span class="ui">更新條件</span>，填入核對筆數、正確筆數、目標正確率與審查結果；四個條件都達成後，就能把工具改為可使用。每次更新都會記在稽核紀錄。</p>
+  </div>
+  <div class="blk">
+    <h3>帳號管理</h3>
+    <ul>
+      <li><span class="ui">新增帳號</span>：填姓名、Email、單位、職稱、身分和初始密碼（至少 10 個字元）。帳號多時，用表格上方的搜尋框找姓名、Email 或單位。</li>
+      <li><b>改身分</b>：在列表切換一般同仁、單位窗口、平台管理員，會先跳出確認，說明改了之後的影響。</li>
+      <li><span class="ui">停用</span>：同仁離職或調職時使用，確認後帳號會立刻被登出；需要時可以 <span class="ui">重新啟用</span>。</li>
+      <li><span class="ui">重設密碼</span>：同仁忘記密碼或被鎖住時使用。平台會產生一組臨時密碼，<b>只顯示一次</b>，請當面或用電話交給本人，不要寄 Email。</li>
+    </ul>
+    <div class="note"><svg class="ic"><use href="#i-info"/></svg><p>AI 用量的「估計費用」要由資訊部在伺服器設定檔填入單價後才會顯示。</p></div>
+  </div>
+</section>
+
+<!-- ============ 12 安全守則 ============ -->
+<section class="m-sec" id="safety" data-group="注意事項與求助" data-toc="安全守則">
+  <h2><span class="n"></span>安全守則</h2>
+  <div class="blk">
+    <ul>
+      <li><b>先選等級，再貼內容。</b>不確定就選高一級。</li>
+      <li><b>不要貼密碼、金鑰、帳號資料</b>，也不要把別人的個資當成範例。</li>
+      <li><b>AI 會出錯。</b>數字、日期、法規條文、人名一定要自己核對；對外發布前要有人看過。</li>
+      <li><b>AI 的結果是草稿</b>，最後的判斷和責任在你。</li>
+      <li>平台上的操作都有稽核紀錄，請只用在公務上。</li>
+      <li>發現異常（例如 AI 回答出現不該看到的資料），請馬上告訴單位窗口或資訊部。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 13 常見問題 ============ -->
+<section class="m-sec faq" id="faq" data-group="注意事項與求助" data-toc="常見問題與求助">
+  <h2><span class="n"></span>常見問題</h2>
+  <div class="blk"><details><summary>AI 說找不到資料，但我知道機構內有這份文件</summary><div>
+    <p>先看資料等級：<span class="lv l1">L1</span> 不會查內部知識庫，請改用 <span class="lv l2">L2</span>。如果已經是 L2，可能這份文件還沒放進知識庫，或還在等負責單位確認；AI 答不出來的問題會匿名轉給負責單位補上。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>送出時跳出「內容可能有個資」</summary><div>
+    <p>平台偵測到看起來像身分證字號、手機、Email 的內容。如果真的是個資，選「遮罩後送出」或回去刪掉；如果只是長得像（例如課程代碼），選「照原文送出」，這個選擇會留稽核紀錄。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>檔案上傳失敗</summary><div>
+    <p>確認格式是 PDF、Word（.docx）、純文字或 CSV，大小在 20 MB 以內。Excel 請另存成 CSV、PowerPoint 請另存成 PDF。錄音檔上限是 200 MB。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>錄音為什麼不能選 L2？</summary><div>
+    <p>錄音轉文字使用雲端語音服務，目前資安只同意處理可以公開的內容，所以只開放 L1。內部會議的錄音請先不要上傳。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>為什麼 L3 不能選？</summary><div>
+    <p>L3 的資料只能交給機構內的地端模型處理，不會送到雲端。地端模型上線前，L3 和標示「等地端模型上線」的工具都還不能使用。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>之前的對話不見了</summary><div>
+    <p>到「歷史紀錄」找找看。L3 的紀錄 30 天後、其他紀錄 1 年後會自動刪除；你自己刪除的紀錄無法救回。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>忘記密碼、帳號被鎖住</summary><div>
+    <p>密碼連續打錯會鎖 15 分鐘，時間到就能再試。忘記密碼請洽資訊部的平台管理員重設，拿到臨時密碼後，登入並從帳號選單「變更密碼」。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>想要一個新工具</summary><div>
+    <p>先到全部工具找找看「規劃中」有沒有類似的，有的話按「我也需要」；沒有的話按「提出新需求」。</p>
+  </div></details></div>
+  <div class="blk"><details><summary>有問題要找誰？</summary><div>
+    <div class="tbl"><table>
+      <thead><tr><th>問題</th><th>找誰</th></tr></thead>
+      <tbody>
+        <tr><td>不會操作、範本或知識庫內容</td><td>你單位的窗口</td></tr>
+        <tr><td>帳號、密碼、權限</td><td>資訊部的平台管理員</td></tr>
+        <tr><td>工具結果有錯</td><td>在工具頁按「回報問題」</td></tr>
+        <tr><td>想要新工具</td><td>全部工具的「提出新需求」</td></tr>
+      </tbody>
+    </table></div>
+  </div></details></div>
+</section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const LIVE = Boolean(window.AIWB);
+  const role = LIVE ? AIWB.user.role : document.documentElement.dataset.role;
+
+  // 依身分顯示：窗口的章節給窗口與管理員，管理員的章節只給管理員
+  const canSee = (who) => who === 'admin' ? role === 'admin' : who === 'liaison-only' ? role === 'liaison' : who === 'liaison' ? role !== 'staff' : true;
+  $$('[data-for]').forEach((n) => { n.hidden = !canSee(n.dataset.for); });
+
+  // 導覽：看過的標「看過了」（記在個人偏好）；每一章標題旁放「帶我操作」，開始對應的導覽
+  let seenTours = {};
+  try { seenTours = JSON.parse(localStorage.getItem('aiwb-tours')) || {}; } catch (e) {}
+  $$('.task.tour').forEach((a) => { const v = seenTours[a.dataset.tour]; a.querySelector('.done').hidden = !(v && v !== 'skip'); });
+  const TOUR_OF = { start: 'start', levels: 'start', chat: 'chat', folders: 'folders', tools: 'tools', kb: 'kb', templates: 'templates', history: 'history', account: 'account', liaison: 'liaison', admin: 'admin' };
+  Object.entries(TOUR_OF).forEach(([sec, id]) => {
+    const card = $(`.task.tour[data-tour="${id}"]`);
+    const h2 = $(`#${sec} > h2`);
+    if (!card || card.hidden || !h2) return;
+    const a = document.createElement('a');
+    a.className = 'tour-go';
+    a.href = card.getAttribute('href');
+    a.innerHTML = '▶ 帶我操作';
+    a.title = `開始「${card.querySelector('b').textContent}」導覽`;
+    h2.appendChild(a);
+  });
+
+  // 模型與語音的實際設定（由伺服器提供，不寫死）
+  if (LIVE) {
+    [1, 2, 3].forEach((lv) => {
+      const a = AIWB.data.ai[lv] || {};
+      $$(`[data-ai="${lv}"]`).forEach((n) => { n.textContent = a.ready ? (a.label || '機構內模型') : (lv === 3 ? '機構內地端模型（尚未上線）' : '尚未設定'); });
+    });
+    const l3 = AIWB.data.ai[3] || {};
+    $$('[data-l3-off]').forEach((n) => { n.hidden = Boolean(l3.ready); });
+    const sp = AIWB.data.speech || {};
+    const spTxt = $('[data-speech]');
+    if (spTxt) {
+      if (!sp.ready) spTxt.innerHTML = '錄音轉文字<b>目前還沒開放</b>，開放後會另行通知。';
+      else if (sp.maxLevel >= 2) spTxt.innerHTML = `錄音轉文字目前開放到 <b>L${Number(sp.maxLevel)}</b>；L3 的錄音一律不會送到雲端。`;
+    }
+  }
+
+  // 截圖：找不到圖片時整張拿掉，不留破圖
+  $$('figure[data-shot] img').forEach((img) => {
+    const fig = img.closest('figure');
+    const drop = () => fig.remove();
+    if (img.complete && img.naturalWidth === 0) drop(); else img.addEventListener('error', drop);
+  });
+
+  // 章節編號與目錄（只列看得到的章節）
+  const secs = () => $$('.m-sec').filter((s) => !s.hidden && !s.closest('[hidden]'));
+  // 目錄分成「開始使用／日常操作／單位窗口與管理員／注意事項與求助」幾組；讀到哪一章，就展開那一章的小節
+  const subsOf = (s) => $$('.blk', s).filter((b) => $('h3', b)).map((b, i) => {
+    if (!b.id) b.id = `${s.id}-${i + 1}`;
+    return [b.id, $('h3', b).textContent];
+  });
+  function buildToc() {
+    const list = secs();
+    list.forEach((s, i) => { $('.n', s).textContent = i + 1; });
+    const groups = [];
+    list.forEach((s, i) => {
+      const g = s.dataset.group || '';
+      if (!groups.length || groups[groups.length - 1][0] !== g) groups.push([g, []]);
+      groups[groups.length - 1][1].push([s, i + 1]);
+    });
+    $('#toc').innerHTML = groups.map(([g, items]) => `<div class="toc-g">${esc(g)}</div>${items.map(([s, n]) => `<a href="#${s.id}" data-sec="${s.id}"><i>${n}</i><span>${esc(s.dataset.toc)}</span></a>${subsOf(s).map(([id, t]) => `<a class="sub" href="#${id}" data-sub="${id}" data-of="${s.id}" hidden>${esc(t)}</a>`).join('')}`).join('')}`).join('');
+    $('#tocM').innerHTML = groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([s, n]) => `<option value="${s.id}">${n}. ${esc(s.dataset.toc)}</option>`).join('')}</optgroup>`).join('');
+  }
+  buildToc();
+  $('#tocM').addEventListener('change', (e) => { location.hash = e.target.value; });
+
+  // 捲動時標出目前在看的章節與小節，目錄跟著捲到看得到的地方
+  let current = '';
+  let currentSub = '';
+  function spy() {
+    const list = secs().filter((s) => s.style.display !== 'none');
+    let on = list[0];
+    for (const s of list) { if (s.getBoundingClientRect().top < 120) on = s; }
+    if (!on) return;
+    const subs = $$('.blk[id]', on).filter((b) => $('h3', b) && b.style.display !== 'none');
+    let sub = '';
+    for (const b of subs) { if (b.getBoundingClientRect().top < 140) sub = b.id; }
+    if (on.id === current && sub === currentSub) return;
+    const changed = on.id !== current;
+    current = on.id;
+    currentSub = sub;
+    $$('#toc a[data-sec]').forEach((a) => a.classList.toggle('on', a.dataset.sec === current));
+    $$('#toc a.sub').forEach((a) => {
+      a.hidden = a.dataset.of !== current || !$(`#${a.dataset.sub}`) || $(`#${a.dataset.sub}`).style.display === 'none';
+      a.classList.toggle('on', a.dataset.sub === currentSub);
+    });
+    $('#tocM').value = current;
+    if (changed) { const a = $(`#toc a[data-sec="${current}"]`); if (a) a.scrollIntoView({ block: 'nearest' }); }
+  }
+  addEventListener('scroll', spy, { passive: true });
+  spy();
+
+  // 說明書內搜尋：只留下有關鍵字的段落，並標出關鍵字（拿掉標記時只拆 mark，不重建內容）
+  function unmark() {
+    $$('mark.hit').forEach((m) => { const p = m.parentNode; m.replaceWith(m.textContent); p.normalize(); });
+  }
+  function mark(node, q) {
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const hits = [];
+    while (walk.nextNode()) { if (walk.currentNode.nodeValue.toLowerCase().includes(q)) hits.push(walk.currentNode); }
+    hits.forEach((t) => {
+      const v = t.nodeValue;
+      const lower = v.toLowerCase();
+      const frag = document.createDocumentFragment();
+      let i = 0;
+      let j;
+      while ((j = lower.indexOf(q, i)) >= 0) {
+        frag.append(v.slice(i, j));
+        const m = document.createElement('mark');
+        m.className = 'hit';
+        m.textContent = v.slice(j, j + q.length);
+        frag.append(m);
+        i = j + q.length;
+      }
+      frag.append(v.slice(i));
+      t.replaceWith(frag);
+    });
+  }
+  function filter() {
+    const q = $('#mq').value.trim().toLowerCase();
+    unmark();
+    $('#tasks').hidden = Boolean(q); // 搜尋時只看結果
+    // 先全部顯示，再用「畫面上看得到的文字」比對（innerText 不含依身分隱藏的表格列，避免找到看不到的字）
+    $$('.m-sec, .blk, .m-sec > .lead').forEach((n) => { n.style.display = ''; });
+    const seen = (n) => (n.innerText || '').toLowerCase();
+    let shown = 0;
+    secs().forEach((s) => {
+      if (!q) return;
+      const title = seen($('h2', s)).includes(q);
+      let any = title;
+      $$('.blk', s).forEach((b) => {
+        const hit = title || seen(b).includes(q);
+        b.style.display = hit ? '' : 'none';
+        if (hit && !title) {
+          any = true;
+          b.querySelectorAll('details').forEach((d) => { d.open = true; });
+        }
+      });
+      const lead = $('.lead', s);
+      if (lead) lead.style.display = title || seen(lead).includes(q) ? '' : 'none';
+      if (lead && lead.style.display === '') any = true;
+      s.style.display = any ? '' : 'none';
+      if (any) {
+        shown += 1;
+        [$('h2', s), lead, ...$$('.blk', s)].filter((n) => n && n.style.display !== 'none').forEach((n) => mark(n, q));
+      }
+    });
+    $$('#toc a[data-sec]').forEach((a) => a.classList.toggle('dim', Boolean(q) && $(`#${a.dataset.sec}`).style.display === 'none'));
+    const empty = $('#mEmpty');
+    empty.hidden = !q || shown > 0;
+    if (!empty.hidden) {
+      empty.innerHTML = `說明裡找不到「${esc($('#mq').value.trim())}」。試試別的說法，或直接<a href="AI對話助理.html">問 AI 對話助理</a>，也可以洽你單位的窗口。`;
+    }
+    current = ''; currentSub = '';
+    spy();
+  }
+  let timer;
+  $('#mq').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(filter, 120); });
+  $('#mq').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#mq').value) { e.stopPropagation(); $('#mq').value = ''; filter(); } });
+
+  // 網址帶 #章節 時（例如目錄連結、分享出去的網址），等版面排好再捲過去（窗口、管理員章節對其他身分不顯示時，改到開頭）
+  if (location.hash) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    requestAnimationFrame(() => {
+      if (target && !target.hidden) target.scrollIntoView();
+      else scrollTo(0, 0);
+      spy();
+    });
+  }
+  addEventListener('hashchange', () => { current = ''; currentSub = ''; spy(); });
+
+  // 深淺色、手機選單
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('nav-open'); });
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

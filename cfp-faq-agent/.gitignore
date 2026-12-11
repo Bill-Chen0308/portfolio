@@ -1,0 +1,11 @@
+.env
+.embedding_cache.json
+analytics.db
+analytics.db-journal
+__pycache__/
+*.pyc
+logs/
+reports/
+backups/
+.venv/
+venv/

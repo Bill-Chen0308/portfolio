@@ -1,0 +1,1426 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件摘要 · AI 工作台</title>
+<meta name="description" content="AI 工作台：文件摘要工具內頁原型">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.search{flex:1;max-width:420px;margin-left:auto;position:relative;display:flex;align-items:center}
+.search > .ic{position:absolute;left:12px;color:var(--text-3);width:16px;height:16px;pointer-events:none}
+.search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 56px 0 36px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:var(--text-3)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.search kbd{position:absolute;right:10px;font:500 11px Inter,sans-serif;color:var(--text-3);border:1px solid var(--border);border-radius:5px;padding:1px 5px;pointer-events:none}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:28px}
+
+/* ============ 共用元件 ============ */
+.ln{display:block;height:6px;border-radius:4px;background:color-mix(in srgb,var(--text) 10%,transparent);flex:none}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-3);gap:2px}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.seg button .ic{width:14px;height:14px}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s,background .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.ftype{--fc:#7A8399;width:30px;height:36px;border-radius:5px 10px 5px 5px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;background:color-mix(in srgb,var(--fc) 12%,var(--surface));color:var(--fc);font:800 8px Inter,sans-serif;letter-spacing:.04em;flex:none}
+.f-pdf{--fc:#E5484D} .f-doc{--fc:#2F6FEB} .f-ppt{--fc:#E8762C} .f-txt{--fc:#7A8399}
+.stage{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0}}
+
+/* ============ 頁首 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.steps-mini{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-3)}
+.steps-mini li{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.steps-mini li + li::before{content:"";width:22px;height:1px;background:var(--border-2);margin-right:2px}
+.steps-mini b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 11px Inter,sans-serif;border:1px solid var(--border-2);color:var(--text-3)}
+.steps-mini b .ic{width:12px;height:12px;stroke-width:3}
+.steps-mini li.now{color:var(--text);font-weight:600}
+.steps-mini li.now b{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.steps-mini li.done b{background:var(--surface-3);border-color:transparent;color:var(--ok)}
+/* 回報問題：各工具頁一致，放在頁首右側 */
+.ph-side{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+
+/* ============ 步驟一：上傳與設定 ============ */
+.narrow{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:220px;padding:28px 20px;border-radius:18px;border:1.5px dashed var(--border-2);background:var(--surface);cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.drop-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));margin-bottom:8px}
+.drop-ic .ic{width:22px;height:22px}
+.drop b{font-size:15px;font-weight:600}
+.drop b span{color:var(--accent)}
+.drop small{color:var(--text-3);font-size:12.5px}
+.picked{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.picked .pk-t{min-width:0;flex:1}
+.picked b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picked small{color:var(--text-3);font-size:12.5px}
+.x-btn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--text-3)}
+.x-btn:hover{background:var(--surface-3);color:var(--text)}
+.x-btn .ic{width:16px;height:16px}
+.samples{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;color:var(--text-3);margin-top:-6px}
+.samples button{padding:4px 9px;border-radius:7px;color:var(--text-2);transition:background .15s,color .15s}
+.samples button:hover{background:var(--surface-3);color:var(--text)}
+.opts-row{display:flex;flex-wrap:wrap;gap:16px 28px;padding-top:6px}
+.lbl{display:block;font-size:12.5px;font-weight:500;color:var(--text-3);margin-bottom:6px}
+.more{border-top:1px solid var(--border);padding-top:12px}
+.more summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-2);list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary .ic{width:14px;height:14px;transition:transform .2s}
+.more[open] summary .ic{transform:rotate(90deg)}
+.more-body{display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--text-2);cursor:pointer;max-width:420px}
+.switch{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:99px;background:var(--border-2);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch:checked{background:var(--ok)}
+.switch:checked::after{transform:translateX(16px)}
+.go-btn{height:46px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s}
+.go-btn:not(:disabled):hover{opacity:.92}
+.go-btn:disabled{background:var(--surface-3);color:var(--text-3);cursor:not-allowed}
+.go-btn .ic{width:17px;height:17px}
+.guard-line{display:flex;align-items:center;justify-content:center;gap:6px;margin:-6px 0 0;font-size:12.5px;color:var(--text-3);text-align:center}
+.guard-line .ic{width:14px;height:14px}
+
+/* ============ 步驟二：處理中 ============ */
+.proc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center;padding:36px 40px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.scan{position:relative;width:150px;aspect-ratio:3/4;border-radius:10px;background:var(--surface-2);box-shadow:0 0 0 1px var(--border);padding:16px 14px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.scan .ln{height:5px;transition:background .5s}
+.scan .ln.h{height:8px;background:color-mix(in srgb,var(--text) 18%,transparent);margin-bottom:4px}
+.scan .ln.lit{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.beam{position:absolute;left:0;right:0;height:46px;top:-46px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 18%,transparent));border-bottom:1.5px solid var(--accent);animation:beam 1.7s ease-in-out infinite}
+@keyframes beam{to{top:100%}}
+.proc h2{font-size:18px;margin:0 0 4px}
+.proc-sub{margin:0 0 18px;color:var(--text-3);font-size:13px}
+.psteps{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:10px}
+.psteps li{display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:13.5px;transition:color .3s}
+.psteps .si{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--border-2);flex:none}
+.psteps .si .ic{width:11px;height:11px;stroke-width:3;opacity:0;color:#fff}
+.psteps li.run{color:var(--text)}
+.psteps li.run .si{border-color:color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent);animation:spin .75s linear infinite}
+.psteps li.done{color:var(--text-2)}
+.psteps li.done .si{background:var(--ok);border-color:var(--ok)}
+.psteps li.done .si .ic{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent)}
+.proc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--text-3)}
+
+/* ============ 步驟三：結果 ============ */
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;font-size:13px;background:color-mix(in srgb,var(--warn) 10%,var(--surface));color:var(--text)}
+.banner .ic{width:16px;height:16px;color:var(--warn)}
+.r-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.r-file{display:flex;align-items:center;gap:11px;min-width:0}
+.r-file b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-file small{display:flex;align-items:center;gap:6px;color:var(--text-3);font-size:12.5px}
+.r-file small .ic{width:13px;height:13px;color:var(--ok)}
+.r-file small em{font-style:normal;color:var(--ok);font-weight:600}
+.r-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.menu-wrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:160px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-md);display:flex;flex-direction:column}
+.menu button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--text-2);text-align:left}
+.menu button:hover{background:var(--surface-2);color:var(--text)}
+.menu .ic{width:15px;height:15px}
+.r-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:start;margin-top:22px}
+.r-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* 摘要內容 */
+.doc{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px 26px}
+.doc > *{transition:opacity .25s}
+.doc.loading > *{opacity:.3}
+.doc.loading::after{content:"重新整理中…";position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--text-3)}
+.tldr{padding:14px 16px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-left:3px solid var(--accent)}
+.tldr small{font-size:12px;font-weight:600;color:var(--accent)}
+.tldr p{margin:4px 0 0;font-size:16px;font-weight:600;line-height:1.65}
+.doc h3{margin:24px 0 10px;font-size:13px;font-weight:600;color:var(--text-3);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.doc h3 .link-btn{font-weight:500}
+.link-btn{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:12.5px}
+.link-btn .ic{width:13px;height:13px}
+.pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.pt-item{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:8px 10px;margin:0 -10px;border-radius:10px;transition:background .2s}
+.pt-item:hover,.pt-item.on{background:var(--surface-2)}
+.pt-n{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font:600 12px Inter,sans-serif;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));margin-top:1px}
+.pt-t{font-size:14.5px;line-height:1.7}
+.pt-d{display:block;color:var(--text-2);font-size:13.5px;margin-top:2px}
+.cite-chip{display:inline-flex;align-items:center;margin-left:6px;height:19px;padding:0 6px;border-radius:5px;font:500 11px Inter,sans-serif;color:var(--text-3);background:var(--surface-3);vertical-align:1px;transition:background .15s,color .15s}
+.cite-chip:hover{background:var(--accent);color:var(--on-accent)}
+.para p{margin:0 0 12px;font-size:14.5px;line-height:1.95}
+.para p:last-child{margin-bottom:0}
+.ps{border-radius:4px;transition:background .2s;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.ps:hover,.ps.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.slide{aspect-ratio:16/10;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);padding:10px 12px;display:flex;flex-direction:column;gap:4px;overflow:hidden;transition:border-color .2s}
+.slide:hover,.slide.on{border-color:var(--accent)}
+.slide .sn{display:flex;justify-content:space-between;align-items:center;font:600 10px Inter,sans-serif;color:var(--text-3)}
+.slide .sn .cite-chip{margin:0}
+.slide b{font-size:13px;line-height:1.4}
+.slide span{font-size:12.5px;color:var(--text-2);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.slide.cover{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-color:transparent;justify-content:flex-end}
+.slide.cover b{font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi{padding:2px 16px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:2px;transition:background .2s}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi.on{background:var(--surface-2)}
+.kpi b{font:700 24px/1.2 Inter,"Noto Sans TC",sans-serif;letter-spacing:-.5px}
+.kpi span{font-size:12.5px;color:var(--text-2);line-height:1.45}
+.kpi .cite-chip{margin:4px 0 0;align-self:flex-start}
+.todos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.todo-i{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border);text-align:left;width:100%}
+.todos li:first-child .todo-i{border-top:0}
+.cb{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border-2);display:grid;place-items:center;flex:none;color:#fff;transition:all .15s}
+.cb .ic{width:11px;height:11px;stroke-width:3.2;opacity:0}
+.todo-i[aria-checked="true"] .cb{background:var(--ok);border-color:var(--ok)}
+.todo-i[aria-checked="true"] .cb .ic{opacity:1}
+.todo-i[aria-checked="true"] .tt{text-decoration:line-through;color:var(--text-3)}
+.tt{flex:1;font-size:14px;min-width:0}
+.owner,.due{font-size:12px;color:var(--text-3);white-space:nowrap}
+.kws{display:flex;flex-wrap:wrap;gap:6px}
+.kw{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--surface-3);color:var(--text-2)}
+.fb{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:22px;padding-top:14px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-3)}
+.fb-btn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--text-3);transition:background .15s,color .15s}
+.fb-btn:hover{background:var(--surface-3);color:var(--text)}
+.fb-btn .ic{width:15px;height:15px}
+.fb-btn.down .ic{transform:rotate(180deg)}
+.fb-btn[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+/* 追問 */
+.ask{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px}
+.ask h3{margin:0 0 12px;font-size:14px;font-weight:600}
+.qa{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.qa:empty{display:none}
+.qa-q{align-self:flex-end;max-width:85%;background:var(--accent);color:var(--on-accent);border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:13.5px}
+.qa-a{align-self:flex-start;max-width:94%;background:var(--surface-2);border-radius:4px 14px 14px 14px;padding:10px 13px;font-size:13.5px;line-height:1.75;white-space:pre-wrap}
+.typing{display:inline-flex;gap:4px;padding:4px 0}
+.typing b{width:6px;height:6px;border-radius:50%;background:var(--text-3);animation:blink 1.2s infinite}
+.typing b:nth-child(2){animation-delay:.2s}
+.typing b:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.ask-row{display:flex;gap:8px;align-items:flex-end;border:1px solid var(--border);border-radius:12px;padding:6px 6px 6px 12px;background:var(--surface);transition:border-color .2s,box-shadow .2s}
+.ask-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+.ask-row textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font-size:14px;line-height:1.5;padding:6px 0;max-height:120px;min-height:22px}
+.ask-row textarea::placeholder{color:var(--text-3)}
+.send{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);flex:none}
+.send .ic{width:16px;height:16px}
+.ask-chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px;font-size:13px}
+.ask-chips button{padding:4px 9px;border-radius:7px;color:var(--text-2)}
+.ask-chips button:hover{background:var(--surface-3);color:var(--text)}
+.ask-chips button:disabled,.send:disabled{opacity:.5;cursor:default}
+.ask-chips button:disabled:hover{background:none;color:var(--text-2)}
+.note{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--text-3);text-align:center;margin:0}
+.note .ic{width:13px;height:13px;flex:none}
+
+/* 原文對照 */
+.preview{position:sticky;top:76px;display:flex;flex-direction:column;gap:10px}
+.pv-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pv-head h3{margin:0;font-size:13px;font-weight:600;color:var(--text-3)}
+.pnav{display:flex;align-items:center;gap:4px;font:500 12.5px Inter,sans-serif;color:var(--text-2)}
+.pnav button{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--text-2)}
+.pnav button:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
+.pnav button:disabled{opacity:.3;cursor:default}
+.pnav .ic{width:15px;height:15px}
+.stage-page{background:var(--surface-3);border-radius:14px;padding:20px 16px;display:flex;justify-content:center}
+.page{width:100%;max-width:380px;aspect-ratio:1/1.3;background:var(--surface);border-radius:4px;box-shadow:0 12px 30px -18px rgba(58,50,40,.4),0 0 0 1px var(--border);padding:22px 22px 28px;display:flex;flex-direction:column;position:relative;animation:fade .3s ease both}
+.page.wide{aspect-ratio:16/10;max-width:480px;padding:18px 20px 24px}
+.page-top{display:flex;justify-content:space-between;gap:8px;font:500 10px Inter,"Noto Sans TC",sans-serif;color:var(--text-3);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.page-top span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.page-body{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:9px}
+.page .ln.h{height:10px;width:58%;background:color-mix(in srgb,var(--text) 18%,transparent);margin-bottom:4px}
+.page-num{position:absolute;bottom:9px;left:0;right:0;text-align:center;font:500 10px Inter,sans-serif;color:var(--text-3)}
+.mark{position:relative;flex:none;font-size:12.5px;line-height:1.7;color:var(--text);padding:7px 10px;border-radius:6px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-left:2px solid var(--accent);transition:background .25s;margin-top:4px}
+.mark .mk{position:absolute;top:-8px;right:8px;font:600 10px Inter,"Noto Sans TC",sans-serif;color:var(--on-accent);background:var(--accent);padding:0 6px;border-radius:4px}
+.mark.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.mark.flash{animation:flash 1.1s ease}
+@keyframes flash{30%{background:color-mix(in srgb,var(--accent) 28%,transparent)}}
+.pv-foot{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3);margin:0}
+.pv-foot .ic{width:13px;height:13px;color:var(--ok)}
+.pv-foot.off .ic{color:var(--warn)}
+/* 真實文件：原文對照顯示實際文字；解析不了時直接顯示 AI 的回答 */
+.page.text{aspect-ratio:auto;max-width:none;max-height:62vh;overflow-y:auto;padding:16px 18px}
+.page.text .page-body{display:block;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.8;color:var(--text-2)}
+.mark.inl{display:inline;padding:1px 3px;border-left:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.mark.inl .mk{position:static;margin-right:4px}
+.raw{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.85}
+
+/* 通知 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.scrim{display:none}
+
+/* ============ 響應式 ============ */
+@media (max-width:1100px){
+  .r-grid{grid-template-columns:1fr}
+  .preview{position:static}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .search kbd{display:none}
+  .search input{padding-right:12px}
+  .content{padding:4px 16px 32px;gap:22px}
+  .steps-mini li:not(.now) span{display:none}
+  .drop{min-height:190px}
+  .proc{grid-template-columns:1fr;justify-items:center;padding:28px 20px;gap:24px}
+  .proc > div:last-child{width:100%}
+  .doc{padding:18px 16px}
+  .r-ctrl{width:100%}
+  .r-ctrl .seg{flex:1 1 auto}
+  .r-ctrl .seg button{flex:1}
+  .kpis{grid-template-columns:1fr;gap:10px}
+  .kpi{border-left:0;padding:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+  .kpi b{font-size:20px}
+  .kpi .cite-chip{margin:0 0 0 auto;align-self:center}
+  .todo-i{flex-wrap:wrap}
+  .todo-i .tt{flex-basis:calc(100% - 30px)}
+  .todo-i .owner{margin-left:30px}
+}
+@media (max-width:560px){
+  .search{display:none}
+  .crumb{margin-right:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media print{
+  .sidebar,.topbar,.page-h,.r-bar,.preview,.ask,.fb,.toast,.scrim,.banner,#s-upload,#s-process,.note{display:none!important}
+  .app{display:block}
+  body{background:#fff}
+  .content{padding:0;max-width:none}
+  .r-grid{display:block;margin:0}
+  .doc{border:0;padding:0}
+}
+/* 標題旁的資料等級（各工具頁一致） */
+.lv-tag{display:inline-flex;vertical-align:4px;margin-left:8px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;color:var(--lvc);background:color-mix(in srgb,var(--lvc) 12%,transparent)}
+.lv-tag.l1{--lvc:#3A7A36} .lv-tag.l2{--lvc:#3E619E}
+:root[data-theme="dark"] .lv-tag.l1{--lvc:#7DBF76} :root[data-theme="dark"] .lv-tag.l2{--lvc:#8FA9DB}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-para" viewBox="0 0 24 24"><path d="M21 6H3M17 12H3M19 18H3"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></symbol>
+    <symbol id="i-bullets" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ========== 側邊欄 ========== -->
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html" class="active"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="個人設定">
+        <span class="avatar">小</span>
+        <span><b>王小明</b><small>培訓發展部 · 專員</small></span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ========== 頂部列 ========== -->
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><a href="全部工具.html">全部工具</a><span class="sep">/</span><b>文件摘要</b></nav>
+      <label class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="搜尋工具…" autocomplete="off" aria-label="搜尋工具">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <button class="icon-btn" data-toast-msg="3 則新通知：知識庫已同步、Prompt 範本獲讚、新工具上線" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色">
+        <svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg>
+      </button>
+    </header>
+
+    <main class="content">
+      <!-- ========== 頁首 ========== -->
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-file"/></svg></span>
+          <div><h1>文件摘要<span class="lv-tag l2">L2 內部</span></h1><p>上傳 PDF、Word 或簡報，產出重點摘要，每一點都附原文出處。</p></div>
+        </div>
+        <div class="ph-side">
+          <ol class="steps-mini" id="stepper" aria-label="進度">
+            <li data-step="1"><b>1</b><span>上傳</span></li>
+            <li data-step="2"><b>2</b><span>摘要中</span></li>
+            <li data-step="3"><b>3</b><span>結果</span></li>
+          </ol>
+          <a class="btn report-btn" href="全部工具.html?tool=GEN-03&amp;report=1"><svg class="ic"><use href="#i-send"/></svg>回報問題</a>
+        </div>
+      </section>
+
+      <!-- ========== 步驟一：上傳與設定 ========== -->
+      <section class="stage narrow" id="s-upload" aria-label="上傳文件">
+        <label class="drop" id="drop" tabindex="0">
+          <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt" hidden>
+          <span class="drop-ic"><svg class="ic"><use href="#i-upload"/></svg></span>
+          <b>拖曳檔案到這裡，或<span>點擊選擇</span></b>
+          <small>PDF、Word、PowerPoint、TXT · 上限 50 MB</small>
+        </label>
+        <div class="picked" id="picked" hidden></div>
+        <div class="samples" id="samples"></div>
+        <div class="banner" id="liveNote" hidden><svg class="ic"><use href="#i-alert"/></svg><span></span></div>
+
+        <div class="opts-row">
+          <div><span class="lbl">長度</span>
+            <div class="seg" data-group="len" role="group" aria-label="摘要長度">
+              <button data-val="short">精簡</button><button data-val="std">標準</button><button data-val="long">詳細</button>
+            </div>
+          </div>
+          <div><span class="lbl">呈現方式</span>
+            <div class="seg" data-group="fmt" role="group" aria-label="呈現方式">
+              <button data-val="list">條列</button><button data-val="para">段落</button><button data-val="slides">簡報大綱</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="more">
+          <summary><svg class="ic"><use href="#i-chev-r"/></svg>更多選項</summary>
+          <div class="more-body">
+            <div><span class="lbl">包含內容</span>
+              <div class="checks">
+                <label class="chk"><input type="checkbox" data-facet="kpi">關鍵數據</label>
+                <label class="chk"><input type="checkbox" data-facet="todo">待辦事項</label>
+                <label class="chk"><input type="checkbox" data-facet="kw">關鍵字</label>
+                <label class="chk"><input type="checkbox" data-facet="cite">原文出處</label>
+              </div>
+            </div>
+            <label class="switch-row"><span>自動遮罩個資（姓名、身分證字號、電話）</span><input type="checkbox" class="switch" id="maskSwitch" checked></label>
+          </div>
+        </details>
+
+        <button class="go-btn" id="startBtn" disabled><svg class="ic"><use href="#i-sparkles"/></svg><span>請先選擇文件</span></button>
+        <p class="guard-line"><svg class="ic"><use href="#i-lock"/></svg>L2 內部資料 · 只在機構內環境處理，24 小時後自動刪除</p>
+      </section>
+
+      <!-- ========== 步驟二：處理中 ========== -->
+      <section class="stage narrow" id="s-process" hidden aria-label="AI 摘要中">
+        <div class="proc">
+          <div class="scan" id="scanPage" aria-hidden="true"></div>
+          <div>
+            <h2>AI 正在閱讀文件…</h2>
+            <p class="proc-sub" id="procFile"></p>
+            <ol class="psteps" id="procSteps">
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>讀取文件與版面</li>
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>擷取文字與表格</li>
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>辨識重點與數據</li>
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>產生摘要並標註出處</li>
+            </ol>
+            <div class="bar"><i id="procBar"></i></div>
+            <div class="proc-foot"><span id="procPct">0%</span><button class="btn" id="cancelBtn">取消</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 步驟三：結果 ========== -->
+      <section class="stage" id="s-result" hidden aria-label="摘要結果">
+        <div class="banner" id="protoBanner" hidden style="margin-bottom:16px"><svg class="ic"><use href="#i-alert"/></svg><span id="protoText"></span></div>
+        <div class="r-bar">
+          <div class="r-file" id="rFile"></div>
+          <div class="r-ctrl">
+            <div class="seg" data-group="len" role="group" aria-label="摘要長度">
+              <button data-val="short">精簡</button><button data-val="std">標準</button><button data-val="long">詳細</button>
+            </div>
+            <div class="seg" data-group="fmt" role="group" aria-label="呈現方式">
+              <button data-val="list" title="條列"><svg class="ic"><use href="#i-bullets"/></svg>條列</button>
+              <button data-val="para" title="段落"><svg class="ic"><use href="#i-para"/></svg>段落</button>
+              <button data-val="slides" title="簡報大綱"><svg class="ic"><use href="#i-slides"/></svg>簡報</button>
+            </div>
+            <div class="menu-wrap">
+              <button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-download"/></svg>匯出<svg class="ic"><use href="#i-chev-d"/></svg></button>
+              <div class="menu" id="exportMenu" hidden>
+                <button data-export="copy"><svg class="ic"><use href="#i-copy"/></svg>複製文字</button>
+                <button data-export="word"><svg class="ic"><use href="#i-download"/></svg>下載 Word</button>
+                <button data-export="print"><svg class="ic"><use href="#i-printer"/></svg>列印</button>
+              </div>
+            </div>
+            <button class="btn" id="newBtn"><svg class="ic"><use href="#i-upload"/></svg>換一份</button>
+          </div>
+        </div>
+        <div class="r-grid">
+          <div class="r-main">
+            <article class="doc" id="summary"></article>
+            <div class="ask">
+              <h3>針對這份文件繼續提問</h3>
+              <div class="qa" id="qa"></div>
+              <form class="ask-row" id="askForm">
+                <textarea id="askInput" rows="1" placeholder="例如：第 3 點提到的技術是什麼？" aria-label="針對文件提問"></textarea>
+                <button class="send" aria-label="送出"><svg class="ic"><use href="#i-up"/></svg></button>
+              </form>
+              <div class="ask-chips">
+                <button data-ask="rel">跟本機構業務有什麼關係？</button>
+                <button data-ask="mail">幫我寫成給主管的 email</button>
+                <button data-ask="num">列出文件中的關鍵數字</button>
+              </div>
+            </div>
+            <p class="note"><svg class="ic"><use href="#i-alert"/></svg>AI 產生的內容可能有誤，請以原文為準。</p>
+          </div>
+          <aside class="preview" id="preview" aria-label="原文對照"></aside>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const L = (w) => `<i class="ln" style="width:${w}%"></i>`;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = reduceMotion ? 'auto' : 'smooth';
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const LIVE = window.AIWB || null; // 透過伺服器開啟時才有；直接開 HTML 檔時維持原型行為
+  const LEVEL = 2; // GEN-03 的資料等級
+  const BY = LIVE ? LIVE.where(LEVEL) : '機構內模型處理'; // 依伺服器設定（L2 經資安單位同意可改用雲端）
+  const READABLE = /\.(pdf|docx|txt|md|csv|tsv|json|log)$/i;
+
+  /* ---------- 範例文件（內容皆為示意） ---------- */
+  const DOCS = {
+    fintech: {
+      name: '2026 金融科技趨勢報告.pdf', size: '4.8 MB', pages: 48, words: 21300, readMin: 35, pii: 0,
+      tldr: '生成式 AI 已從試點走向規模化導入，但 AI 治理與「懂金融的資料人才」缺口，將是金融機構下一階段的關鍵課題。',
+      points: [
+        { p: 6, t: '生成式 AI 由試點走向規模化，客服與內部知識管理是最普遍的應用場景。', d: '多數機構計畫在兩年內，把應用延伸到授信審查與法遵等核心流程。', q: '受訪機構中，已有逾六成將生成式 AI 用於客服或內部知識檢索，並計畫於兩年內擴大至核心作業流程。' },
+        { p: 12, t: '監理重點轉向 AI 治理：機構需建立風險分級、透明說明與人工覆核機制。', d: '授信、理賠等高風險應用，被要求保留人工覆核並留存決策紀錄。', q: '主管機關期待金融機構依 AI 應用之風險程度分級管理，並對高風險決策保留人工覆核。' },
+        { p: 19, t: '開放金融的資料共享仍受個資與資安要求限制，隱私強化技術成為可行解方。', d: '聯邦學習與去識別化，是目前討論度最高的兩種技術路線。', q: '跨機構資料共享面臨個資保護與資安雙重門檻，聯邦學習與去識別化技術被視為可行方向。' },
+        { p: 27, t: '人才缺口集中在「懂金融的資料人才」，在職訓練需求明顯上升。', d: '機構傾向以內部培訓取代外部招募，偏好實作型、短週期的課程。', q: '超過四成受訪者表示，最難招募的是同時具備金融業務知識與資料分析能力的人才。' },
+        { p: 41, t: '建議以小規模、可衡量的專案起步，並同步制定內部 AI 使用規範。', d: '報告建議先挑選效益可量化的流程試行，每三到六個月檢視一次成效。', q: '報告建議機構先選擇效益可量化之流程試行，並於導入前完成內部使用規範與權責劃分。' },
+      ],
+      kpis: [
+        { v: '63%', l: '受訪機構已導入生成式 AI', p: 6, q: '63% 的受訪機構已在至少一項業務導入生成式 AI。' },
+        { v: '42%', l: '將 AI 治理列為首要挑戰', p: 12, q: '42% 的機構將 AI 治理與模型風險列為導入時的首要挑戰。' },
+        { v: '2.4 倍', l: '金融資料人才需求成長', p: 27, q: '與三年前相比，金融資料人才之職缺需求成長約 2.4 倍。' },
+      ],
+      todos: [
+        { t: '評估開設「金融業 AI 治理實務」課程', o: '培訓發展部', d: '11/15' },
+        { t: '整理第 12 頁的監理重點，提供研究參考', o: '研究部', d: '11/8' },
+        { t: '在下次處務會議報告這份摘要', o: '小明', d: '11/5' },
+      ],
+      kws: ['生成式 AI', 'AI 治理', '金融資料人才', '開放金融', '隱私強化技術', '人工覆核'],
+      rel: '第 27 頁提到「懂金融的資料人才」缺口，可以作為開設金融 AI 在職課程的依據；第 12 頁的 AI 治理要求，也適合發展成主管班課程。',
+      relP: 27,
+    },
+    meeting: {
+      name: '11 月處務會議紀錄.docx', size: '286 KB', pages: 9, words: 4800, readMin: 9, pii: 4,
+      tldr: '會議確認明年度課程主軸為「永續金融」與「金融 AI 應用」，並決議 11 月底前完成講師名單與預算初稿。',
+      points: [
+        { p: 1, t: '明年度課程兩大主軸確定為「永續金融」與「金融 AI 應用」。', d: '各組需依主軸重新檢視既有課程，提出新增或調整建議。', q: '主席裁示：明年度課程規劃以永續金融及金融 AI 應用為兩大主軸，請各組據以研提課程。' },
+        { p: 3, t: 'AI 應用系列先開設 3 門試辦班，再依報名狀況擴充。', d: '試辦班以實作為主，每班人數上限 30 人。', q: '課程規劃組報告：AI 應用系列擬先開設三門試辦班，視報名及滿意度情形滾動調整。' },
+        { p: 4, t: '線上學習平台將在第一季改版，需提早安排影音錄製。', d: '改版期間舊平台仍可使用，但不再新增課程。', q: '資訊組說明：線上學習平台預計於第一季完成改版，請各組提早規劃影音錄製期程。' },
+        { p: 6, t: '講師名單與預算初稿須在 11 月底前提出。', d: '由企劃組彙整後，提報 12 月處務會議討論。', q: '決議：各組於十一月底前提出講師建議名單及預算初稿，送企劃組彙整。' },
+        { p: 8, t: '下次會議將檢討本年度課程滿意度調查結果。', d: '請一併提出滿意度偏低課程的改善方案。', q: '臨時動議：下次會議請課程規劃組報告本年度滿意度調查結果及改善措施。' },
+      ],
+      kpis: [
+        { v: '2 大', l: '明年度課程主軸', p: 1, q: '明年度課程以兩大主軸進行規劃。' },
+        { v: '3 門', l: 'AI 應用試辦班', p: 3, q: 'AI 應用系列擬先開設三門試辦班。' },
+        { v: '11/28', l: '講師名單與預算截止日', p: 6, q: '請於十一月二十八日前送企劃組彙整。' },
+      ],
+      todos: [
+        { t: '研提永續金融與 AI 應用課程清單', o: '培訓發展部', d: '11/20' },
+        { t: '提出講師建議名單與預算初稿', o: '各組', d: '11/28' },
+        { t: '準備本年度滿意度調查報告', o: '小明', d: '12/5' },
+      ],
+      kws: ['永續金融', '金融 AI 應用', '試辦班', '講師名單', '線上學習平台', '滿意度調查'],
+      rel: '會議決議的兩大主軸與 3 門 AI 試辦班，會直接影響培訓發展部明年度的開班計畫；11/28 前要先交講師名單與預算初稿。',
+      relP: 6,
+    },
+    course: {
+      name: '永續金融課程簡報.pptx', size: '12.3 MB', pages: 32, words: 6200, readMin: 12, pii: 1,
+      tldr: '課程從「揭露、風險、商品」三個面向，帶學員從國際準則走到實務案例，適合銀行與保險業的中階主管。',
+      points: [
+        { p: 3, t: '課程目標：讓學員掌握永續資訊揭露要求，並能應用在實務上。', d: '對象設定為銀行與保險業中階主管，建議具備基礎風險管理知識。', q: '本課程目標：協助學員理解永續資訊揭露架構，並能應用於所屬機構之實務作業。' },
+        { p: 8, t: '單元一介紹國際永續揭露準則的架構與重點。', d: '以治理、策略、風險管理、指標與目標四大面向說明。', q: '單元一：國際永續揭露準則概覽，包含治理、策略、風險管理與指標目標四大面向。' },
+        { p: 15, t: '單元二聚焦氣候風險的情境分析與壓力測試。', d: '安排分組演練，讓學員實際操作一次簡化版情境分析。', q: '單元二：氣候相關風險之情境分析方法，並介紹壓力測試之設計與結果解讀。' },
+        { p: 22, t: '單元三以綠色債券與永續連結貸款為實務案例。', d: '案例數據需在開課前更新為最新年度資料。', q: '單元三：永續金融商品實務，以綠色債券及永續連結貸款為案例進行討論。' },
+        { p: 30, t: '以小組個案報告與課後測驗評量學習成效。', d: '個案報告占 60%，線上測驗占 40%。', q: '學習評量：小組個案報告佔 60%，課後線上測驗佔 40%。' },
+      ],
+      kpis: [
+        { v: '3 單元', l: '課程架構', p: 5, q: '課程共分為三個單元。' },
+        { v: '12 小時', l: '建議總時數', p: 5, q: '建議總時數 12 小時，分三次上課。' },
+        { v: '60 / 40', l: '個案報告／測驗配分', p: 30, q: '個案報告 60%、線上測驗 40%。' },
+      ],
+      todos: [
+        { t: '確認單元二講師人選', o: '培訓發展部', d: '11/12' },
+        { t: '更新綠色債券案例數據', o: '講師', d: '11/19' },
+        { t: '用「招生網頁產生」製作課程介紹頁', o: '客服營運部', d: '11/22' },
+      ],
+      kws: ['永續揭露', '氣候風險', '情境分析', '綠色債券', '永續連結貸款', '個案討論'],
+      rel: '這份簡報本身就是本機構的課程教材，可以用「招生網頁產生」做課程介紹頁，或用「開班企劃助理」找延伸主題。',
+      relP: 30,
+    },
+  };
+
+  const extOf = (name) => (name.split('.').pop() || '').toLowerCase();
+  const kindOf = (name) => {
+    const e = extOf(name);
+    if (e === 'pdf') return { cls: 'f-pdf', label: 'PDF' };
+    if (e === 'doc' || e === 'docx') return { cls: 'f-doc', label: 'DOC' };
+    if (e === 'ppt' || e === 'pptx') return { cls: 'f-ppt', label: 'PPT' };
+    if (e === 'txt') return { cls: 'f-txt', label: 'TXT' };
+    return null;
+  };
+  const isSlides = (name) => extOf(name).startsWith('ppt');
+  const unitOf = (name) => (state.real ? state.real.unit : isSlides(name) ? '張' : '頁');
+  const ftype = (name) => { const k = kindOf(name) || { cls: 'f-txt', label: 'FILE' }; return `<span class="ftype ${k.cls}">${k.label}</span>`; };
+  const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  const baseName = (name) => name.replace(/\.[^.]+$/, '');
+
+  /* ---------- 狀態 ---------- */
+  const state = {
+    step: 1,
+    file: null,        // { name, size, sample, raw }
+    docKey: null,
+    real: null,        // 真實文件的摘要結果，欄位和範例文件相同
+    qa: [],            // 真實文件的追問紀錄
+    len: 'std',
+    fmt: 'list',
+    facets: { kpi: true, todo: true, kw: true, cite: true },
+    mask: true,
+    page: 0,
+  };
+  const doc = () => state.real || DOCS[state.docKey];
+  const fileName = () => state.file.name;
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  function toast(msg, icon = 'sparkles') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${msg}</span>`;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ---------- 步驟切換 ---------- */
+  function goStep(n) {
+    state.step = n;
+    $('#s-upload').hidden = n !== 1;
+    $('#s-process').hidden = n !== 2;
+    $('#s-result').hidden = n !== 3;
+    $$('#stepper li').forEach((li) => {
+      const s = Number(li.dataset.step);
+      li.className = s < n ? 'done' : s === n ? 'now' : '';
+      li.querySelector('b').innerHTML = s < n ? ic('check') : s;
+    });
+    window.scrollTo({ top: 0, behavior: smooth });
+  }
+
+  /* ---------- 步驟一：選檔與設定 ---------- */
+  function renderSamples() {
+    $('#samples').innerHTML = `<span>${typeof LIVE !== 'undefined' && LIVE ? '先看示範結果（內建範例，不會送給 AI）：' : '沒有檔案？試用範例：'}</span>${Object.entries(DOCS)
+      .map(([key, d]) => `<button data-sample="${key}">${d.name}</button>`).join('')}`;
+  }
+
+  function renderPicked() {
+    const has = !!state.file;
+    $('#drop').hidden = has;
+    $('#picked').hidden = !has;
+    const btn = $('#startBtn');
+    const blocked = has && !state.file.sample && LIVE && !LIVE.aiReady(LEVEL);
+    btn.disabled = !has || blocked;
+    btn.querySelector('span').textContent = blocked ? 'AI 模型尚未設定，暫時無法摘要' : has ? '開始摘要' : '請先選擇文件';
+    if (!has) return;
+    const f = state.file;
+    const d = DOCS[state.docKey];
+    $('#picked').innerHTML = `${ftype(f.name)}
+      <span class="pk-t"><b>${esc(f.name)}</b><small>${f.sample ? `${d.pages} ${unitOf(f.name)} · ${d.size}` : f.size}</small></span>
+      <button class="x-btn" id="unpick" aria-label="移除檔案">${ic('x')}</button>`;
+  }
+
+  function setFile(file) {
+    state.file = file;
+    state.docKey = file.sample || 'fintech';
+    state.page = 0;
+    state.real = null;
+    renderPicked();
+  }
+
+  function clearFile() {
+    state.file = null;
+    state.docKey = null;
+    state.real = null;
+    state.qa = [];
+    $('#fileInput').value = '';
+    renderPicked();
+  }
+
+  function acceptFile(f) {
+    if (!f) return;
+    if (LIVE) {
+      if (!READABLE.test(f.name)) { toast('目前讀得懂 PDF、Word（.docx）和純文字檔。PowerPoint 和舊版 .doc 請先另存成 PDF', 'alert'); return; }
+      if (f.size > 20 * 1048576) { toast('檔案超過 20 MB，請分割後再上傳', 'alert'); return; }
+      setNote(LIVE.aiReady(LEVEL) ? '' : NOT_READY);
+      setFile({ name: f.name, size: fmtSize(f.size), sample: null, raw: f });
+      return;
+    }
+    if (!kindOf(f.name)) { toast('目前只支援 PDF、Word、PowerPoint 與 TXT 檔', 'alert'); return; }
+    if (f.size > 50 * 1048576) { toast('檔案超過 50 MB，請壓縮或分割後再上傳', 'alert'); return; }
+    setFile({ name: f.name, size: fmtSize(f.size), sample: null });
+  }
+
+  function syncControls() {
+    $$('[data-group]').forEach((g) => {
+      g.querySelectorAll('[data-val]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.val === state[g.dataset.group]));
+    });
+    $$('[data-facet]').forEach((c) => { c.checked = state.facets[c.dataset.facet]; });
+  }
+
+  /* ---------- 步驟二：處理動畫 ---------- */
+  const SCAN = [55, 92, 100, 86, 95, 70, 100, 90, 64, 98, 88, 76, 100, 93, 58];
+  const SCAN_MARK = { 3: 30, 7: 52, 11: 74, 13: 88 };
+  let raf = 0;
+  function runProcess() {
+    const d = doc();
+    const name = fileName();
+    $('#procFile').textContent = `${name} · ${d.pages} ${unitOf(name)}`;
+    $('#scanPage').innerHTML = SCAN.map((w, i) => `<i class="ln ${i === 0 ? 'h' : ''}" style="width:${w}%" ${SCAN_MARK[i] ? `data-at="${SCAN_MARK[i]}"` : ''}></i>`).join('') + '<span class="beam"></span>';
+    const steps = $$('#procSteps li');
+    steps.forEach((li) => { li.className = ''; });
+    const durs = reduceMotion ? [120, 120, 120, 120] : [800, 1000, 1300, 900];
+    const total = durs.reduce((a, b) => a + b, 0);
+    const lines = $$('#scanPage [data-at]');
+    const t0 = performance.now();
+    const tick = (now) => {
+      const e = now - t0;
+      const pct = Math.min(100, (e / total) * 100);
+      $('#procBar').style.width = `${pct}%`;
+      $('#procPct').textContent = `${Math.floor(pct)}%`;
+      let acc = 0;
+      steps.forEach((li, i) => { const s = acc; acc += durs[i]; li.className = e >= acc ? 'done' : e >= s ? 'run' : ''; });
+      lines.forEach((l) => l.classList.toggle('lit', pct >= Number(l.dataset.at)));
+      if (e < total) raf = requestAnimationFrame(tick);
+      else setTimeout(() => { goStep(3); renderResult(); }, reduceMotion ? 0 : 300);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- 真實文件：取文字、請 AI 摘要、把回答解析成畫面用的欄位 ---------- */
+  const SUM_RULE = `請把同仁提供的文件整理成摘要。只根據文件內容，不要補充文件沒有的資訊。
+嚴格依下面的格式輸出，不要加其他文字，欄位之間用全形「｜」分隔：
+
+## 一句話重點
+用一句話講結論。
+
+## 重點
+- 重點句｜一句補充說明｜從文件逐字複製的一句原文
+（列 5 到 8 點，原文要一字不差）
+
+## 關鍵數據
+- 數字｜這個數字代表什麼｜從文件逐字複製、包含這個數字的一句原文
+（文件沒有數字就寫「無」）
+
+## 待辦事項
+- 要做的事｜負責單位或人｜期限
+（沒提到的欄位寫「未定」；文件沒有待辦就寫「無」）
+
+## 關鍵字
+關鍵字一、關鍵字二、關鍵字三`;
+  const PII_RE = [/[A-Z][12]\d{8}/g, /09\d{2}[- ]?\d{3}[- ]?\d{3}/g, /\b0\d{1,2}-\d{6,8}\b/g, /[\w.+-]+@[\w-]+\.[\w.-]+/g];
+  function maskText(text) {
+    let n = 0;
+    const out = PII_RE.reduce((t, re) => t.replace(re, () => { n += 1; return '○○○'; }), text);
+    return { text: out, n };
+  }
+  // PDF 轉出來的文字有頁碼分隔就用頁，其他檔案依段落切成約 900 字一段
+  function splitDoc(text) {
+    const pages = text.split(/\s*-- \d+ of \d+ --\s*/).map((x) => x.trim()).filter(Boolean);
+    if (pages.length > 1) return { segs: pages, unit: '頁' };
+    const segs = [];
+    let cur = '';
+    text.split(/\n(?=\s*\S)/).forEach((para) => {
+      if (cur && cur.length + para.length > 900) { segs.push(cur); cur = ''; }
+      cur += (cur ? '\n' : '') + para;
+    });
+    if (cur) segs.push(cur);
+    return { segs: segs.length ? segs : [text], unit: '段' };
+  }
+  // 找出原文句子在文件的哪一頁；空白和換行不同也算對到，找不到就不標出處
+  function locate(q, segs) {
+    const clean = String(q || '').replace(/[「」『』"“”]/g, '').replace(/\s+/g, '');
+    if (clean.length < 4) return {};
+    const re = new RegExp([...clean].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'));
+    for (let i = 0; i < segs.length; i += 1) {
+      const m = re.exec(segs[i]);
+      if (m) return { p: i + 1, at: m.index, end: m.index + m[0].length };
+    }
+    return {};
+  }
+  function sections(text) {
+    const out = {};
+    let key = null;
+    text.replace(/\r/g, '').split('\n').forEach((line) => {
+      const h = line.match(/^\s*(?:#{1,6}\s*(.+?)|【(.+?)】|\*\*(.+?)\*\*[：:]?)\s*$/);
+      if (h) { key = (h[1] || h[2] || h[3]).replace(/[*：:]/g, '').trim(); out[key] = []; }
+      else if (key && line.trim()) out[key].push(line.trim());
+    });
+    return out;
+  }
+  const none = (x) => /^[（(]?(無|沒有|未提及|無相關內容)[）)。]?$/.test(x);
+  const rows = (lines = []) => lines
+    .map((l) => l.replace(/^(?:[-*•]|\d+[.、)])\s*/, '').replace(/\*\*/g, '').trim())
+    .filter((l) => l && !none(l))
+    .map((l) => l.split(/\s*[｜|]\s*/));
+  function toDoc(answer, text, file, pii, cut) {
+    const { segs, unit } = splitDoc(text);
+    const sec = sections(answer);
+    const base = { real: true, name: file.name, size: file.size, text, segs, unit, pages: segs.length, pii, cut, readMin: Math.max(1, Math.round(text.length / 500)),
+      raw: '', tldr: '', points: [], kpis: [], todos: [], kws: [] };
+    const tldr = (sec['一句話重點'] || []).join('');
+    const points = rows(sec['重點']).map(([t, d = '', q = '']) => ({ t, d, q, ...locate(q, segs) }));
+    if (!tldr || !points.length) return { ...base, raw: answer.trim() };
+    return {
+      ...base,
+      tldr,
+      points,
+      kpis: rows(sec['關鍵數據']).map(([v, l = '', q = '']) => ({ v, l, q, ...locate(q, segs) })),
+      todos: rows(sec['待辦事項']).map(([t, o = '未定', d = '未定']) => ({ t, o, d })),
+      kws: (sec['關鍵字'] || []).join('、').split(/[、,，]\s*/).map((w) => w.replace(/^[-*•]\s*/, '').trim()).filter((w) => w && !none(w)),
+    };
+  }
+  function setNote(msg) {
+    const box = $('#liveNote');
+    box.hidden = !msg;
+    box.querySelector('span').textContent = msg;
+  }
+  const NOT_READY = `L${LEVEL} 資料要用機構內模型處理，但機構內模型尚未設定，上傳的文件暫時無法摘要。可以先試用上面的範例。`;
+
+  let run = null; // 進行中的請求，按「取消」時中止
+  async function runLive() {
+    const f = state.file;
+    const ctrl = new AbortController();
+    run = ctrl;
+    const steps = $$('#procSteps li');
+    const mark = (n, pct, label) => {
+      steps.forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'run' : ''; });
+      $('#procBar').style.width = `${pct}%`;
+      $('#procPct').textContent = label;
+    };
+    $('#procFile').textContent = `${f.name} · ${f.size}`;
+    $('#scanPage').innerHTML = SCAN.map((w, i) => `<i class="ln ${i === 0 ? 'h' : ''}" style="width:${w}%"></i>`).join('') + '<span class="beam"></span>';
+    mark(0, 8, '上傳中…');
+    try {
+      const got = await LIVE.upload('/files/extract', f.raw);
+      if (ctrl.signal.aborted) return;
+      mark(1, 25, '讀到文字了');
+      const safe = state.mask ? maskText(got.text) : { text: got.text, n: 0 };
+      mark(2, 35, '等 AI 閱讀…');
+      const out = await LIVE.stream('/tools/GEN-03/run', {
+        prompt: `文件名稱：${f.name}\n\n文件內容：\n${safe.text}`,
+        instructions: SUM_RULE,
+        title: `${baseName(f.name)} 摘要`,
+        level: LEVEL,
+        href: '文件摘要.html',
+      }, (d, all) => mark(3, Math.min(95, 40 + all.length / 40), `已產生 ${all.length} 字`), ctrl.signal);
+      if (!out.text.trim()) throw new Error('沒有收到 AI 的回答，請再試一次');
+      state.real = toDoc(out.text, safe.text, f, safe.n, out.truncated);
+      state.qa = [];
+      state.page = 0;
+      goStep(3);
+      renderResult();
+    } catch (err) {
+      if (err.name === 'AbortError' || run !== ctrl) return;
+      goStep(1);
+      setNote(err.code === 'not_configured' ? NOT_READY : err.message);
+    }
+  }
+
+  /* ---------- 步驟三：結果 ---------- */
+  const visiblePoints = () => (state.len === 'short' ? doc().points.slice(0, 3) : doc().points);
+  const cite = (p, ref, label) => (state.facets.cite && p ? `<button class="cite-chip" data-goto="${p}" data-ref="${ref}" title="對照原文">${label || `p.${p}`}</button>` : '');
+
+  function summaryChars() {
+    const d = doc();
+    if (d.raw) return d.raw.replace(/\s/g, '').length;
+    const long = state.len === 'long';
+    let s = d.tldr + visiblePoints().map((p) => p.t + (long ? p.d : '')).join('');
+    if (state.facets.kpi) s += d.kpis.map((k) => k.v + k.l).join('');
+    if (state.facets.todo) s += d.todos.map((t) => t.t).join('');
+    return s.replace(/\s/g, '').length;
+  }
+
+  function renderPoints() {
+    const pts = visiblePoints();
+    const long = state.len === 'long';
+    if (state.fmt === 'para') {
+      const half = Math.ceil(pts.length / 2);
+      const para = (arr, off) => `<p>${arr.map((p, j) => {
+        const i = j + off;
+        return `<span class="ps" data-ref="p${i}">${esc(p.t)}${long ? esc(p.d) : ''}</span>${cite(p.p, `p${i}`, String(i + 1))}`;
+      }).join('')}</p>`;
+      return `<div class="para">${para(pts.slice(0, half), 0)}${para(pts.slice(half), half)}</div>`;
+    }
+    if (state.fmt === 'slides') {
+      const cover = `<div class="slide cover"><span class="sn">01</span><b>${esc(baseName(fileName()))}</b><span>重點摘要 · ${pts.length} 個重點</span></div>`;
+      return `<div class="slides">${cover}${pts.map((p, i) => {
+        const [head, ...rest] = p.t.replace(/。$/, '').split(/[，：；]/);
+        const body = rest.length ? `${rest.join('，')}。` : p.d;
+        return `<div class="slide" data-ref="p${i}">
+          <span class="sn">${String(i + 2).padStart(2, '0')}${cite(p.p, `p${i}`)}</span>
+          <b>${esc(head)}</b><span>${esc(long && rest.length ? body + p.d : body)}</span></div>`;
+      }).join('')}</div>`;
+    }
+    return `<ol class="pts">${pts.map((p, i) => `
+      <li class="pt-item" data-ref="p${i}">
+        <span class="pt-n">${i + 1}</span>
+        <div class="pt-t">${esc(p.t)}${cite(p.p, `p${i}`)}${long ? `<span class="pt-d">${esc(p.d)}</span>` : ''}</div>
+      </li>`).join('')}</ol>`;
+  }
+
+  function renderSummary() {
+    const d = doc();
+    let html = d.raw ? `<div class="raw">${esc(d.raw)}</div>` : `
+      <div class="tldr"><small>一句話重點</small><p>${esc(d.tldr)}</p></div>
+      <h3>重點</h3>${renderPoints()}`;
+    if (state.facets.kpi && d.kpis.length) {
+      html += `<h3>關鍵數據</h3>
+        <div class="kpis">${d.kpis.map((k, i) => `<div class="kpi" data-ref="k${i}"><b>${esc(k.v)}</b><span>${esc(k.l)}</span>${cite(k.p, `k${i}`)}</div>`).join('')}</div>`;
+    }
+    if (state.facets.todo && d.todos.length) {
+      html += `<h3>待辦事項${LIVE ? '' : `<button class="link-btn" data-toast-msg="已把 ${d.todos.length} 項待辦加入「我的待辦」">${ic('plus')}加入我的待辦</button>`}</h3>
+        <ul class="todos">${d.todos.map((t) => `<li><button class="todo-i" role="checkbox" aria-checked="false">
+          <span class="cb">${ic('check')}</span><span class="tt">${esc(t.t)}</span>
+          <span class="owner">${esc(t.o)}</span><span class="due">${esc(t.d)}</span></button></li>`).join('')}</ul>`;
+    }
+    if (state.facets.kw && d.kws.length) {
+      html += `<h3>關鍵字</h3><div class="kws">${d.kws.map((w) => `<span class="kw">${esc(w)}</span>`).join('')}</div>`;
+    }
+    // 正式版跑完會跳出共用的使用回饋（會存下來），這裡的讚／倒讚只留給原型簡報
+    if (!LIVE) {
+      html += `<div class="fb">這份摘要有幫助嗎？
+        <button class="fb-btn" data-fb="up" aria-pressed="false" aria-label="有幫助">${ic('thumb')}</button>
+        <button class="fb-btn down" data-fb="down" aria-pressed="false" aria-label="需要改進">${ic('thumb')}</button></div>`;
+    }
+    $('#summary').innerHTML = html;
+  }
+
+  function seeded(s) { return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+
+  // 真實文件：顯示實際文字，重點引用的句子直接標在原文上
+  function realPageHTML(d, p) {
+    const seg = d.segs[p - 1] || '';
+    const list = [];
+    visiblePoints().forEach((pt, i) => { if (pt.p === p) list.push({ ...pt, ref: `p${i}`, label: i + 1 }); });
+    if (state.facets.kpi) d.kpis.forEach((k, i) => { if (k.p === p) list.push({ ...k, ref: `k${i}`, label: '數據' }); });
+    let pos = 0;
+    let html = '';
+    list.sort((a, b) => a.at - b.at).forEach((m) => {
+      if (m.at < pos) return;
+      html += `${esc(seg.slice(pos, m.at))}<span class="mark inl" data-ref="${m.ref}"><span class="mk">${m.label}</span>${esc(seg.slice(m.at, m.end))}</span>`;
+      pos = m.end;
+    });
+    return html + esc(seg.slice(pos));
+  }
+  function renderPreview() {
+    const d = doc();
+    const name = fileName();
+    const wide = isSlides(name);
+    const p = state.page;
+    if (d.real) {
+      const miss = [...visiblePoints(), ...(state.facets.kpi ? d.kpis : [])].filter((x) => !x.p).length;
+      $('#preview').innerHTML = `
+        <div class="pv-head">
+          <h3>原文對照</h3>
+          <div class="pnav">
+            <button data-step-page="-1" ${p <= 1 ? 'disabled' : ''} aria-label="上一${d.unit}">${ic('chev-l')}</button>
+            <span>${p} / ${d.pages}</span>
+            <button data-step-page="1" ${p >= d.pages ? 'disabled' : ''} aria-label="下一${d.unit}">${ic('chev-r')}</button>
+          </div>
+        </div>
+        <div class="stage-page">
+          <div class="page text">
+            <div class="page-top"><span>${esc(baseName(name))}</span><span>第 ${p} ${d.unit}</span></div>
+            <div class="page-body">${realPageHTML(d, p)}</div>
+          </div>
+        </div>
+        <p class="pv-foot ${state.mask ? '' : 'off'}">${ic(state.mask ? 'shield' : 'alert')}${state.mask ? (d.pii ? `已遮罩 ${d.pii} 筆個資` : '沒有找到身分證字號、電話或 Email') : '個資遮罩已關閉'} · ${BY}${miss && !d.raw ? ` · ${miss} 筆找不到對應原文` : ''}</p>`;
+      return;
+    }
+    const marks = [];
+    visiblePoints().forEach((pt, i) => { if (pt.p === p) marks.push({ ref: `p${i}`, label: i + 1, q: pt.q }); });
+    if (state.facets.kpi) d.kpis.forEach((k, i) => { if (k.p === p) marks.push({ ref: `k${i}`, label: '數據', q: k.q }); });
+    const rnd = seeded(p * 7 + 3);
+    const fill = (n) => Array.from({ length: n }, () => L(58 + Math.floor(rnd() * 42))).join('');
+    const mark = (m) => `<div class="mark" data-ref="${m.ref}"><span class="mk">${m.label}</span>${esc(m.q)}</div>`;
+    const body = wide
+      ? `<i class="ln h"></i>${marks.length ? marks.map((m) => mark(m) + fill(1)).join('') : fill(6)}${fill(3)}`
+      : `<i class="ln h"></i>${fill(3)}${marks.map((m) => mark(m) + fill(3)).join('')}${fill(marks.length ? 8 : 16)}`;
+    const masked = state.mask ? (d.pii ? `已自動遮罩 ${d.pii} 筆個資` : '未偵測到個資') : '個資遮罩已關閉';
+
+    $('#preview').innerHTML = `
+      <div class="pv-head">
+        <h3>原文對照</h3>
+        <div class="pnav">
+          <button data-step-page="-1" ${p <= 1 ? 'disabled' : ''} aria-label="上一${unitOf(name)}">${ic('chev-l')}</button>
+          <span>${p} / ${d.pages}</span>
+          <button data-step-page="1" ${p >= d.pages ? 'disabled' : ''} aria-label="下一${unitOf(name)}">${ic('chev-r')}</button>
+        </div>
+      </div>
+      <div class="stage-page">
+        <div class="page ${wide ? 'wide' : ''}">
+          <div class="page-top"><span>${baseName(name)}</span><span>第 ${p} ${unitOf(name)}</span></div>
+          <div class="page-body">${body}</div>
+          <div class="page-num">— ${p} —</div>
+        </div>
+      </div>
+      <p class="pv-foot ${state.mask ? '' : 'off'}">${ic(state.mask ? 'shield' : 'alert')}${masked} · ${BY}</p>`;
+  }
+
+  function renderResult() {
+    const d = doc();
+    const name = fileName();
+    const custom = !state.file.sample;
+    const chars = summaryChars();
+    const saved = Math.max(1, d.readMin - Math.max(1, Math.round(chars / 350)));
+    const banner = !LIVE ? (custom ? `原型示意：「${name}」沒有真的送出分析，下面顯示的是範例摘要。` : '')
+      : state.file.sample ? '這是內建範例的示範結果，不是 AI 實際閱讀產生的。'
+        : d.cut ? '文件較長，AI 的回答被截斷了，下面的摘要可能不完整。'
+          : d.raw ? 'AI 沒有照固定格式回答，下面直接顯示回答內容。' : '';
+    $('#protoBanner').hidden = !banner;
+    $('#protoText').textContent = banner;
+    $$('.r-ctrl .seg').forEach((g) => { g.hidden = !!d.raw; });
+    $('#rFile').innerHTML = `${ftype(name)}<span><b>${esc(name)}</b>
+      <small>${d.pages} ${unitOf(name)} → ${chars} 字<span aria-hidden="true">·</span>${ic('trend')}<em>省下約 ${saved} 分鐘</em></small></span>`;
+    syncControls();
+    const onPage = (pg) => visiblePoints().some((x) => x.p === pg) || (state.facets.kpi && d.kpis.some((k) => k.p === pg));
+    if (!onPage(state.page)) state.page = (visiblePoints().find((x) => x.p) || { p: 1 }).p;
+    renderSummary();
+    renderPreview();
+  }
+
+  let regenTimer;
+  function regenerate() {
+    const s = $('#summary');
+    s.classList.add('loading');
+    clearTimeout(regenTimer);
+    regenTimer = setTimeout(() => { renderResult(); s.classList.remove('loading'); }, reduceMotion ? 0 : 500);
+  }
+
+  function goPage(p, ref) {
+    state.page = Math.min(Math.max(1, p), doc().pages);
+    renderPreview();
+    if (!ref) return;
+    const m = $(`#preview .mark[data-ref="${ref}"]`);
+    if (m) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); }
+    if (innerWidth <= 1100) $('#preview').scrollIntoView({ behavior: smooth, block: 'start' });
+  }
+
+  /* ---------- 追問 ---------- */
+  function answerFor(kind, q) {
+    const d = doc();
+    const pts = visiblePoints();
+    const u = unitOf(fileName());
+    if (kind === 'rel') return { text: d.rel, p: d.relP };
+    if (kind === 'num') return { text: `文件中提到的關鍵數字：\n${d.kpis.map((k) => `• ${k.v}：${k.l}（第 ${k.p} ${u}）`).join('\n')}`, p: d.kpis[0].p };
+    if (kind === 'mail') {
+      return {
+        text: `主旨：「${baseName(fileName())}」重點摘要\n\n主管您好：\n\n以下是「${baseName(fileName())}」的重點整理：\n${pts.map((p, i) => `${i + 1}. ${p.t}`).join('\n')}\n\n一句話總結：${d.tldr}\n\n如需原文或進一步分析，再請告訴我，謝謝！\n\n${LIVE ? LIVE.user.name : '小明'} 敬上`,
+        p: null,
+      };
+    }
+    // 正式版的內建範例不會送給 AI，自由提問沒辦法真的回答，要講清楚
+    if (LIVE) return { text: `這是內建範例文件，不會送給 AI，所以沒辦法回答「${q}」。上傳自己的文件後，就可以針對內容自由提問。`, p: null };
+    return { text: `原型示意：正式版會根據原文回答「${q}」，並附上出處。\n\n目前最相關的段落在第 ${pts[0].p} ${u}：「${pts[0].q}」`, p: pts[0].p };
+  }
+
+  // 回答還在產生時，輸入框和建議問題先停用：避免兩個回答疊在一起，失敗時也不會刪錯問答紀錄
+  let asking = false;
+  let askFocus = false; // 從輸入框送出的：回答完把游標放回輸入框
+  function setAsking(on) {
+    if (on) askFocus = document.activeElement === $('#askInput');
+    asking = on;
+    $('#askInput').disabled = on;
+    $('#askForm .send').disabled = on;
+    $$('[data-ask]').forEach((b) => { b.disabled = on; });
+    $('.ask').setAttribute('aria-busy', on);
+    if (!on && askFocus) $('#askInput').focus({ preventScroll: true });
+  }
+
+  // 真實文件的追問：把文件文字和前面的問答一起送給 AI
+  async function askLive(kind, q, bubble) {
+    const d = doc();
+    state.qa.push({ role: 'user', text: q });
+    setAsking(true);
+    try {
+      // 對話泡泡只顯示純文字，請 AI 不要用 Markdown 符號
+      const instr = '回答用純文字：可以分段，或用「・」條列，不要使用 #、** 等 Markdown 符號。';
+      const out = await LIVE.stream('/chat', { messages: state.qa.slice(-29), level: LEVEL, instr, files: [{ name: fileName(), text: d.text }] }, (x, all) => { bubble.textContent = all; });
+      if (!out.text.trim()) throw new Error('沒有收到回答，請再試一次');
+      bubble.textContent = out.text;
+      bubble.dataset.answer = out.text;
+      state.qa.push({ role: 'assistant', text: out.text });
+      if (kind === 'mail') bubble.insertAdjacentHTML('beforeend', `<div style="margin-top:8px"><button class="link-btn" data-copy-mail>${ic('copy')}複製這封信</button></div>`);
+    } catch (err) {
+      state.qa.pop();
+      bubble.textContent = err.code === 'not_configured' ? NOT_READY : err.message;
+    }
+    setAsking(false);
+  }
+
+  function ask(kind, q) {
+    if (asking) return;
+    const qa = $('#qa');
+    qa.insertAdjacentHTML('beforeend', '<div class="qa-q"></div>');
+    qa.lastElementChild.textContent = q;
+    qa.insertAdjacentHTML('beforeend', '<div class="qa-a"><span class="typing"><b></b><b></b><b></b></span></div>');
+    const bubble = qa.lastElementChild;
+    bubble.scrollIntoView({ behavior: smooth, block: 'nearest' });
+    if (state.real) { askLive(kind, q, bubble); return; }
+    const { text, p } = answerFor(kind, q);
+    setAsking(true);
+    setTimeout(() => {
+      bubble.textContent = '';
+      let i = 0;
+      const step = reduceMotion ? text.length : 3;
+      const timer = setInterval(() => {
+        i += step;
+        bubble.textContent = text.slice(0, i);
+        if (i < text.length) return;
+        clearInterval(timer);
+        if (p && state.facets.cite) bubble.insertAdjacentHTML('beforeend', ` ${cite(p, '', `p.${p}`)}`);
+        if (kind === 'mail') bubble.insertAdjacentHTML('beforeend', `<div style="margin-top:8px"><button class="link-btn" data-copy-mail>${ic('copy')}複製這封信</button></div>`);
+        setAsking(false);
+      }, 16);
+    }, reduceMotion ? 0 : 600);
+  }
+
+  /* ---------- 複製與匯出 ---------- */
+  function plainText() {
+    const d = doc();
+    if (d.raw) return `《${baseName(fileName())}》摘要\n\n${d.raw}\n\n— 由 AI 工作台產生，內容請以原文為準`;
+    const u = unitOf(fileName());
+    const lines = [`《${baseName(fileName())}》摘要`, '', `一句話重點：${d.tldr}`, '', '重點：'];
+    visiblePoints().forEach((p, i) => lines.push(`${i + 1}. ${p.t}${state.len === 'long' ? p.d : ''}${state.facets.cite && p.p ? `（第 ${p.p} ${u}）` : ''}`));
+    if (state.facets.kpi) { lines.push('', '關鍵數據：'); d.kpis.forEach((k) => lines.push(`- ${k.v}：${k.l}`)); }
+    if (state.facets.todo) { lines.push('', '待辦事項：'); d.todos.forEach((t) => lines.push(`- ${t.t}（${t.o}，${t.d}）`)); }
+    if (state.facets.kw) lines.push('', `關鍵字：${d.kws.join('、')}`);
+    lines.push('', '— 由 AI 工作台產生，內容請以原文為準');
+    return lines.join('\n');
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) { toast('瀏覽器不允許自動複製，請手動選取文字', 'alert'); ta.remove(); return; }
+      ta.remove();
+    }
+    toast(okMsg, 'check');
+  }
+
+  function exportWord() {
+    const d = doc();
+    const u = unitOf(fileName());
+    const html = `<html><head><meta charset="utf-8"><title>${esc(baseName(fileName()))} 摘要</title>
+      <style>body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt;line-height:1.6}h1{font-size:18pt}h2{font-size:13pt;margin-top:18pt;color:#767010}.tldr{background:#F4F2E4;padding:8pt}</style></head><body>
+      <h1>《${esc(baseName(fileName()))}》摘要</h1>
+      ${d.raw ? `<p style="white-space:pre-wrap">${esc(d.raw)}</p>` : `<p class="tldr"><b>一句話重點：</b>${esc(d.tldr)}</p>
+      <h2>重點</h2><ol>${visiblePoints().map((p) => `<li>${esc(p.t)}${state.len === 'long' ? esc(p.d) : ''}${state.facets.cite && p.p ? `（第 ${p.p} ${u}）` : ''}</li>`).join('')}</ol>
+      ${state.facets.kpi ? `<h2>關鍵數據</h2><ul>${d.kpis.map((k) => `<li><b>${esc(k.v)}</b>：${esc(k.l)}</li>`).join('')}</ul>` : ''}
+      ${state.facets.todo ? `<h2>待辦事項</h2><ul>${d.todos.map((t) => `<li>${esc(t.t)}（${esc(t.o)}，${esc(t.d)}）</li>`).join('')}</ul>` : ''}
+      ${state.facets.kw ? `<h2>關鍵字</h2><p>${d.kws.map(esc).join('、')}</p>` : ''}`}
+      <p style="color:#888;font-size:9pt">由 AI 工作台產生，內容請以原文為準。</p></body></html>`;
+    const blob = new Blob(['﻿', html], { type: 'application/msword' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${baseName(fileName())}_摘要.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('已下載 Word 檔', 'download');
+  }
+
+  function toggleMenu(open) {
+    const m = $('#exportMenu');
+    const show = open === undefined ? m.hidden : open;
+    m.hidden = !show;
+    $('#exportBtn').setAttribute('aria-expanded', show);
+  }
+
+  /* ---------- 事件 ---------- */
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'dragend'].forEach((t) => drop.addEventListener(t, (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); acceptFile(e.dataTransfer.files[0]); });
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileInput').click(); } });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+  $('#fileInput').addEventListener('change', (e) => acceptFile(e.target.files[0]));
+
+  $('#startBtn').addEventListener('click', () => {
+    if (!state.file) return;
+    goStep(2);
+    if (LIVE && !state.file.sample) { setNote(''); runLive(); return; }
+    runProcess();
+  });
+  $('#cancelBtn').addEventListener('click', () => {
+    cancelAnimationFrame(raf);
+    if (run) { run.abort(); run = null; }
+    goStep(1);
+  });
+  $('#maskSwitch').addEventListener('change', (e) => { state.mask = e.target.checked; if (!state.mask) toast('已關閉個資遮罩，處理含個資的文件時請特別注意', 'alert'); });
+  $$('[data-facet]').forEach((c) => c.addEventListener('change', () => { state.facets[c.dataset.facet] = c.checked; }));
+  $('#newBtn').addEventListener('click', () => { clearFile(); $('#qa').innerHTML = ''; goStep(1); });
+  $('#exportBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if (!el('.menu-wrap')) toggleMenu(false);
+    if ((n = el('[data-export]'))) {
+      toggleMenu(false);
+      const k = n.dataset.export;
+      if (k === 'copy') copyText(plainText(), '摘要已複製，可以直接貼到 email 或 Word');
+      else if (k === 'word') exportWord();
+      else window.print();
+      return;
+    }
+    if ((n = el('[data-sample]'))) { const d = DOCS[n.dataset.sample]; setFile({ name: d.name, size: d.size, sample: n.dataset.sample }); return; }
+    if ((n = el('#unpick'))) { e.preventDefault(); clearFile(); return; }
+    if ((n = el('[data-group] [data-val]'))) {
+      const key = n.closest('[data-group]').dataset.group;
+      if (state[key] === n.dataset.val) return;
+      state[key] = n.dataset.val;
+      syncControls();
+      if (state.step === 3) regenerate();
+      return;
+    }
+    if ((n = el('[data-goto]'))) { goPage(Number(n.dataset.goto), n.dataset.ref); return; }
+    if ((n = el('[data-step-page]'))) { goPage(state.page + Number(n.dataset.stepPage)); return; }
+    if ((n = el('.todo-i'))) { n.setAttribute('aria-checked', n.getAttribute('aria-checked') !== 'true'); return; }
+    if ((n = el('[data-fb]'))) {
+      $$('[data-fb]').forEach((b) => b.setAttribute('aria-pressed', b === n));
+      toast(n.dataset.fb === 'up' ? '謝謝回饋！' : '收到，我們會持續改進摘要品質', 'check');
+      return;
+    }
+    if ((n = el('[data-ask]'))) { ask(n.dataset.ask, n.textContent.trim()); return; }
+    if ((n = el('[data-copy-mail]'))) { copyText(n.closest('.qa-a').dataset.answer || answerFor('mail').text, '信件內容已複製'); return; }
+    if ((n = el('[data-toast-msg]'))) { toast(n.dataset.toastMsg); return; }
+    if ((n = el('[data-toast]'))) { e.preventDefault(); toast(`原型示意：「${n.dataset.toast}」頁面尚未製作`); }
+  });
+
+  // 摘要重點與原文標示互相對應
+  let hoverRef = null;
+  function setHover(ref) {
+    if (ref === hoverRef) return;
+    const mark = (r, on) => $$(`[data-ref="${r}"]`).forEach((m) => { if (!m.classList.contains('cite-chip')) m.classList.toggle('on', on); });
+    if (hoverRef) mark(hoverRef, false);
+    hoverRef = ref;
+    if (ref) mark(ref, true);
+  }
+  document.addEventListener('mouseover', (e) => {
+    const n = e.target.closest && e.target.closest('[data-ref]');
+    setHover((n && n.dataset.ref) || null);
+  });
+  document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) setHover(null); });
+
+  $('#askForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('#askInput');
+    const q = input.value.trim();
+    if (asking) return;
+    if (!q) { input.focus(); return; }
+    input.value = '';
+    ask('free', q);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'askInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#askForm').requestSubmit(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); }
+    if (e.key === 'Escape') { document.body.classList.remove('nav-open'); toggleMenu(false); }
+  });
+
+  $('#search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.value.trim()) location.href = `全部工具.html?q=${encodeURIComponent(e.target.value.trim())}`;
+  });
+
+  // 深淺色
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+
+  // 手機選單
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  /* ---------- 初始化 ---------- */
+  if (LIVE) {
+    $('.ph-title p').textContent = '上傳 PDF、Word 或純文字檔，產出重點摘要，每一點都附原文出處。';
+    $('#drop small').textContent = 'PDF、Word（.docx）、TXT · 上限 20 MB';
+    $('#fileInput').accept = '.pdf,.docx,.txt,.md,.csv,.tsv,.json,.log';
+    $('.switch-row span').textContent = '自動遮罩個資（身分證字號、電話、Email）';
+    $('.guard-line').innerHTML = `${ic('lock')}L2 內部資料 · ${LIVE.where(LEVEL)}，摘要會存到你的歷史紀錄`;
+    if (!LIVE.aiReady(LEVEL)) setNote(NOT_READY);
+  }
+  renderSamples();
+  syncControls();
+  renderPicked();
+  const preset = new URLSearchParams(location.search).get('doc');
+  if (DOCS[preset]) {
+    // 從首頁「最近使用」進來時，直接打開已完成的摘要
+    setFile({ name: DOCS[preset].name, size: DOCS[preset].size, sample: preset });
+    goStep(3);
+    renderResult();
+  } else {
+    goStep(1);
+  }
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+server/node_modules/
+server/.env
+server/test/tour-shots/
+*.db
+*.db-*
+初始帳號.txt

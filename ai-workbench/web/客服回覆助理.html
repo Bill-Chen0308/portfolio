@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客服回覆助理 · AI 工作台</title>
+<meta name="description" content="AI 工作台：客服回覆助理工具內頁原型">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.search{flex:1;max-width:420px;margin-left:auto;position:relative;display:flex;align-items:center}
+.search > .ic{position:absolute;left:12px;color:var(--text-3);width:16px;height:16px;pointer-events:none}
+.search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 56px 0 36px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:var(--text-3)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.search kbd{position:absolute;right:10px;font:500 12px Inter,sans-serif;color:var(--text-3);border:1px solid var(--border);border-radius:5px;padding:0 5px;pointer-events:none}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:20px}
+
+/* ============ 共用元件 ============ */
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-3);gap:2px}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.seg button .ic{width:14px;height:14px}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s,background .15s,opacity .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{opacity:.92;color:var(--on-accent)}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--surface-3);color:var(--text-3);white-space:nowrap}
+.l1{--lc:var(--l1)} .l2{--lc:var(--l2)} .l3{--lc:var(--l3)}
+.badge.lv{color:var(--lc);background:color-mix(in srgb,var(--lc) 11%,transparent)}
+@keyframes fade{from{opacity:0}}
+
+/* ============ 頁首 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.stats{display:flex;padding:10px 0;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.stat{display:flex;flex-direction:column;gap:1px;padding:0 18px;border-left:1px solid var(--border);min-width:0}
+.stat:first-child{border-left:0}
+.stat small{font-size:12px;color:var(--text-3)}
+.stat .v{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 4px}
+.stat b{font:700 20px/1.3 Inter,"Noto Sans TC",sans-serif;letter-spacing:-.3px}
+.stat .u{font-size:12.5px;color:var(--text-3)}
+.stat em{font-style:normal;font-size:12px;font-weight:600;color:var(--ok);margin-left:6px}
+/* 回報問題：各工具頁一致，放在頁首右側 */
+.ph-side{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+
+/* ============ 工作區：收件匣 + 回覆 ============ */
+.ws{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
+
+/* 收件匣 */
+.inbox{position:sticky;top:72px;max-height:calc(100vh - 88px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.ib-h{display:flex;flex-direction:column;gap:10px;padding:14px 12px 12px;border-bottom:1px solid var(--border)}
+.ib-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px}
+.ib-top h2{margin:0;font-size:15px;font-weight:600}
+.ib-top small{font-size:12px;color:var(--text-3)}
+.ib-top .btn{align-self:center}
+.ib-top .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.ib-h .seg{display:flex}
+.ib-h .seg button{flex:1;padding:0 8px}
+.seg .n{font:500 12px Inter,sans-serif;color:var(--text-3)}
+.find{position:relative;display:flex;align-items:center}
+.find .ic{position:absolute;left:10px;width:15px;height:15px;color:var(--text-3);pointer-events:none}
+.find input{width:100%;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);padding:0 10px 0 32px;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.find input::placeholder{color:var(--text-3)}
+.find input:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.mails{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:2px}
+.mail{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;transition:background .15s}
+.mail:hover{background:var(--surface-2)}
+.mail:focus-visible{outline-offset:-2px}
+.mail[aria-current="true"]{background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+.m-top{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--text-3);min-width:0}
+.m-top b{font-size:13px;font-weight:600;color:var(--text)}
+.m-top time{margin-left:auto;white-space:nowrap}
+.m-sub{font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail.read .m-sub{font-weight:500;color:var(--text-2)}
+.m-snip{font-size:12.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-tags{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tag{font-size:12px;line-height:1.6;padding:0 7px;border-radius:6px;background:var(--surface-3);color:var(--text-2);white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.todo{color:var(--warn)} .st.done{color:var(--ok)} .st.fwd{color:var(--accent)}
+.mails .empty{padding:28px 12px;text-align:center;color:var(--text-3);font-size:13px}
+
+/* 詢問內容 */
+.detail{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:16px;min-width:0;animation:fade .25s ease both}
+.back-btn{display:none;align-self:flex-start;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-2);padding:6px 10px 6px 6px;margin:-6px 0 -6px -6px;border-radius:8px}
+.back-btn:hover{background:var(--surface-3);color:var(--text)}
+.back-btn .ic{width:16px;height:16px}
+.d-head h2{margin:0 0 6px;font-size:18px;line-height:1.45}
+.d-head h2:focus-visible{outline:none}
+.d-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12.5px;color:var(--text-3)}
+.d-meta b{color:var(--text);font-weight:600}
+.msg{padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.pii{display:inline-block;padding:0 5px;border-radius:4px;background:var(--surface-3);color:var(--text-2);font-weight:500;letter-spacing:1px;line-height:1.5}
+.pii-note{display:flex;align-items:center;gap:6px;margin:-8px 0 0;font-size:12px;color:var(--text-3)}
+.pii-note .ic{width:13px;height:13px;color:var(--ok)}
+.d-empty{margin:0;padding:40px 0;text-align:center;color:var(--text-3);font-size:13.5px}
+/* 貼上一封詢問（正式版）：不存進收件匣，只用來草擬回覆 */
+.d-sub{margin:0;font-size:13px;line-height:1.65;color:var(--text-3)}
+.pf{display:flex;flex-direction:column;gap:6px}
+.pf label{font-size:12.5px;font-weight:600;color:var(--text-2)}
+.pf .opt{margin-left:6px;font-weight:500;color:var(--text-3)}
+.pf input,.pf textarea{width:100%;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:9px 12px;font-size:14px;line-height:1.7;outline:none;transition:border-color .2s,box-shadow .2s}
+.pf textarea{min-height:150px;resize:vertical}
+.pf input:focus,.pf textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+.pf [aria-invalid="true"]{border-color:var(--err)}
+.pf-err{margin:0;font-size:12.5px;color:var(--err)}
+
+/* AI 草稿 */
+.draft,.sent{display:flex;flex-direction:column;gap:10px;padding-top:16px;border-top:1px solid var(--border)}
+.dr-h{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.dr-h h3{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;font-size:14px;font-weight:600}
+.dr-h h3 .ic{width:16px;height:16px;color:var(--accent);align-self:center}
+.dr-h h3 small{font-size:12px;font-weight:400;color:var(--text-3)}
+.sent .dr-h h3 .ic{color:var(--ok)}
+.dr-ctl{display:flex;align-items:center;gap:8px}
+.dr-box{position:relative}
+.dr-box textarea{display:block;width:100%;min-height:240px;resize:vertical;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:14px 16px;font-size:14px;line-height:1.8;outline:none;transition:border-color .2s,box-shadow .2s,opacity .25s}
+.dr-box textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+.dr-box.loading textarea{opacity:.3}
+.dr-box.loading::after{content:"重新產生中…";position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--text-3);pointer-events:none}
+.sent-body{padding:14px 16px;border-radius:12px;border:1px solid var(--border);font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.cites{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--text-3)}
+.cites > span{margin-right:2px}
+.cite{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:7px;background:var(--surface-3);color:var(--text-2);font-size:12.5px;transition:background .15s,color .15s}
+.cite .ic{width:13px;height:13px}
+.cite:hover{background:var(--accent);color:var(--on-accent)}
+.check{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn) 9%,var(--surface));font-size:13px;color:var(--text-2)}
+.check > .ic{width:16px;height:16px;color:var(--warn);margin-top:2px}
+.check b{color:var(--text);font-weight:600}
+.chk-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chk-list button{height:24px;padding:0 8px;border-radius:6px;background:var(--surface);border:1px solid color-mix(in srgb,var(--warn) 30%,var(--border));font-size:12.5px;font-weight:600;color:var(--text);transition:border-color .15s}
+.chk-list button:hover{border-color:var(--warn)}
+.acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.acts .btn{height:38px}
+
+/* 知識庫答不出來 */
+.kb-gap{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 20%,var(--border))}
+.kb-gap > .ic{width:17px;height:17px;color:var(--accent);margin-top:3px}
+.kb-gap b{display:block;font-size:14px}
+.kb-gap p{margin:3px 0 0;font-size:13px;color:var(--text-2);line-height:1.7}
+.kb-gap .kb-act{margin-top:6px}
+.kb-gap .kb-act a{font-size:12.5px;font-weight:600;color:var(--accent)}
+.kb-gap .kb-act a:hover{text-decoration:underline}
+.fwd-ok{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 9%,var(--surface));font-size:13px;color:var(--text)}
+.fwd-ok .ic{width:15px;height:15px;color:var(--ok)}
+
+/* 頁尾 */
+.ws-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:var(--text-3);margin-top:-6px}
+.ws-foot .guard{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ws-foot .guard .ic{width:13px;height:13px}
+.text-btn{font-size:12.5px;color:var(--text-3);text-decoration:underline;text-underline-offset:3px;padding:4px 2px;border-radius:4px}
+.text-btn:hover{color:var(--text)}
+
+/* 通知 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.scrim{display:none}
+
+/* ============ 響應式 ============ */
+@media (max-width:1100px){
+  .ws{grid-template-columns:minmax(250px,290px) minmax(0,1fr)}
+  .detail{padding:18px 18px}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .search kbd{display:none}
+  .search input{padding-right:12px}
+  .content{padding:4px 16px 32px;gap:18px}
+  .ph-side{width:100%}
+  .stats{width:100%}
+  .stat{flex:1;padding:0 12px}
+  .stat b{font-size:18px}
+  .stat em{margin-left:0;flex-basis:100%}
+  .ws{grid-template-columns:1fr}
+  .inbox{position:static;max-height:none}
+  .ws:not(.show-detail) .detail{display:none}
+  .ws.show-detail .inbox{display:none}
+  .back-btn{display:inline-flex}
+  .detail{padding:16px}
+  .msg{padding:12px 14px}
+  .dr-ctl{width:100%}
+  .dr-ctl .seg{flex:1}
+  .dr-ctl .seg button{flex:1}
+  .acts .btn{flex:1}
+}
+@media (max-width:560px){
+  .search{display:none}
+  .crumb{margin-right:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+/* 標題旁的資料等級（各工具頁一致） */
+.lv-tag{display:inline-flex;vertical-align:4px;margin-left:8px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;color:var(--lvc);background:color-mix(in srgb,var(--lvc) 12%,transparent)}
+.lv-tag.l1{--lvc:#3A7A36} .lv-tag.l2{--lvc:#3E619E}
+:root[data-theme="dark"] .lv-tag.l1{--lvc:#7DBF76} :root[data-theme="dark"] .lv-tag.l2{--lvc:#8FA9DB}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ========== 側邊欄 ========== -->
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html" class="active"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="個人設定">
+        <span class="avatar">小</span>
+        <span><b>王小明</b><small>培訓發展部 · 專員</small></span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ========== 頂部列 ========== -->
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><a href="全部工具.html">全部工具</a><span class="sep">/</span><b>客服回覆助理</b></nav>
+      <label class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="搜尋工具…" autocomplete="off" aria-label="搜尋工具">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <button class="icon-btn" data-toast-msg="3 則新通知：知識庫已同步、Prompt 範本獲讚、新工具上線" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色">
+        <svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg>
+      </button>
+    </header>
+
+    <main class="content">
+      <!-- ========== 頁首 ========== -->
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-help"/></svg></span>
+          <div><h1>客服回覆助理<span class="lv-tag l2">L2 內部</span></h1><p>依知識庫草擬學員、考生詢問的回覆，確認無誤後一鍵送出。</p></div>
+        </div>
+        <div class="ph-side">
+          <div class="stats" role="group" aria-label="客服概況">
+            <div class="stat"><small>今日待回覆</small><span class="v"><b id="statTodo">0</b><span class="u">封</span></span></div>
+            <div class="stat"><small>平均回覆時間</small><span class="v"><b>3.2</b><span class="u">小時</span><em>較上月快 41%</em></span></div>
+            <div class="stat"><small>AI 草稿採用率</small><span class="v"><b>82</b><span class="u">%</span></span></div>
+          </div>
+          <a class="btn report-btn" href="全部工具.html?tool=TRN-01&amp;report=1"><svg class="ic"><use href="#i-send"/></svg>回報問題</a>
+        </div>
+      </section>
+
+      <p class="check" id="liveNote" hidden></p>
+
+      <!-- ========== 工作區 ========== -->
+      <div class="ws" id="ws">
+        <section class="inbox" aria-labelledby="ibTitle">
+          <div class="ib-h">
+            <div class="ib-top"><h2 id="ibTitle">收件匣</h2><small>官網表單 · Email</small><button class="btn sm" type="button" data-paste hidden><svg class="ic"><use href="#i-plus"/></svg>貼上一封詢問</button></div>
+            <div class="seg" role="group" aria-label="依狀態篩選">
+              <button data-filter="all">全部 <span class="n"></span></button>
+              <button data-filter="todo">待回覆 <span class="n"></span></button>
+              <button data-filter="done">已回覆 <span class="n"></span></button>
+            </div>
+            <label class="find">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="find" type="search" placeholder="搜尋姓名、主旨、內容…" autocomplete="off" aria-label="搜尋詢問">
+            </label>
+          </div>
+          <ul class="mails" id="mails" aria-label="詢問清單"></ul>
+        </section>
+
+        <section class="detail" id="detail" aria-label="詢問內容與回覆"></section>
+      </div>
+
+      <div class="ws-foot">
+        <span class="guard"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="badge lv l2">L2 內部</span>只在機構內環境處理，個資自動遮罩；AI 草稿請確認後再送出</span>
+        <button class="text-btn" data-reset>重設示範資料</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = reduceMotion ? 'auto' : 'smooth';
+  const narrow = matchMedia('(max-width: 720px)');
+  const ROLE = document.documentElement.dataset.role || 'staff';
+  const LIVE = window.AIWB || null; // 透過伺服器開啟時才有；直接開 HTML 檔時維持原型行為
+  // 正式版的範例信件標記為已回覆後會存到帳號裡：保留「重設範例信件」，處理完還能再試
+  if (LIVE) document.querySelector('[data-reset]').textContent = '重設範例信件';
+  const LEVEL = 2; // TRN-01 的資料等級
+  if (LIVE) document.querySelector('.ws-foot .guard').lastChild.textContent = `${LIVE.where(LEVEL)}，個資自動遮罩；AI 草稿請確認後再送出`;
+  const ME =LIVE ? LIVE.user.name : '王小明';
+
+  /* ---------- 示意資料：學員、考生的詢問（姓名與個資皆已遮罩） ---------- */
+  const P = (...lines) => lines.join('\n');
+  const PII = '{pii}'; // 原文中的電話、身分證字號，顯示時換成 ○○○
+  const SF = '示範機構 客服中心 敬上';
+  const SC = '客服中心 敬上';
+
+  const ITEMS = [
+    {
+      id: 'enroll', who: '王○○', role: '學員', ch: '官網表單', time: '12 分鐘前', cat: '報名', status: 'todo',
+      subject: '報名後一直沒收到繳費通知',
+      body: P('您好，我 11 月 1 日在官網報名了「金融 AI 應用實務班」，但到現在都沒有收到繳費通知信。請問要去哪裡繳費？繳費期限是什麼時候？', '', `我的手機是 ${PII}，方便的話也可以直接打給我。謝謝！`),
+      cites: ['報名與繳費常見問題'],
+      drafts: {
+        formal: [
+          P('王○○ 您好：', '', '感謝您報名「金融 AI 應用實務班」。報名完成後，系統會在 1 個工作天內寄出繳費通知，若沒有收到，請先查看垃圾郵件匣；也可以登入官網「學員中心 › 報名紀錄」直接查看繳費資訊。', '', '請在報名後 7 天內（11 月 8 日前）完成繳費，逾期未繳費者，系統會自動取消報名。', '', '如有其他問題，歡迎回覆本信。', '', SF),
+          P('王○○ 您好：', '', '您的報名已完成，繳費方式如下：', '1. 登入官網「學員中心 › 報名紀錄」，可線上刷卡或取得 ATM 轉帳帳號。', '2. 繳費期限為報名後 7 天內，也就是 11 月 8 日前。', '3. 逾期未繳費，系統會自動取消報名，名額將釋出給候補學員。', '', '繳費通知信可能被歸到垃圾郵件匣，麻煩您再確認一下。', '', SF),
+        ],
+        casual: [
+          P('王○○ 您好，', '', '謝謝您報名「金融 AI 應用實務班」！繳費通知信有時會跑到垃圾郵件匣，可以先找找看；或直接登入官網「學員中心 › 報名紀錄」，就能看到繳費資訊。', '', '提醒您，記得在 11 月 8 日前（報名後 7 天內）完成繳費，超過期限系統會自動取消報名喔。', '', '有問題隨時來信，我們很樂意幫忙！', '', SC),
+          P('王○○ 您好，', '', '別擔心，您的報名已經成功了！到官網「學員中心 › 報名紀錄」就可以線上繳費，刷卡或 ATM 轉帳都可以。', '', '只要在 11 月 8 日前完成繳費就沒問題，過了期限名額會自動釋出，記得留意一下喔。', '', SC),
+        ],
+      },
+    },
+    {
+      id: 'refund', who: '陳○○', role: '學員', ch: 'Email', time: '35 分鐘前', cat: '退費', status: 'todo',
+      subject: '永續金融班臨時無法上課，想申請退費',
+      body: P('您好，我報名了 11 月 22 日開課的「永續金融實務班」，學費 12,000 元已經繳了，但公司臨時派我出差，沒辦法上課。', '', `請問現在申請退費可以退多少？需要準備哪些資料？我的身分證字號是 ${PII}。`),
+      cites: ['退費與轉班規定'],
+      drafts: {
+        formal: [
+          P('陳○○ 您好：', '', '感謝您來信。依本機構「退費與轉班規定」，開課前申請退費者，扣除 10% 手續費後退還。以您已繳的學費 12,000 元計算，可退還 10,800 元。', '', '請於開課前一天（11 月 21 日）以前，從官網「學員中心 › 報名紀錄」線上申請退費，並上傳繳費收據。款項會在受理後 14 個工作天內退回原付款帳戶。', '', '若您希望保留上課機會，也可以改為轉班到下一期，不另收手續費。', '', SF),
+          P('陳○○ 您好：', '', '關於您的退費申請，說明如下：', '1. 可退金額：開課前申請，扣除 10% 手續費，可退還 10,800 元。', '2. 申請期限：11 月 21 日前（開課前一天）。', '3. 申請方式：官網「學員中心 › 報名紀錄」線上申請，並上傳繳費收據。', '4. 退款時間：受理後 14 個工作天內退回原付款帳戶。', '', '另外，若改為轉班到下一期，不需支付手續費，提供您參考。', '', SF),
+        ],
+        casual: [
+          P('陳○○ 您好，', '', '臨時要出差真的很可惜！目前還沒開課，申請退費會扣 10% 手續費，您繳的 12,000 元可以退回 10,800 元。', '', '只要在 11 月 21 日前，到官網「學員中心 › 報名紀錄」線上申請並上傳繳費收據就可以了，大約 14 個工作天內會退回原付款帳戶。', '', '如果之後還想上這門課，也可以改成轉班到下一期，不用手續費喔！', '', SC),
+          P('陳○○ 您好，', '', '收到您的來信了！先跟您說結論：現在申請退費，可以拿回 10,800 元（扣 10% 手續費）。', '', '申請很簡單，11 月 21 日前到官網學員中心線上申請、附上繳費收據就好，款項約 14 個工作天內會退回。', '', '其實也可以考慮轉班到下一期，不用扣手續費，看您哪個比較方便。', '', SC),
+        ],
+      },
+    },
+    {
+      id: 'gap', who: '吳○○', role: '考生', ch: '官網表單', time: '1 小時前', cat: '報名', status: 'todo',
+      subject: '身心障礙考生可以申請延長作答時間嗎？',
+      body: P('您好，我是聽障考生，報名了明年 3 月的「金融基礎知識」測驗。', '', `請問身心障礙考生可以申請延長作答時間，或安排特殊試場嗎？需要附什麼證明文件？聯絡電話 ${PII}，謝謝。`),
+      // 知識庫「對外客服 FAQ」沒有這題的資料：AI 不草擬，改為匿名回報（知識庫頁的 faq-2）
+      gap: { key: 'faq-2', space: 'faq', base: 3, to: '測驗行政部' },
+    },
+    {
+      id: 'makeup', who: '張○○', role: '學員', ch: '官網表單', time: '2 小時前', cat: '補課', status: 'todo',
+      subject: '請假一堂課，可以補課嗎？',
+      body: P('老師好，我是「信託業務專業班」第 12 期的學員。11 月 14 日（六）那堂課因為家裡有事要請假，請問可以補課嗎？要怎麼申請？', '', `手機 ${PII}`),
+      cites: ['補課申請說明'],
+      drafts: {
+        formal: [
+          P('張○○ 您好：', '', '可以的。依「補課申請說明」，學員請假後可以用以下兩種方式補課：', '1. 參加下一期同一堂課的實體課程（需有空位）；', '2. 申請觀看該堂課錄影，開放 14 天。', '', '請在 11 月 21 日前，從官網「學員中心 › 補課申請」提出申請，每期最多可補課 2 堂。另提醒您，缺課時數超過總時數四分之一，將無法取得結業證書。', '', SF),
+          P('張○○ 您好：', '', '您 11 月 14 日的課程可以申請補課，相關規定如下：', '・補課方式：下一期同堂實體課程，或觀看上課錄影（開放 14 天）', '・申請期限：11 月 21 日前', '・申請方式：官網「學員中心 › 補課申請」', '・補課上限：每期最多 2 堂', '', '缺課時數超過總時數四分之一，將無法取得結業證書，敬請留意。', '', SF),
+        ],
+        casual: [
+          P('張○○ 您好，', '', '家裡有事先處理沒關係，課程可以補喔！您可以選擇參加下一期同一堂的實體課，或是申請看那堂課的錄影（開放 14 天）。', '', '記得在 11 月 21 日前到官網「學員中心 › 補課申請」申請就可以了，每期最多可以補 2 堂。', '', SC),
+          P('張○○ 您好，', '', '可以補課的，請放心！最方便的是申請觀看錄影，開放 14 天，隨時都能看；如果想上實體課，也可以參加下一期同一堂（要看有沒有空位）。', '', '11 月 21 日前到官網學員中心申請就好。小提醒：缺課超過總時數四分之一會拿不到結業證書喔。', '', SC),
+        ],
+      },
+    },
+    {
+      id: 'ticket', who: '李○○', role: '考生', ch: 'Email', time: '3 小時前', cat: '准考證', status: 'todo',
+      subject: '准考證什麼時候可以下載？',
+      body: P('您好，我報名了 12 月 6 日的「信託實務能力測驗」，請問准考證什麼時候可以下載？需要印出來帶到考場嗎？', '', `我的身分證字號是 ${PII}。`),
+      cites: ['測驗准考證與成績查詢'],
+      drafts: {
+        formal: [
+          P('李○○ 您好：', '', '准考證將於測驗日前 10 天（11 月 26 日）開放下載，屆時請登入測驗報名網站「准考證列印」頁面列印。', '', '應試當天請攜帶列印的准考證及身分證件正本，兩者缺一不得入場。', '', SF),
+          P('李○○ 您好：', '', '有關准考證，說明如下：', '1. 開放下載：11 月 26 日起（測驗日前 10 天）', '2. 下載方式：登入測驗報名網站「准考證列印」頁面', '3. 應試攜帶：列印的准考證及身分證件正本，缺一不得入場', '', '祝您應試順利。', '', SF),
+        ],
+        casual: [
+          P('李○○ 您好，', '', '准考證會在 11 月 26 日（考前 10 天）開放下載，到時候登入測驗報名網站的「准考證列印」頁面就能印出來。', '', '考試當天記得帶著印好的准考證和身分證件正本，兩個都要帶才能入場喔！', '', SC),
+          P('李○○ 您好，', '', '11 月 26 日起就可以下載准考證了！需要印出來帶到考場，也別忘了帶身分證件正本。', '', '祝您考試順利，加油！', '', SC),
+        ],
+      },
+    },
+    {
+      id: 'invoice', who: '黃○○', role: '學員', ch: 'Email', time: '今天 09:12', cat: '發票', status: 'done',
+      subject: '個人報名可以改開公司統編嗎？',
+      body: '您好，我上週用個人名義報名「銀行內部控制實務班」，但公司說可以報帳，請問發票能改成公司抬頭和統一編號嗎？',
+      cites: ['報名與繳費常見問題'],
+      sent: { at: '今天 09:40', text: P('黃○○ 您好：', '', '可以的。請在開課前，於官網「學員中心 › 報名紀錄 › 發票資訊」填寫公司抬頭與統一編號，我們會作廢原發票並重新開立，新發票約 3 個工作天內寄到您的 email。', '', SF) },
+    },
+    {
+      id: 'pay', who: '林○○', role: '學員', ch: '官網表單', time: '昨天', cat: '繳費', status: 'done',
+      subject: '刷卡繳費失敗，名額會被取消嗎？',
+      body: '我昨天晚上刷卡繳費一直顯示失敗，但是銀行有傳簡訊說交易成功。請問我的名額會不會被取消？',
+      cites: ['報名與繳費常見問題'],
+      sent: { at: '昨天 17:25', text: P('林○○ 您好：', '', '經查詢，您的刷卡款項已入帳，系統顯示失敗是當時連線逾時所致，名額已為您保留，不會被取消。繳費收據已寄到您的 email，請查收。', '', SF) },
+    },
+  ];
+  const STATUS = { todo: '待回覆', done: '已回覆', fwd: '已轉承辦人' };
+
+  /* ---------- 狀態（處理結果存在本機，可重設） ---------- */
+  const KEY = 'aiwb-cs-v1';
+  const GAP_KEY = 'aiwb-kb-gaps-v1'; // 與知識庫頁共用：答不出來的問題
+  function load() {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    v = obj(v);
+    return { st: obj(v.st), sent: obj(v.sent), gaps: Array.isArray(v.gaps) ? v.gaps : [] };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+  let saved = load();
+  // paste：「貼上一封詢問」的內容與草稿，只放在這個畫面，不存進收件匣
+  const PASTE = 'paste';
+  const blankPaste = () => ({ subj: '', body: '', tone: 'formal', text: '', real: false, edited: false, cites: [] });
+  const ui = { filter: 'all', q: '', sel: null, drafts: {}, run: null, paste: blankPaste() };
+  const aiOn = () => !!LIVE && LIVE.aiReady(LEVEL);
+  const useAI = (d) => aiOn() && !d.demo; // AI 未設定時退回內建的範例回覆
+
+  const byId = (id) => ITEMS.find((x) => x.id === id);
+  const cur = () => byId(ui.sel);
+  const statusOf = (it) => (STATUS[saved.st[it.id]] ? saved.st[it.id] : it.status);
+  const sentOf = (it) => saved.sent[it.id] || it.sent || null;
+  const plain = (t) => t.split(PII).join('○○○');
+  const todoCount = () => ITEMS.filter((x) => statusOf(x) === 'todo').length;
+  const firstTodo = () => ITEMS.find((x) => statusOf(x) === 'todo') || ITEMS[0];
+  const pad = (n) => String(n).padStart(2, '0');
+  const nowLabel = () => { const d = new Date(); return `今天 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  // 只記問題、不記提問人：身分證字號、手機、姓名先遮罩
+  const maskPII = (t) => t
+    .replace(/[A-Z][12]\d{8}/g, '○○○')
+    .replace(/09\d{2}-?\d{3}-?\d{3}/g, '○○○')
+    .replace(/([一-龥])[一-龥]{1,2}(?=先生|小姐|同學)/g, '$1○○');
+
+  function dstate(it) {
+    if (!ui.drafts[it.id]) ui.drafts[it.id] = { tone: 'formal', v: 0, text: aiOn() ? '' : it.drafts.formal[0], edited: false, real: false, cites: [] };
+    return ui.drafts[it.id];
+  }
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  function toast(msg, icon = 'sparkles') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${esc(msg)}</span>`;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ---------- 收件匣 ---------- */
+  const stBadge = (s) => `<span class="st ${s}">${STATUS[s]}</span>`;
+  function visible() {
+    const q = ui.q.trim().toLowerCase();
+    return ITEMS.filter((it) => {
+      const s = statusOf(it);
+      if (ui.filter === 'todo' && s !== 'todo') return false;
+      if (ui.filter === 'done' && s === 'todo') return false;
+      return !q || [it.who, it.role, it.ch, it.cat, it.subject, plain(it.body)].join(' ').toLowerCase().includes(q);
+    });
+  }
+
+  function renderList() {
+    const todo = todoCount();
+    const counts = { all: ITEMS.length, todo, done: ITEMS.length - todo };
+    $$('[data-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.filter === ui.filter);
+      b.querySelector('.n').textContent = counts[b.dataset.filter];
+    });
+    $('#statTodo').textContent = todo;
+    $('[data-paste]').setAttribute('aria-pressed', ui.sel === PASTE);
+    // 重繪清單時保留鍵盤焦點
+    const a = document.activeElement;
+    const focusId = a && a.classList && a.classList.contains('mail') ? a.dataset.id : null;
+    const list = visible();
+    $('#mails').innerHTML = list.length
+      ? list.map((it) => {
+        const s = statusOf(it);
+        return `<li><button class="mail ${s === 'todo' ? '' : 'read'}" data-id="${it.id}" aria-current="${it.id === ui.sel}">
+          <span class="m-top"><b>${esc(it.who)}</b><span>${it.role} · ${it.ch}</span><time>${it.time}</time></span>
+          <span class="m-sub">${esc(it.subject)}</span>
+          <span class="m-snip">${esc(plain(it.body).replace(/\s+/g, ' '))}</span>
+          <span class="m-tags"><span class="tag">${it.cat}</span>${stBadge(s)}</span>
+        </button></li>`;
+      }).join('')
+      : `<li class="empty">${ui.q.trim() ? '找不到符合的詢問，換個關鍵字試試' : ui.filter === 'todo' ? (LIVE ? '範例信件都處理完了。可以按「貼上一封詢問」草擬真實來信的回覆，或在下方重設範例信件。' : '待回覆的詢問都處理完了') : '這裡目前沒有詢問'}</li>`;
+    if (focusId) { const b = $(`.mail[data-id="${focusId}"]`); if (b) b.focus({ preventScroll: true }); }
+  }
+
+  /* ---------- 詢問內容與回覆 ---------- */
+  const citesHtml = (it, list = it.cites) => (list.length ? `<div class="cites"><span>引用</span>${list.map((c) => `<a class="cite" href="知識庫.html?space=faq" title="到知識庫查看「${esc(c)}」">${ic('book')}${esc(c)}</a>`).join('')}</div>` : '');
+
+  function draftHtml(it) {
+    const d = dstate(it);
+    const ai = useAI(d);
+    const first = ai && !d.real; // 還沒產生過，按鈕是「草擬回覆」
+    const title = LIVE && !ai ? '範例回覆<small>AI 模型尚未設定，這是內建範例，不是 AI 產生的</small>' : 'AI 回覆草稿<small>依知識庫產生，可直接修改</small>';
+    return `
+      <section class="draft" aria-label="AI 回覆草稿">
+        <div class="dr-h">
+          <h3>${ic('sparkles')}${title}</h3>
+          <div class="dr-ctl">
+            <div class="seg" role="group" aria-label="語氣">
+              <button data-tone="formal" aria-pressed="${d.tone === 'formal'}">正式</button><button data-tone="casual" aria-pressed="${d.tone === 'casual'}">親切</button>
+            </div>
+            <button class="btn sm ${first ? 'primary' : ''}" data-regen>${ic(first ? 'sparkles' : 'refresh')}${first ? '草擬回覆' : '重新產生'}</button>
+          </div>
+        </div>
+        <div class="dr-box" id="drBox"><textarea id="draft" rows="6" aria-label="回覆草稿，可直接修改" ${first ? 'placeholder="按「草擬回覆」，AI 會依知識庫寫一份草稿"' : ''}></textarea></div>
+        ${citesHtml(it, ai ? d.cites : it.cites)}
+        <div class="check" id="check" hidden></div>
+        <div class="acts">
+          <button class="btn" data-copy>${ic('copy')}複製</button>
+          <button class="btn primary" data-send>${LIVE ? `${ic('check')}標記為已回覆` : `${ic('send')}確認後送出`}</button>
+        </div>
+      </section>`;
+  }
+
+  function sentHtml(it) {
+    const s = sentOf(it);
+    if (!s || !s.text) return '';
+    return `
+      <section class="sent" aria-label="已送出的回覆">
+        <div class="dr-h"><h3>${ic('check')}已送出的回覆<small>${s.at}${s.by ? ` · ${s.by}` : ''}</small></h3></div>
+        <div class="sent-body">${esc(s.text)}</div>
+        ${citesHtml(it, s.cites || it.cites)}
+        <div class="acts"><button class="btn" data-copy-sent>${ic('copy')}複製</button></div>
+      </section>`;
+  }
+
+  // 知識庫答不出來：匿名記下問題（同一則詢問只記一次），知識庫頁會把次數加上去
+  function logGap(it) {
+    const { key, space, base } = it.gap;
+    let logs = [];
+    try { logs = JSON.parse(localStorage.getItem(GAP_KEY)) || []; } catch (e) {}
+    if (!Array.isArray(logs)) logs = [];
+    const q = maskPII(it.subject);
+    if (!saved.gaps.includes(it.id)) {
+      // 重設示範資料後再次開啟，不重複計次
+      if (!logs.some((l) => l && l.key === key && l.q === q)) {
+        logs.push({ key, space, q, at: Date.now() });
+        try { localStorage.setItem(GAP_KEY, JSON.stringify(logs)); } catch (e) {}
+      }
+      saved.gaps.push(it.id);
+      save();
+    }
+    return base + logs.filter((l) => l && l.key === key).length;
+  }
+
+  function gapHtml(it, s) {
+    const count = LIVE ? 0 : logGap(it); // 範例信件不寫進真的待補充清單
+    const f = sentOf(it);
+    return `
+      <section class="kb-gap" aria-label="AI 無法回答">
+        ${ic('help')}
+        <div>
+          <b>知識庫找不到可以回答的資料</b>
+          <p>AI 先不草擬回覆，以免給考生錯誤的資訊。</p>
+          <p>${LIVE ? '這是範例信件的示範流程：串接信箱後，這類問題會匿名轉給「對外客服 FAQ」的負責單位。' : `已匿名轉給「對外客服 FAQ」的負責單位（客服營運部、測驗行政部）。這個問題本週已被問 ${count} 次，補上資料後 AI 就能回答。`}</p>
+          ${ROLE !== 'staff' ? '<p class="kb-act"><a href="知識庫.html?space=faq&amp;tab=gaps">到知識庫查看</a></p>' : ''}
+        </div>
+      </section>
+      ${s === 'fwd'
+        ? `<p class="fwd-ok">${ic('check')}${LIVE ? `已標記為轉給${it.gap.to}承辦人（${f ? f.at : ''}），範例信件沒有真的轉出。` : `已轉給${it.gap.to}承辦人（${f ? f.at : ''}），對方回覆後會同步到這裡。`}</p>`
+        : `<div class="acts"><button class="btn primary" data-fwd>${ic('send')}轉給承辦人</button></div>`}`;
+  }
+
+  // 貼上一封詢問：貼上真實來信，用和範例信件相同的方式草擬回覆；不存進收件匣，也不改範例信件的狀態
+  function pasteHtml() {
+    const p = ui.paste;
+    const ready = aiOn();
+    const first = !p.real && !ui.run;
+    return `
+      <button class="back-btn" data-back>${ic('arrow-l')}返回收件匣</button>
+      <header class="d-head">
+        <h2 id="dTitle" tabindex="-1">貼上一封詢問</h2>
+        <p class="d-sub">把學員或考生的來信貼在這裡，AI 會依知識庫草擬回覆，確認後複製到信箱回覆。這封信只留在這個畫面，不會存進收件匣。</p>
+      </header>
+      <div class="pf"><label for="pSubj">主旨<span class="opt">選填</span></label><input id="pSubj" type="text" maxlength="100" autocomplete="off" placeholder="例如：報名後沒收到繳費通知"></div>
+      <div class="pf"><label for="pBody">來信內容</label><textarea id="pBody" placeholder="把來信內容貼在這裡" aria-describedby="pErr"></textarea><p class="pf-err" id="pErr" role="alert" hidden></p></div>
+      <p class="pii-note">${ic('shield')}送給 AI 前會自動遮罩身分證字號、手機與電話號碼、Email；姓名請自行改成○○</p>
+      ${ready ? '' : `<div class="check">${ic('alert')}<span>L${LEVEL} 資料的 AI 模型尚未設定，暫時無法草擬回覆。</span></div>`}
+      <section class="draft" aria-label="AI 回覆草稿">
+        <div class="dr-h">
+          <h3>${ic('sparkles')}AI 回覆草稿<small>依知識庫產生，可直接修改</small></h3>
+          <div class="dr-ctl">
+            <div class="seg" role="group" aria-label="語氣">
+              <button data-ptone="formal" aria-pressed="${p.tone === 'formal'}">正式</button><button data-ptone="casual" aria-pressed="${p.tone === 'casual'}">親切</button>
+            </div>
+            <button class="btn sm ${first ? 'primary' : ''}" data-pregen ${ready ? '' : 'disabled'}>${ic(first ? 'sparkles' : 'refresh')}${first ? '草擬回覆' : '重新產生'}</button>
+          </div>
+        </div>
+        <div class="dr-box" id="drBox"><textarea id="draft" rows="6" aria-label="回覆草稿，可直接修改" placeholder="貼上來信後按「草擬回覆」，AI 會依知識庫寫一份草稿"></textarea></div>
+        ${citesHtml(null, p.cites)}
+        <div class="check" id="check" hidden></div>
+        <div class="acts">
+          <button class="btn" data-pclear>${ic('refresh')}清除，貼下一封</button>
+          <button class="btn primary" data-copy>${ic('copy')}複製回覆</button>
+        </div>
+      </section>`;
+  }
+
+  function renderDetail() {
+    const box = $('#detail');
+    if (ui.sel === PASTE) {
+      box.innerHTML = pasteHtml();
+      $('#pSubj').value = ui.paste.subj;
+      $('#pBody').value = ui.paste.body;
+      setDraft(ui.paste.text);
+      return;
+    }
+    const it = cur();
+    if (!it) { box.innerHTML = '<p class="d-empty">從收件匣選一封詢問開始回覆。</p>'; return; }
+    const s = statusOf(it);
+    let html = `
+      <button class="back-btn" data-back>${ic('arrow-l')}返回收件匣</button>
+      <header class="d-head">
+        <h2 id="dTitle" tabindex="-1">${esc(it.subject)}</h2>
+        <div class="d-meta"><span><b>${esc(it.who)}</b> · ${it.role}</span><span>${it.ch}</span><span>${it.time}</span><span class="tag">${it.cat}</span>${stBadge(s)}</div>
+      </header>
+      <div class="msg">${esc(it.body).split(PII).join('<span class="pii" title="已遮罩">○○○</span>')}</div>
+      <p class="pii-note">${ic('shield')}個資已遮罩，只有承辦人看得到原文</p>`;
+    if (it.gap) html += gapHtml(it, s);
+    else if (s === 'todo') html += draftHtml(it);
+    else html += sentHtml(it);
+    box.innerHTML = html;
+    if (!it.gap && s === 'todo') setDraft(dstate(it).text);
+  }
+
+  /* ---------- 草稿：語氣、重新產生、請核對 ---------- */
+  function fit() {
+    const ta = $('#draft');
+    if (!ta || !ta.offsetParent) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${ta.scrollHeight + 2}px`;
+  }
+  function setDraft(text) {
+    const ta = $('#draft');
+    if (!ta) return;
+    ta.value = text;
+    fit();
+    updateCheck();
+  }
+
+  // 抓出金額、百分比、日期與期限，提醒送出前再核對
+  const CHECK_RE = /\d{1,2}\s?月\s?\d{1,2}\s?日|(?:NT\$\s?)?\d[\d,]*(?:\.\d+)?\s?元|\d+(?:\.\d+)?\s?%|\d+\s?個?(?:工作天|天|週|小時|堂)(?:內|前)?/g;
+  function updateCheck() {
+    const ta = $('#draft');
+    const box = $('#check');
+    if (!ta || !box) return;
+    const seen = new Set();
+    const found = [];
+    (ta.value.match(CHECK_RE) || []).forEach((m) => {
+      const k = m.replace(/\s+/g, '');
+      if (!seen.has(k)) { seen.add(k); found.push(m); }
+    });
+    box.hidden = !found.length;
+    box.innerHTML = found.length
+      ? `${ic('alert')}<div><b>請核對</b>：草稿提到的金額、日期與期限，送出前再確認一次
+          <div class="chk-list">${found.slice(0, 8).map((m) => `<button type="button" data-find="${esc(m)}" title="在草稿中標出這段文字">${esc(m)}</button>`).join('')}</div></div>`
+      : '';
+  }
+
+  /* ---------- 真的 AI 草稿：先查「對外客服 FAQ」，再依語氣產生 ---------- */
+  const TONE_RULE = { formal: ['正式有禮', SF], casual: ['親切口語', SC] };
+  const replyRule = (tone) => `你是示範機構的客服人員，請草擬一封回覆學員、考生的信。
+- 語氣：${TONE_RULE[tone][0]}。開頭稱呼來信者，信末署名「${TONE_RULE[tone][1]}」。
+- 只輸出信件內文，不要加主旨或其他說明。
+- 只能依「知識庫資料」回答；資料沒寫到的金額、日期、規定不要自己編，改寫「這部分由承辦人確認後回覆您」。
+- 來信裡的 ○○○、［身分證字號］這類文字是遮罩後的個資，不要猜測或補上。`;
+  // 先查「對外客服 FAQ」，再請 AI 依語氣草擬；範例信件和貼上的詢問共用同一個流程
+  async function askReply(q, tone, onText, signal) {
+    let refs = [];
+    try { refs = (await LIVE.api('POST', '/kb/faq/test', { q: `${q.subject}\n${q.body}` })).hits || []; } catch (e) {}
+    if (signal.aborted) throw new DOMException('已取消', 'AbortError');
+    const out = await LIVE.stream('/tools/TRN-01/run', {
+      prompt: `來信者：${q.who}\n主旨：${q.subject}\n來信內容：\n${q.body}\n\n知識庫資料：\n${refs.map((h) => `《${h.name}》${h.text}`).join('\n') || '（沒有找到相關資料）'}`,
+      instructions: replyRule(tone),
+      title: q.title,
+      level: LEVEL,
+      href: q.href,
+    }, (x, all) => onText(all), signal);
+    return { text: out.text.trim(), cites: [...new Set(refs.map((h) => h.name))] };
+  }
+  async function draftLive(it) {
+    if (ui.run) ui.run.ctrl.abort();
+    const d = dstate(it);
+    const ctrl = new AbortController();
+    const same = () => ui.run && ui.run.ctrl === ctrl;
+    const live = (fn) => { if (same() && cur() === it) fn(); };
+    ui.run = { ctrl };
+    const btn = $('[data-regen]');
+    btn.classList.remove('primary');
+    btn.innerHTML = `${ic('x')}停止`;
+    const ta = $('#draft');
+    ta.value = '';
+    ta.placeholder = 'AI 正在查知識庫並撰寫…';
+    updateCheck();
+    try {
+      const out = await askReply({
+        who: `${it.who}（${it.role}）`, subject: it.subject, body: plain(it.body),
+        title: `回覆：${it.subject}`, href: `客服回覆助理.html?sample=${it.id}`,
+      }, d.tone, (all) => {
+        d.text = all;
+        live(() => { ta.value = all; fit(); });
+      }, ctrl.signal);
+      d.text = out.text;
+      d.real = true;
+      d.edited = false;
+      d.cites = out.cites;
+    } catch (err) {
+      if (!same()) return; // 已經換成新的請求
+      if (err.name === 'AbortError') d.real = !!d.text;
+      else if (err.code === 'not_configured') { d.demo = true; d.text = it.drafts[d.tone][d.v]; }
+      else toast(err.message, 'alert');
+    }
+    if (!same()) return;
+    ui.run = null;
+    if (cur() === it) renderDetail();
+  }
+
+  // 貼上的來信：送出前先遮罩個資（和伺服器相同的規則，再加上電話、Email 與「王小明先生」這類稱呼）
+  const cleanPasted = (t) => {
+    const S = window.APP_SCAN;
+    return maskPII(S ? S.maskPII(t) : t)
+      .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '○○○')
+      .replace(/(?<!\d)0\d{1,2}[- ]?\d{3,4}[- ]?\d{4}(?!\d)/g, '○○○');
+  };
+  async function pasteLive() {
+    if (ui.run) { ui.run.ctrl.abort(); return; } // 產生中，按鈕是「停止」
+    const p = ui.paste;
+    const body = cleanPasted(p.body.trim());
+    if (!body) {
+      const err = $('#pErr');
+      err.textContent = '請先貼上來信內容';
+      err.hidden = false;
+      $('#pBody').setAttribute('aria-invalid', 'true');
+      $('#pBody').focus();
+      return;
+    }
+    const subject = cleanPasted(p.subj.trim());
+    const ctrl = new AbortController();
+    const same = () => ui.run && ui.run.ctrl === ctrl;
+    ui.run = { ctrl };
+    const btn = $('[data-pregen]');
+    btn.classList.remove('primary');
+    btn.innerHTML = `${ic('x')}停止`;
+    const ta = $('#draft');
+    ta.value = '';
+    ta.placeholder = 'AI 正在查知識庫並撰寫…';
+    updateCheck();
+    try {
+      const out = await askReply({
+        who: '（貼上的來信，請從內容判斷怎麼稱呼；看不出來就用「您好」開頭）',
+        subject: subject || '（沒有主旨）',
+        body,
+        title: `回覆：${subject || body.replace(/\s+/g, ' ').slice(0, 30)}`,
+        href: '客服回覆助理.html',
+      }, p.tone, (all) => {
+        p.text = all;
+        if (same() && ui.sel === PASTE) { ta.value = all; fit(); }
+      }, ctrl.signal);
+      p.text = out.text;
+      p.real = true;
+      p.edited = false;
+      p.cites = out.cites;
+    } catch (err) {
+      if (!same()) return; // 已經換成新的請求或離開這個畫面
+      if (err.name === 'AbortError') p.real = !!p.text;
+      else toast(err.code === 'not_configured' ? `L${LEVEL} 資料的 AI 模型尚未設定，暫時無法草擬回覆` : err.message, 'alert');
+    }
+    if (!same()) return;
+    ui.run = null;
+    if (ui.sel === PASTE) renderDetail();
+  }
+
+  let regenTimer;
+  function regen() {
+    const it = cur();
+    const box = $('#drBox');
+    const btn = $('[data-regen]');
+    if (ui.run) { ui.run.ctrl.abort(); return; } // 產生中，按鈕是「停止」
+    if (it && useAI(dstate(it))) { draftLive(it); return; }
+    if (!it || !box || box.classList.contains('loading')) return;
+    box.classList.add('loading');
+    box.setAttribute('aria-busy', 'true');
+    btn.disabled = true;
+    clearTimeout(regenTimer);
+    regenTimer = setTimeout(() => {
+      if (cur() !== it) return;
+      const d = dstate(it);
+      d.v = d.v ? 0 : 1;
+      d.text = it.drafts[d.tone][d.v];
+      d.edited = false;
+      box.classList.remove('loading');
+      box.removeAttribute('aria-busy');
+      btn.disabled = false;
+      setDraft(d.text);
+      toast('已重新產生草稿', 'refresh');
+    }, reduceMotion ? 0 : 600);
+  }
+
+  function setTone(tone) {
+    const it = cur();
+    if (!it || !it.drafts) return;
+    const d = dstate(it);
+    if (d.tone === tone) return;
+    const wasEdited = d.edited;
+    d.tone = tone;
+    if (useAI(d)) {
+      $$('[data-tone]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tone === tone));
+      if (d.real || ui.run) {
+        draftLive(it);
+        if (wasEdited) toast('正在用新語氣重寫，剛才的修改沒有保留', 'alert');
+      }
+      return;
+    }
+    d.text = it.drafts[tone][d.v];
+    d.edited = false;
+    $$('[data-tone]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tone === tone));
+    setDraft(d.text);
+    if (wasEdited) toast('已換成新語氣的草稿，剛才的修改沒有保留', 'alert');
+  }
+
+  /* ---------- 選取、送出、轉辦 ---------- */
+  function select(id, opts = {}) {
+    clearTimeout(regenTimer);
+    if (ui.run) { ui.run.ctrl.abort(); ui.run = null; }
+    ui.sel = id;
+    renderList();
+    renderDetail();
+    if (opts.show && narrow.matches) {
+      $('#ws').classList.add('show-detail');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      fit();
+      const h = $('#dTitle');
+      if (h && opts.focus !== false) h.focus({ preventScroll: true });
+    }
+  }
+
+  // 處理完一封後，焦點移到下一封的標題，畫面捲回詳情頂端
+  function goNext(id) {
+    select(id, { show: true });
+    const h = $('#dTitle');
+    if (h) h.focus({ preventScroll: true });
+    const top = $('#detail').getBoundingClientRect().top;
+    if (top < 60) window.scrollTo({ top: Math.max(0, window.scrollY + top - 76), behavior: smooth });
+  }
+
+  function nextTodo(fromId) {
+    const i = ITEMS.findIndex((x) => x.id === fromId);
+    for (let k = 1; k <= ITEMS.length; k++) {
+      const it = ITEMS[(i + k) % ITEMS.length];
+      if (statusOf(it) === 'todo') return it;
+    }
+    return null;
+  }
+
+  function send() {
+    const it = cur();
+    const ta = $('#draft');
+    if (!it || !ta) return;
+    const text = ta.value.trim();
+    if (!text) { toast('回覆內容是空的，請先寫好再送出', 'alert'); ta.focus(); return; }
+    saved.st[it.id] = 'done';
+    const d = dstate(it);
+    saved.sent[it.id] = { text, at: nowLabel(), by: ME, ...(d.real ? { cites: d.cites } : {}) };
+    save();
+    delete ui.drafts[it.id];
+    const next = nextTodo(it.id);
+    const done = LIVE ? `已標記 ${it.who} 為已回覆（範例信件，沒有真的寄出）` : `已送出給 ${it.who}`;
+    toast(next ? `${done}，接著處理下一封` : `${done}，待回覆的詢問都處理完了`, 'check');
+    goNext(next ? next.id : it.id);
+  }
+
+  function forward() {
+    const it = cur();
+    if (!it || !it.gap) return;
+    saved.st[it.id] = 'fwd';
+    saved.sent[it.id] = { at: nowLabel(), by: ME };
+    save();
+    const next = nextTodo(it.id);
+    toast(`${LIVE ? `已標記為轉給${it.gap.to}承辦人（範例信件，沒有真的轉出）` : `已轉給${it.gap.to}承辦人`}${next ? '，接著處理下一封' : ''}`, 'send');
+    goNext(next ? next.id : it.id);
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) { toast('瀏覽器不允許自動複製，請手動選取文字', 'alert'); ta.remove(); return; }
+      ta.remove();
+    }
+    toast(okMsg, 'check');
+  }
+
+  function resetDemo() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    saved = load();
+    ui.drafts = {};
+    ui.filter = 'all';
+    ui.q = '';
+    $('#find').value = '';
+    $('#ws').classList.remove('show-detail');
+    select(firstTodo().id);
+    window.scrollTo({ top: 0, behavior: smooth });
+    toast(LIVE ? '範例信件已恢復成待回覆' : '已重設示範資料', 'refresh');
+  }
+
+  // 語氣：已經有草稿時直接用新語氣重寫
+  function setPasteTone(tone) {
+    const p = ui.paste;
+    if (p.tone === tone) return;
+    p.tone = tone;
+    $$('[data-ptone]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ptone === tone));
+    if (!p.real && !ui.run) return;
+    const edited = p.real && p.edited;
+    if (ui.run) { ui.run.ctrl.abort(); ui.run = null; }
+    pasteLive();
+    if (edited) toast('正在用新語氣重寫，剛才的修改沒有保留', 'alert');
+  }
+  function clearPaste() {
+    if (ui.run) { ui.run.ctrl.abort(); ui.run = null; }
+    ui.paste = { ...blankPaste(), tone: ui.paste.tone };
+    renderDetail();
+    $('#pBody').focus();
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if ((n = el('.mail[data-id]'))) { select(n.dataset.id, { show: true }); return; }
+    if ((n = el('[data-paste]'))) {
+      select(PASTE, { show: true, focus: false });
+      const b = $('#pBody');
+      if (b) b.focus({ preventScroll: true });
+      return;
+    }
+    if ((n = el('[data-ptone]'))) { setPasteTone(n.dataset.ptone); return; }
+    if ((n = el('[data-pregen]'))) { pasteLive(); return; }
+    if ((n = el('[data-pclear]'))) { clearPaste(); return; }
+    if ((n = el('[data-filter]'))) { ui.filter = n.dataset.filter; renderList(); return; }
+    if ((n = el('[data-tone]'))) { setTone(n.dataset.tone); return; }
+    if ((n = el('[data-regen]'))) { regen(); return; }
+    if ((n = el('[data-send]'))) { send(); return; }
+    if ((n = el('[data-fwd]'))) { forward(); return; }
+    if ((n = el('[data-copy]'))) {
+      const ta = $('#draft');
+      if (ta && ta.value.trim()) copyText(ta.value, '已複製回覆內容');
+      else if (ta) toast('還沒有回覆內容可以複製', 'alert');
+      return;
+    }
+    if ((n = el('[data-copy-sent]'))) { const s = cur() && sentOf(cur()); if (s && s.text) copyText(s.text, '已複製回覆內容'); return; }
+    if ((n = el('[data-find]'))) {
+      const ta = $('#draft');
+      const i = ta ? ta.value.indexOf(n.dataset.find) : -1;
+      if (i < 0) return;
+      ta.focus();
+      ta.setSelectionRange(i, i + n.dataset.find.length);
+      return;
+    }
+    if ((n = el('[data-back]'))) {
+      $('#ws').classList.remove('show-detail');
+      const b = ui.sel === PASTE ? $('[data-paste]') : $(`.mail[data-id="${ui.sel}"]`);
+      if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); }
+      return;
+    }
+    if ((n = el('[data-reset]'))) { resetDemo(); return; }
+    if ((n = el('[data-toast-msg]'))) { toast(n.dataset.toastMsg); return; }
+    if ((n = el('[data-toast]'))) { e.preventDefault(); toast(`原型示意：「${n.dataset.toast}」頁面尚未製作`); }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'draft') {
+      const it = cur();
+      if (ui.sel === PASTE) { ui.paste.text = e.target.value; ui.paste.edited = true; }
+      else if (it && it.drafts) { const d = dstate(it); d.text = e.target.value; d.edited = true; }
+      fit();
+      updateCheck();
+    } else if (e.target.id === 'pSubj') {
+      ui.paste.subj = e.target.value;
+    } else if (e.target.id === 'pBody') {
+      ui.paste.body = e.target.value;
+      $('#pErr').hidden = true;
+      e.target.removeAttribute('aria-invalid');
+    } else if (e.target.id === 'find') {
+      ui.q = e.target.value;
+      renderList();
+    }
+  });
+
+  // 收件匣可用上下鍵移動
+  $('#mails').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const btns = $$('#mails .mail');
+    const i = btns.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const to = btns[Math.min(btns.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    to.focus();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.body.classList.remove('nav-open');
+  });
+
+  const onNarrow = () => { if (!narrow.matches) $('#ws').classList.remove('show-detail'); fit(); };
+  if (narrow.addEventListener) narrow.addEventListener('change', onNarrow); else if (narrow.addListener) narrow.addListener(onNarrow);
+  window.addEventListener('resize', fit);
+
+  // 深淺色
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+
+  // 手機選單
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  /* ---------- 接上伺服器時：收件匣還沒串接信箱，要講清楚 ---------- */
+  if (LIVE) {
+    $('.ph-title p').textContent = '依知識庫草擬學員、考生詢問的回覆，確認無誤後複製到信箱回覆。';
+    $('#ibTitle').nextElementSibling.hidden = true;
+    $('[data-paste]').hidden = false; // 真實來信用「貼上一封詢問」草擬回覆
+    $$('.stats .stat').slice(1).forEach((x) => { x.hidden = true; }); // 其餘是示範數字
+    const note = $('#liveNote');
+    note.hidden = false;
+    note.innerHTML = `${ic('alert')}<span>收件匣是範例信件，還沒串接真實信箱，不會真的寄出。要回覆真實來信，請按「貼上一封詢問」。${aiOn() ? '' : `L${LEVEL} 資料的 AI 模型也尚未設定，範例信件的草稿先用內建範例。`}</span>`;
+  }
+
+  /* ---------- 初始化：?sample=refund 等可直接打開指定詢問 ---------- */
+  const preset = byId(new URLSearchParams(location.search).get('sample'));
+  select((preset || firstTodo()).id, { show: !!preset, focus: false });
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

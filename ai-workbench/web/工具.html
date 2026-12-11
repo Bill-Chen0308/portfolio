@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工具 · AI 工作台</title>
+<meta name="description" content="AI 工作台：工具執行頁">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0;margin-right:auto}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.crumb .sep{opacity:.5}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:20px}
+
+/* ============ 共用元件 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s,opacity .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{opacity:.92;color:var(--on-accent)}
+.btn.sm{height:32px;padding:0 11px;font-size:12.5px}
+.btn:disabled,.btn.primary:disabled{background:var(--surface-3);border-color:transparent;color:var(--text-3);opacity:1;cursor:not-allowed}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--surface-3);color:var(--text-3);white-space:nowrap}
+.badge.beta{color:var(--beta);background:color-mix(in srgb,var(--beta) 13%,transparent)}
+.badge .ic{width:12px;height:12px}
+.l1{--lc:var(--l1)} .l2{--lc:var(--l2)} .l3{--lc:var(--l3)}
+.badge.lv{color:var(--lc);background:color-mix(in srgb,var(--lc) 11%,transparent)}
+.badges{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--surface-3);color:var(--text-2);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.has-undo{padding:9px 10px 9px 16px;min-height:40px}
+.toast.show.has-undo{pointer-events:auto}
+.toast button{margin-left:6px;padding:4px 10px;border-radius:8px;font-weight:700;color:var(--bg);background:color-mix(in srgb,var(--bg) 18%,transparent);flex:none}
+.scrim{display:none}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--border-2);border-radius:10px;padding:9px 11px;font-size:14px;background:var(--surface);outline:none}
+.field textarea{min-height:140px;resize:vertical;line-height:1.6}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}
+.empty{padding:48px 16px;text-align:center;color:var(--text-3);border:1.5px dashed var(--border-2);border-radius:16px}
+.back-link{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--accent)}
+.back-link:hover{text-decoration:underline}
+.beta-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--beta) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--beta) 28%,var(--border))}
+.beta-note > .ic{width:17px;height:17px;flex:none;color:var(--beta);margin-top:2px}
+.beta-note p{margin:0;font-size:13px;line-height:1.7;color:var(--text-2)}
+.beta-note b{color:var(--text)}
+.beta-note a{font-weight:600;color:var(--beta);text-decoration:underline;white-space:nowrap}
+.beta-note.warn{background:color-mix(in srgb,var(--warn) 9%,var(--surface));border-color:color-mix(in srgb,var(--warn) 28%,var(--border))}
+.beta-note.warn > .ic{color:var(--warn)}
+@keyframes fade{from{opacity:0}}
+
+/* ============ 工具執行：左邊表單、右邊結果 ============ */
+#page{display:flex;flex-direction:column;gap:16px;animation:fade .3s ease both}
+.ph-name{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.run-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0}
+.form{display:flex;flex-direction:column;gap:14px}
+.field-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.field-h label{margin:0;min-width:0}
+.opt{margin-left:6px;font-weight:500;color:var(--text-3)}
+.field-err,.field-msg{margin:6px 0 0;font-size:12.5px;line-height:1.5}
+.field-err{color:var(--err)}
+.field-msg{color:var(--text-3)}
+.field [aria-invalid="true"]{border-color:var(--err)}
+.form-act{display:flex;flex-direction:column;gap:8px}
+.form-act .btn{width:100%}
+/* 填入範例（和招生網頁產生的「試用範例」同一種樣式） */
+.samples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--text-3)}
+.samples button{padding:4px 10px;border-radius:7px;font-size:13px;color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);transition:background .15s;text-align:left}
+.samples button:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.guard-line{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:12.5px;color:var(--text-3);text-align:center}
+.guard-line .ic{width:14px;height:14px}
+
+.res{position:sticky;top:72px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 88px)}
+.res-h{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.res-h h2{margin:0;font-size:15px;font-weight:600}
+.res-state{font-size:12.5px;color:var(--text-3)}
+.res-act{display:flex;gap:8px;margin-left:auto}
+.res-body{flex:1;min-height:0;overflow-y:auto}
+.res-body .empty{padding:72px 16px}
+.res-foot{display:flex;flex-direction:column;gap:8px}
+.res-foot:empty{display:none}
+.res-note{display:flex;gap:7px;align-items:flex-start;margin:0;font-size:13px;line-height:1.6;color:var(--text-2)}
+.res-note .ic{width:15px;height:15px;flex:none;margin-top:3px;color:var(--text-3)}
+.res-note.warn .ic{color:var(--warn)}
+.res-note.err{color:var(--err)}
+.res-note.err .ic{color:var(--err)}
+.res-src{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:var(--text-3)}
+.res-src .tag{white-space:normal;font-weight:400}
+a.tag{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+a.tag:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.typing{display:inline-flex;gap:4px;padding:6px 0}
+.typing b{width:6px;height:6px;border-radius:50%;background:var(--text-3);animation:blink 1.2s infinite}
+.typing b:nth-child(2){animation-delay:.2s}
+.typing b:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+/* 結果內容（Markdown） */
+.md{font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.md > :first-child{margin-top:0}
+.md > :last-child{margin-bottom:0}
+.md h2{margin:20px 0 8px;font-size:17px;line-height:1.4}
+.md h3{margin:18px 0 6px;font-size:15px;line-height:1.4}
+.md h4{margin:14px 0 4px;font-size:14px;line-height:1.4}
+.md p{margin:0 0 10px}
+.md ul,.md ol{margin:0 0 10px;padding-left:22px}
+.md li{margin:3px 0}
+.md li > ul,.md li > ol{margin:3px 0 0}
+.md hr{margin:16px 0;border:0;border-top:1px solid var(--border)}
+.md blockquote{margin:0 0 10px;padding:2px 12px;border-left:3px solid var(--border-2);color:var(--text-2)}
+.md code{padding:1px 5px;border-radius:5px;background:var(--surface-3);font:12.5px/1.6 ui-monospace,Consolas,monospace}
+.md pre{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);overflow-x:auto;overflow-wrap:normal}
+.md pre code{padding:0;background:none}
+.md-table{margin:0 0 12px;border:1px solid var(--border);border-radius:10px;overflow-x:auto;overflow-wrap:normal}
+.md table{width:100%;border-collapse:collapse;font-size:13.5px}
+.md th{padding:8px 12px;text-align:left;font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+.md td{min-width:72px;padding:8px 12px;vertical-align:top;border-bottom:1px solid var(--border)}
+.md tbody tr:last-child td{border-bottom:0}
+
+/* ============ 響應式 ============ */
+@media (max-width:1024px){
+  .run-grid{grid-template-columns:minmax(0,1fr)}
+  .res{position:static;max-height:none}
+  .res-body{overflow:visible}
+  .res-body .empty{padding:40px 16px}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .content{padding:4px 16px 32px;gap:16px}
+  .res-act{width:100%;margin-left:0}
+  .res-act .btn{flex:1}
+}
+@media (max-width:560px){
+  .crumb .far{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+/* 送出前的個資提醒（與 AI 對話助理相同） */
+dialog{border:0;border-radius:18px;padding:0;width:min(480px,calc(100% - 32px));background:var(--surface);color:var(--text);box-shadow:var(--shadow-md)}
+dialog::backdrop{background:rgba(20,18,14,.45)}
+.dlg{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{margin:0;font-size:18px}
+.dlg .sub{margin:-8px 0 0;color:var(--text-3);font-size:13px}
+.dlg-warn{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 30%,var(--border));font-size:13px;line-height:1.65}
+.dlg-warn p{margin:0}
+.dlg-warn p + p{margin-top:6px}
+.pii-hits{font-family:"JetBrains Mono",Consolas,monospace;font-size:12.5px;color:var(--text-2);overflow-wrap:anywhere}
+.dlg-note{margin:0;font-size:12.5px;line-height:1.55;color:var(--text-3)}
+.dlg-act{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:4px}
+.sch-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+/* 調整版本（依主管建議，原型展示版才有）：怎麼開始、自動帶入、接著做、常用流程、放進資料夾 */
+.start-mode{display:flex;gap:4px;padding:3px;border-radius:11px;background:var(--surface-3)}
+.start-mode button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:4px 8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--text-3)}
+.start-mode button .ic{width:15px;height:15px;flex:none}
+.start-mode button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.auto{display:flex;flex-direction:column;gap:10px}
+.auto-drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px;border:1.5px dashed var(--border-2);border-radius:12px;text-align:center;font-size:13px;line-height:1.6;color:var(--text-3)}
+.auto-drop b{color:var(--text);font-size:14px}
+.auto-drop.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.auto-h{margin:0;font-size:13.5px;line-height:1.6;color:var(--text-2)}
+.auto-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.auto-list li{padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2)}
+.auto-list .k{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.auto-list .v{margin-top:2px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:4.9em;overflow:hidden}
+.auto-list .src{margin-top:2px;font-size:12px;color:var(--text-3)}
+.auto-list li.miss{border-color:color-mix(in srgb,var(--warn) 35%,var(--border));background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.badge.found{color:var(--ok);background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.badge.todo{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.auto-act{display:flex;gap:8px;flex-wrap:wrap}
+.field-msg.todo{color:var(--warn);font-weight:600}
+.next{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-2)}
+.next button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2);transition:border-color .15s,color .15s}
+.next button:hover{border-color:var(--accent);color:var(--text)}
+.flow-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:st}
+.flow-steps li{display:flex;align-items:center;gap:8px;font-size:13.5px;line-height:1.5}
+.flow-steps li::before{counter-increment:st;content:counter(st);width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 11.5px Inter,sans-serif;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.flow-steps .t{flex:1;min-width:0}
+.flow-steps .t small{display:block;color:var(--text-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flow-steps label{display:inline-flex!important;align-items:center;gap:5px;margin:0!important;font-size:12.5px!important;font-weight:500!important;color:var(--text-2)!important;white-space:nowrap;cursor:pointer}
+.flow-steps input{width:16px;height:16px;accent-color:var(--accent)}
+.put-list{display:flex;flex-direction:column;gap:6px}
+.put-list button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);text-align:left;font-size:14px}
+.put-list button small{display:block;font-size:12px;color:var(--text-3)}
+.put-list button[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.put-list .ic{width:17px;height:17px;color:var(--text-3);flex:none}
+@media (max-width:520px){.sch-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.6A2 2 0 0 0 6.1 21.5h11.8a2 2 0 0 0 1.7-2.9L14 9V3"/><path d="M7.2 15h9.6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-bars2" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M14.8 7.6a6 6 0 1 1-7.2 7.2"/><path d="M9 6.5v5M7.5 8h2.25a1.25 1.25 0 0 1 0 2.5"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html" class="active"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user"><span class="avatar">小</span><span><b>王小明</b><small>培訓發展部 · 專員</small></span></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a class="far" href="index.html">首頁</a><span class="sep far">/</span><a href="全部工具.html">全部工具</a><span class="sep">/</span><b id="crumbName">工具</b></nav>
+      <button class="icon-btn" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色"><svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg></button>
+    </header>
+
+    <main class="content">
+      <!-- 打不開工具時（靜態開啟、找不到工具） -->
+      <div class="empty" id="gone" hidden><span id="goneText"></span><br><a class="back-link" href="全部工具.html">回到全部工具</a></div>
+
+      <div id="page" hidden>
+        <section class="page-h">
+          <div class="ph-title">
+            <span class="ph-ic" id="toolIc"></span>
+            <div>
+              <div class="ph-name"><h1 id="toolName"></h1><span class="badges" id="toolBadges"></span></div>
+              <p id="toolIntro"></p>
+            </div>
+          </div>
+          <a class="btn" id="reportBtn" href="全部工具.html" hidden><svg class="ic"><use href="#i-send"/></svg>回報問題</a>
+        </section>
+
+        <div class="beta-note" id="betaNote" hidden><svg class="ic"><use href="#i-flask"/></svg><p><b>試用中</b>：結果可能有誤，重要內容請人工核對；有問題請按右上角「回報問題」。</p></div>
+        <div class="beta-note warn" id="blockNote" role="status" hidden><svg class="ic"><use href="#i-alert"/></svg><p id="blockText"></p></div>
+
+        <div class="run-grid">
+          <form class="panel form" id="form" novalidate>
+            <div class="start-mode" id="startMode" role="radiogroup" aria-label="怎麼開始" hidden>
+              <button type="button" role="radio" aria-checked="false" data-mode="upload"><svg class="ic"><use href="#i-upload"/></svg>上傳資料，自動帶入</button>
+              <button type="button" role="radio" aria-checked="true" data-mode="self"><svg class="ic"><use href="#i-pen"/></svg>自行填寫</button>
+            </div>
+            <div class="beta-note" id="flowNote" hidden><svg class="ic"><use href="#i-bookmark"/></svg><p></p></div>
+            <div class="auto" id="autoBox" hidden></div>
+            <input type="file" id="autoIn" hidden>
+            <div class="samples" id="samples" hidden></div>
+            <div class="form" id="fields"></div>
+            <input type="file" id="fileIn" accept=".pdf,.docx,.txt,.md,.csv,.tsv,.json,.log" hidden>
+            <div class="form-act">
+              <button class="btn primary" id="runBtn" type="submit"></button>
+              <button class="btn" id="stopBtn" type="button" hidden><svg class="ic"><use href="#i-stop"/></svg>停止</button>
+              <button class="btn" id="schBtn" type="button" hidden><svg class="ic"><use href="#i-calendar"/></svg>定期執行</button>
+              <p class="guard-line" id="guard" hidden><svg class="ic"><use href="#i-lock"/></svg><span id="guardText">這個工具用雲端模型，只能放公開資料</span></p>
+            </div>
+          </form>
+
+          <section class="panel res" id="res" aria-label="結果">
+            <div class="res-h">
+              <h2>結果</h2>
+              <span class="res-state" id="resState" role="status"></span>
+              <div class="res-act">
+                <button class="btn" id="copyBtn" type="button" disabled><svg class="ic"><use href="#i-copy"/></svg>複製結果</button>
+                <button class="btn" id="dlBtn" type="button" disabled><svg class="ic"><use href="#i-download"/></svg>下載 Word</button>
+                <button class="btn" id="flowBtn" type="button" disabled hidden><svg class="ic"><use href="#i-bookmark"/></svg>存成常用流程</button>
+              </div>
+            </div>
+            <div class="res-body" id="resBody"></div>
+            <div class="res-foot" id="resFoot"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 送出前的個資提醒：L1、L2 工具發現疑似個資時出現 -->
+<dialog id="piiDlg" aria-labelledby="piiTitle">
+  <div class="dlg">
+    <h2 id="piiTitle">內容可能有個資</h2>
+    <p class="sub" id="piiSub"></p>
+    <div class="dlg-warn" id="piiFound"></div>
+    <p class="dlg-note">個資屬於 L3 機密資料。遮罩會把這些內容換成「［身分證字號］」這類文字，AI 仍看得懂前後文。</p>
+    <div class="dlg-act"><button class="btn" type="button" data-pii="edit">回去修改</button><button class="btn" type="button" data-pii="raw">不是個資，照原文送出</button><button class="btn primary" type="button" data-pii="mask">遮罩後送出</button></div>
+  </div>
+</dialog>
+
+<!-- 調整版本（原型展示版才有，依主管建議）：存成常用流程 -->
+<dialog id="flowDlg" aria-labelledby="flowTitle">
+  <form class="dlg" id="flowForm" method="dialog">
+    <h2 id="flowTitle">存成常用流程</h2>
+    <p class="sub">把這次的做法存起來，下次只要填會變動的資料，不用重新交代整套做法。</p>
+    <div class="field"><label for="flowName">名稱</label><input id="flowName" type="text" maxlength="40" autocomplete="off" required></div>
+    <div class="field"><label>做法（取消勾選的，以後固定用這次填的內容）</label><ol class="flow-steps" id="flowSteps"></ol></div>
+    <p class="dlg-note">存好後，可以在 Prompt 範本庫的「常用流程」和 AI 對話助理的「工具與範本」找到。</p>
+    <div class="dlg-act"><button class="btn" type="button" data-flow-cancel>取消</button><button class="btn primary" type="submit">存起來</button></div>
+  </form>
+</dialog>
+
+<!-- 調整版本：結果放進工作資料夾 -->
+<dialog id="putDlg" aria-labelledby="putTitle">
+  <form class="dlg" id="putForm" method="dialog">
+    <h2 id="putTitle">放進工作資料夾</h2>
+    <p class="sub">這份結果會加進資料夾的檔案和「最新成果」，之後在這個資料夾的對話，AI 都會參考。</p>
+    <div class="put-list" id="putList" role="radiogroup" aria-label="選擇資料夾"></div>
+    <div class="dlg-act"><button class="btn" type="button" data-put-cancel>取消</button><button class="btn primary" type="submit">放進去</button></div>
+  </form>
+</dialog>
+
+<!-- 調整版本（原型展示版才有，參考 WorkBuddy 的自動化）：定期執行 -->
+<dialog id="schDlg" aria-labelledby="schTitle">
+  <form class="dlg" id="schForm" method="dialog">
+    <h2 id="schTitle">定期執行</h2>
+    <p class="sub">固定時間用現在填的內容自動執行，結果會放進歷史紀錄並通知你。</p>
+    <div class="field"><label for="schName">名稱</label><input id="schName" type="text" maxlength="40" autocomplete="off"></div>
+    <div class="sch-row">
+      <div class="field"><label for="schFreq">頻率</label><select id="schFreq"><option value="day">每天</option><option value="week">每週</option><option value="month">每月</option></select></div>
+      <div class="field" id="schDayBox"><label for="schDay">哪一天</label><select id="schDay"></select></div>
+      <div class="field"><label for="schTime">時間</label><input id="schTime" type="time" value="08:30" required></div>
+    </div>
+    <p class="dlg-note">展示版示意：正式平台要部署在機構內伺服器後才能定期執行，現在只會加進歷史紀錄的「定期執行」清單。</p>
+    <div class="dlg-act"><button class="btn" type="button" data-sch-cancel>取消</button><button class="btn primary" type="submit">建立</button></div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const LV = { 1: 'L1 公開', 2: 'L2 內部', 3: 'L3 機密' };
+  const ICONS = {
+    'GEN-05': 'database', 'IT-02': 'shield', 'IT-03': 'chart', 'FIN-01': 'bulb', 'FIN-02': 'cap', 'PUB-01': 'trend', 'PUB-02': 'bell', 'PUB-03': 'users',
+    'INT-01': 'globe', 'PR-01': 'megaphone', 'PR-02': 'refresh', 'EXM-02': 'clipboard', 'EXM-03': 'pen', 'EXM-04': 'calendar', 'EXM-05': 'bars2',
+    'EDU-01': 'coins', 'CAR-01': 'briefcase',
+  };
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  // undo：有傳時多一個「復原」按鈕（和歷史紀錄的刪除通知相同），通知也停留久一點；label 可以換成其他動作（例如「查看」）
+  function toast(msg, icon = 'check', undo = null, label = '復原') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${esc(msg)}</span>${undo ? `<button type="button" id="undoBtn">${esc(label)}</button>` : ''}`;
+    el.classList.toggle('has-undo', !!undo);
+    el.classList.add('show');
+    if (undo) $('#undoBtn').onclick = () => { undo(); el.classList.remove('show'); };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 5000 : 2600);
+  }
+
+  /* ---------- Markdown：先跳脫 HTML，再轉換標題、條列、表格、粗體與程式碼 ---------- */
+  const HEAD = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+  const FENCE = /^\s*(```|~~~)/;
+  const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+  const QUOTE = /^\s*&gt;\s?/;
+  const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  const inline = (s) => s.split(/(`[^`]+`)/).map((p, i) => (i % 2 ? `<code>${p.slice(1, -1)}</code>` : p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'))).join('');
+  const cells = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+  const isTable = (a, b) => a.includes('|') && b !== undefined && b.includes('|') && TABLE_SEP.test(b);
+  const isBlock = (l, next) => HEAD.test(l) || FENCE.test(l) || RULE.test(l) || QUOTE.test(l) || LIST.test(l) || isTable(l, next);
+
+  function list(lines, start) {
+    const open = []; // 巢狀層級：{ indent, tag }
+    const close = () => `</li></${open.pop().tag}>`;
+    let html = '';
+    let i = start;
+    for (; i < lines.length; i += 1) {
+      const m = RULE.test(lines[i]) ? null : lines[i].match(LIST);
+      if (!m) {
+        // 項目之間的空行、縮排的續行都算同一個清單
+        if (!lines[i].trim() && LIST.test(lines[i + 1] || '')) continue;
+        if (/^\s{2,}\S/.test(lines[i])) { html += `<br>${inline(lines[i].trim())}`; continue; }
+        break;
+      }
+      const indent = m[1].length;
+      const tag = /\d/.test(m[2]) ? 'ol' : 'ul';
+      const from = tag === 'ol' && parseInt(m[2], 10) !== 1 ? ` start="${parseInt(m[2], 10)}"` : '';
+      while (open.length > 1 && indent < open.at(-1).indent) html += close();
+      const top = open.at(-1);
+      if (top && indent <= top.indent && top.tag === tag) html += '</li><li>';
+      else {
+        if (top && indent <= top.indent) html += close();
+        html += `<${tag}${from}><li>`;
+        open.push({ indent, tag });
+      }
+      html += inline(m[3]);
+    }
+    while (open.length) html += close();
+    return [html, i];
+  }
+
+  function md(src) {
+    const lines = esc(src).replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      let m;
+      if (!l.trim()) {
+        i += 1;
+      } else if ((m = l.match(FENCE))) {
+        const code = [];
+        for (i += 1; i < lines.length && !lines[i].trim().startsWith(m[1]); i += 1) code.push(lines[i]);
+        i += 1;
+        out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      } else if ((m = l.match(HEAD))) {
+        const n = Math.min(m[1].length + 1, 4); // 頁面的 h1 是工具名稱，結果從 h2 開始
+        out.push(`<h${n}>${inline(m[2])}</h${n}>`);
+        i += 1;
+      } else if (RULE.test(l)) {
+        out.push('<hr>');
+        i += 1;
+      } else if (isTable(l, lines[i + 1])) {
+        const head = cells(l);
+        const rows = [];
+        for (i += 2; i < lines.length && lines[i].trim() && lines[i].includes('|'); i += 1) rows.push(cells(lines[i]));
+        out.push(`<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${head.map((h, n) => `<td>${inline(r[n] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      } else if (QUOTE.test(l)) {
+        const q = [];
+        for (; i < lines.length && QUOTE.test(lines[i]); i += 1) q.push(inline(lines[i].replace(QUOTE, '')));
+        out.push(`<blockquote>${q.join('<br>')}</blockquote>`);
+      } else if (LIST.test(l)) {
+        const [html, next] = list(lines, i);
+        out.push(html);
+        i = next;
+      } else {
+        const p = [];
+        for (; i < lines.length && lines[i].trim() && (!p.length || !isBlock(lines[i], lines[i + 1])); i += 1) p.push(inline(lines[i].trim()));
+        out.push(`<p>${p.join('<br>')}</p>`);
+      }
+    }
+    return out.join('');
+  }
+
+  /* ---------- 表單 ---------- */
+  const code = new URLSearchParams(location.search).get('code') || '';
+  // 原型展示版：沒有伺服器，工具設定、範例與示範結果由 build-demo 產生的 tool-demo.js 內建，不會送給 AI
+  const DEMO = !window.AIWB && window.APP_TOOL_DEMO ? window.APP_TOOL_DEMO : null;
+  let picked = -1; // 展示版：最後填入的範例，送出時顯示它的示範結果
+  // 調整版本（原型展示版才有）：上傳資料自動帶入、接著做、存成常用流程、放進工作資料夾、從對話帶過來。原本版本（APP_V1）與正式平台不顯示
+  const V2 = !!DEMO && !window.APP_V1;
+  let cfg = null;
+  let target = null; // 上傳檔案的文字放進哪個欄位
+  let fileName = '';
+  let canRun = true;
+
+  function gone(msg) {
+    $('#goneText').textContent = msg;
+    $('#gone').hidden = false;
+  }
+  function block(msg) {
+    canRun = false;
+    $('#samples').hidden = true; // 不能使用時，填了範例也送不出去
+    $('#schBtn').hidden = true;
+    $('#startMode').hidden = true;
+    $('#autoBox').hidden = true;
+    $('#blockText').textContent = msg;
+    $('#blockNote').hidden = false;
+    $('#runBtn').disabled = true;
+  }
+  // L3 只走地端模型，要等地端模型上線；L1、L2 是模型還沒設定
+  const modelMsg = (lv) => (lv === 3 ? '這個工具要等地端模型上線才能使用'
+    : AIWB.ai[lv] && AIWB.ai[lv].provider === 'local' ? '這個工具要用機構內模型，模型還沒設定，請洽資訊部' : '這個工具要用的 AI 模型還沒設定，請洽資訊部');
+
+  function fieldHTML(f, marks) {
+    const id = `f-${f.key}`;
+    const hint = esc(f.placeholder || '');
+    const input = f.kind === 'area' ? `<textarea id="${id}" placeholder="${hint}"></textarea>`
+      : f.kind === 'select' ? `<select id="${id}">${f.options.map((o) => `<option>${esc(o)}</option>`).join('')}</select>`
+      : `<input id="${id}" type="text" placeholder="${hint}" autocomplete="off">`;
+    return `<div class="field" data-field="${esc(f.key)}">
+      <div class="field-h"><label for="${id}">${esc(f.label)}${marks && !f.required ? '<span class="opt">選填</span>' : ''}</label>${f === target ? `<button class="btn sm" id="upBtn" type="button">${ic('upload')}<span>上傳檔案</span></button>` : ''}</div>
+      ${input}
+      <p class="field-err" hidden></p><p class="field-msg" hidden></p>
+    </div>`;
+  }
+  const fieldBox = (f) => $(`[data-field="${f.key}"]`);
+  const inputOf = (f) => $('textarea,input,select', fieldBox(f));
+  function fieldErr(box, msg) {
+    const el = $('.field-err', box);
+    const input = $('textarea,input,select', box);
+    el.textContent = msg;
+    el.hidden = !msg;
+    if (msg) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  function renderTool() {
+    const { tool, fields } = cfg;
+    document.title = `${tool.name} · AI 工作台`;
+    $('#crumbName').textContent = tool.name;
+    $('#toolIc').innerHTML = ic(ICONS[tool.code] || 'sparkles');
+    $('#toolName').textContent = tool.name;
+    $('#toolBadges').innerHTML = `${tool.status === 'beta' ? '<span class="badge beta">Beta</span>' : ''}<span class="badge lv l${tool.lv}">${tool.lv === 3 ? ic('lock') : ''}${LV[tool.lv]}</span>`;
+    $('#toolIntro').textContent = cfg.intro;
+    $('#betaNote').hidden = tool.status !== 'beta';
+    // L1、L2 工具在語音服務設定好時，也可以上傳錄音檔
+    $('#fileIn').accept = `.pdf,.docx,.txt,.md,.csv,.tsv,.json,.log${window.AIWB && AIWB.speech.ready && tool.lv <= AIWB.speech.maxLevel ? `,${AIWB.audioAccept}` : ''}`;
+    // 回報問題：直接打開全部工具的回報表單，不用再點一次
+    const report = `全部工具.html?tool=${encodeURIComponent(tool.code)}&report=1`;
+    $('#reportBtn').href = report;
+    $('#reportBtn').hidden = tool.status === 'plan';
+    // 用雲端模型時提醒能放什麼：L1 只能放公開資料；L2 經資安單位同意走雲端，仍不能放個資或機密
+    const onCloud = window.AIWB && AIWB.ai[tool.lv] && AIWB.ai[tool.lv].cloud; // 展示版不顯示：沒有接任何模型
+    $('#guard').hidden = !(onCloud && tool.lv <= 2);
+    if (onCloud && tool.lv === 2) $('#guardText').textContent = `這個工具${AIWB.where(2)}，不要放個資或機密資料`;
+
+    // 上傳的文字優先放進提示寫著「上傳」的欄位（例如課程 AI 助教的逐字稿），其他放第一個多行欄位
+    const areas = fields.filter((f) => f.kind === 'area');
+    target = cfg.file ? areas.find((f) => (f.placeholder || '').includes('上傳')) || areas[0] || null : null;
+    // 全部都選填時不標「選填」，送出時檢查至少填一項
+    const marks = fields.some((f) => f.required && f.kind !== 'select');
+    $('#fields').innerHTML = fields.map((f) => fieldHTML(f, marks)).join('');
+    // 填入範例：不知道該貼什麼的同仁，先看一份填好的樣子（工具不能使用時 block() 會藏起來）
+    const exs = window.APP_V1 ? [] : cfg.examples || []; // 原型展示版的「原本版本」沒有範例（參考 WorkBuddy 之後才加）
+    $('#samples').innerHTML = exs.length ? `<span>不知道怎麼填？填入範例：</span>${exs.map((x, i) => `<button type="button" data-example="${i}">${esc(x.label)}</button>`).join('')}` : '';
+    $('#samples').hidden = !exs.length;
+    $('#schBtn').hidden = !(DEMO && !window.APP_V1); // 定期執行：調整版本的展示版才有（正式平台要部署在機構內伺服器後才能做）
+    $('#startMode').hidden = !V2; // 怎麼開始：上傳資料自動帶入／自行填寫
+    $('#flowBtn').hidden = !V2; // 存成常用流程
+    $('#runBtn').innerHTML = `${ic('arrow')}${esc(cfg.run)}`;
+    resetResult();
+    $('#page').hidden = false;
+
+    if (tool.status === 'plan') block('這個工具還在規劃中，還不能使用');
+    else if (window.AIWB && !AIWB.aiReady(tool.lv)) block(modelMsg(tool.lv));
+  }
+
+  /* ---------- 填入範例 ---------- */
+  // 範例內容是虛構的（server/tools-config.js）；蓋掉同仁已經填的內容時，可以按「復原」拿回來
+  function fillExample(i) {
+    const x = cfg.examples && cfg.examples[i];
+    if (!x) return;
+    const msg = target ? $('.field-msg', fieldBox(target)) : null;
+    const before = { values: cfg.fields.map((f) => inputOf(f).value), fileName, picked, msg: msg && !msg.hidden ? msg.textContent : '' };
+    const had = cfg.fields.some((f, n) => f.kind !== 'select' && before.values[n].trim());
+    cfg.fields.forEach((f) => {
+      inputOf(f).value = x.fields[f.key] ?? (f.kind === 'select' ? f.options[0] : '');
+      fieldErr(fieldBox(f), '');
+    });
+    fileName = '';
+    picked = i;
+    if (msg) msg.hidden = true;
+    toast(`已填入範例（內容是虛構的），可以修改後按「${cfg.run}」`, 'check', had ? () => {
+      cfg.fields.forEach((f, n) => { inputOf(f).value = before.values[n]; });
+      fileName = before.fileName;
+      picked = before.picked;
+      if (msg && before.msg) { msg.textContent = before.msg; msg.hidden = false; }
+    } : null);
+  }
+
+  /* ---------- 上傳檔案 ---------- */
+  async function readFile(file) {
+    const box = fieldBox(target);
+    const ta = inputOf(target);
+    const btn = $('#upBtn');
+    const msg = $('.field-msg', box);
+    fieldErr(box, '');
+    msg.hidden = true;
+    btn.disabled = true;
+    const audio = AIWB.audioExt.test(file.name);
+    $('span', btn).textContent = audio ? '轉文字中…' : '讀取中…';
+    try {
+      let out;
+      if (audio) {
+        // 錄音檔送雲端語音服務轉成逐字稿：只給 L1、L2 的工具
+        if (!AIWB.speech.ready) throw new Error('語音轉文字還沒設定，請洽平台管理員');
+        if (cfg.tool.lv > AIWB.speech.maxLevel) throw new Error(`這個工具是 L${cfg.tool.lv}。${AIWB.speechBlocked(cfg.tool.lv)}`);
+        if (file.size > 200 * 1048576) throw new Error('錄音檔超過 200 MB（約 2 小時），請分段後再上傳');
+        msg.textContent = '正在把錄音轉成文字，長的錄音要幾分鐘…';
+        msg.hidden = false;
+        out = await AIWB.upload('/speech/transcribe', file, { level: cfg.tool.lv });
+      } else out = await AIWB.upload('/files/extract', file);
+      ta.value = ta.value.trim() ? `${ta.value.trimEnd()}\n\n${out.text}` : out.text;
+      fileName = out.name;
+      msg.textContent = audio ? `已把「${out.name}」轉成逐字稿（約 ${out.minutes} 分鐘，${out.chars.toLocaleString()} 字）` : `已讀入「${out.name}」，共 ${out.chars.toLocaleString()} 字`;
+      msg.hidden = false;
+    } catch (err) {
+      msg.hidden = true;
+      fieldErr(box, err instanceof TypeError ? '連不上伺服器，請再試一次' : err.message);
+    }
+    btn.disabled = false;
+    $('span', btn).textContent = '上傳檔案';
+  }
+
+  /* ---------- 結果 ---------- */
+  const res = { text: '', timer: 0, running: false };
+  const DOTS = '<div class="typing" aria-hidden="true"><b></b><b></b><b></b></div>';
+
+  function paint() {
+    clearTimeout(res.timer);
+    res.timer = 0;
+    const box = $('#resBody');
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    box.innerHTML = `${res.text ? `<div class="md">${md(res.text)}</div>` : ''}${res.running ? DOTS : ''}`;
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  }
+  function resetResult() {
+    res.text = '';
+    $('#resBody').innerHTML = `<div class="empty">按「${esc(cfg.run)}」後，結果會顯示在這裡</div>`;
+    $('#resFoot').innerHTML = '';
+    $('#resState').textContent = '';
+    $('#copyBtn').disabled = true;
+    $('#dlBtn').disabled = true;
+    $('#flowBtn').disabled = true;
+  }
+  const note = (kind, icon, msg) => $('#resFoot').insertAdjacentHTML('beforeend', `<p class="res-note ${kind}">${ic(icon)}<span>${esc(msg)}</span></p>`);
+  // 出處清單：有網址的（政府資料開放平臺）可以點開原始資料集
+  const srcTag = (s) => (/^https:\/\/data\.gov\.tw\//.test(s.url || '')
+    ? `<a class="tag" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.space || '')}">${esc(s.name)}</a>`
+    : `<span class="tag">${esc(s.name)}</span>`);
+  const srcList = (label, list) => $('#resFoot').insertAdjacentHTML('beforeend', `<div class="res-src">${esc(label)}${list.map(srcTag).join('')}</div>`);
+  function setRunning(on) {
+    res.running = on;
+    $('#runBtn').hidden = on;
+    $('#stopBtn').hidden = !on;
+    $('#res').setAttribute('aria-busy', on);
+    $('#copyBtn').disabled = on || !res.text;
+    $('#dlBtn').disabled = on || !res.text;
+    $('#flowBtn').disabled = on || !res.text;
+  }
+
+  function showDone(r) {
+    $('#resState').textContent = '完成';
+    if (r.truncated) note('warn', 'alert', '內容太長，AI 沒有寫完，結果不完整');
+    const srcs = [...new Map((r.sources || []).map((s) => [s.name, s])).values()];
+    if (srcs.length) srcList('參考資料', srcs);
+    else if (cfg.space) note('warn', 'alert', '知識庫裡沒有找到相關文件，或你沒有這個知識空間的權限，這次回答沒有引用文件');
+  }
+
+  let ctrl = null;
+  async function run(e) {
+    e.preventDefault();
+    if (ctrl || !canRun || !checkForm()) return;
+    const fields = Object.fromEntries(cfg.fields.map((f) => [f.key, inputOf(f).value]));
+    if (DEMO) { demoRun(fields); return; }
+    const first = cfg.fields.find((f) => f.kind !== 'select' && fields[f.key].trim());
+    if (target && !fields[target.key].trim()) fileName = '';
+    const title = fileName || fields[first.key].trim().split('\n')[0].slice(0, 40);
+
+    // 送出前的安全掃描（規則和伺服器共用）：金鑰、密碼直接擋；L1、L2 工具發現個資先問
+    const S = window.APP_SCAN;
+    if (S) {
+      const found = cfg.fields.map((f) => [f, S.scan(fields[f.key])]);
+      const bad = found.find(([, r]) => r.secret.length);
+      if (bad) {
+        fieldErr(fieldBox(bad[0]), `這裡有金鑰或密碼（${S.count(bad[1].secret)}），為了資安不能送出，請刪掉後再試`);
+        inputOf(bad[0]).focus();
+        return;
+      }
+      const pii = cfg.tool.lv >= 3 ? [] : found.flatMap(([f, r]) => r.pii.map((h) => ({ ...h, where: f.label })));
+      if (pii.length) { askPII(pii, fields, title); return; }
+    }
+    start(fields, title);
+  }
+
+  // 個資提醒：遮罩後送出、照原文送出（伺服器會留稽核）或回去修改
+  let piiWait = null;
+  function askPII(hits, fields, title) {
+    const S = window.APP_SCAN;
+    piiWait = { fields, title, where: hits[0].where };
+    $('#piiSub').textContent = `這個工具是 L${cfg.tool.lv}，內容會送到${AIWB.model(cfg.tool.lv)}。`;
+    $('#piiFound').innerHTML = `<p><b>發現：</b>${esc(S.count(hits))}</p>
+      <p class="pii-hits">${hits.slice(0, 4).map((h) => `${esc(S.hide(h.value))}（${esc(h.where)}）`).join('、')}${hits.length > 4 ? ` 等 ${hits.length} 處` : ''}</p>`;
+    $('#piiDlg').showModal();
+    $('#piiDlg [data-pii="mask"]').focus();
+  }
+  $('#piiDlg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pii]');
+    if (!b || !piiWait) return;
+    const { fields, title, where } = piiWait;
+    piiWait = null;
+    $('#piiDlg').close();
+    if (b.dataset.pii === 'mask') {
+      const S = window.APP_SCAN;
+      const masked = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, S.maskPII(v)]));
+      cfg.fields.forEach((f) => { if (f.kind !== 'select') inputOf(f).value = masked[f.key]; }); // 表單也換成遮罩後的內容
+      toast('已遮罩個資後送出', 'lock');
+      start(masked, S.maskPII(title));
+    } else if (b.dataset.pii === 'raw') start(fields, title);
+    else {
+      const f = cfg.fields.find((x) => x.label === where);
+      if (f) inputOf(f).focus();
+    }
+  });
+  $('#piiDlg').addEventListener('cancel', () => { piiWait = null; });
+
+  async function start(fields, title) {
+    const me = new AbortController();
+    ctrl = me;
+    resetResult();
+    setRunning(true);
+    paint();
+    $('#resState').textContent = 'AI 處理中…';
+    if (matchMedia('(max-width:1024px)').matches) $('#res').scrollIntoView({ block: 'start' });
+    try {
+      const r = await AIWB.stream(`/tools/${encodeURIComponent(code)}/run`, { fields, title }, (delta, all) => {
+        res.text = all;
+        if (!res.timer) res.timer = setTimeout(paint, 80);
+      }, me.signal);
+      res.text = r.text;
+      if (r.runId) {
+        if (r.text) showDone(r);
+        else note('err', 'alert', 'AI 沒有回傳內容，請再試一次');
+      } else {
+        // 串流沒有收到結束訊號：伺服器沒有存下這次結果
+        $('#resState').textContent = '';
+        note('err', 'alert', '連線中斷，結果可能不完整，也沒有存進歷史紀錄');
+      }
+    } catch (err) {
+      $('#resState').textContent = '';
+      if (me.signal.aborted) {
+        $('#resState').textContent = '已停止';
+        if (res.text) note('', 'info', '這次的結果沒有存進歷史紀錄');
+      } else if (err.code === 'not_configured') {
+        block(modelMsg(cfg.tool.lv));
+      } else {
+        note('err', 'alert', err.code ? err.message : '連線中斷，請再試一次');
+        if (err.links?.length) srcList('資料集', err.links);
+      }
+    }
+    ctrl = null;
+    setRunning(false);
+    if (res.text) paint();
+    else if (!$('#resFoot').children.length) resetResult();
+    else $('#resBody').innerHTML = '';
+  }
+
+  // 展示版：顯示最後填入的範例的示範結果（一段一段出現，和正式平台的樣子相同），不會送給 AI
+  async function demoRun(fields) {
+    // 原本版本沒有範例按鈕：不管填什麼，都顯示第一份示範結果，並說明不是依填的內容產生的
+    const v1 = !!window.APP_V1;
+    const x = cfg.examples && cfg.examples[v1 ? 0 : picked];
+    resetResult();
+    if (!x || !x.result) {
+      $('#resBody').innerHTML = '';
+      note('', 'info', '展示版不會把內容送給 AI。按上方的範例按鈕，可以看看結果長什麼樣子。');
+      return;
+    }
+    const me = new AbortController();
+    ctrl = me;
+    setRunning(true);
+    paint();
+    $('#resState').textContent = 'AI 處理中…';
+    if (matchMedia('(max-width:1024px)').matches) $('#res').scrollIntoView({ block: 'start' });
+    const same = cfg.fields.every((f) => fields[f.key] === (x.fields[f.key] ?? (f.kind === 'select' ? f.options[0] : '')));
+    const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    await sleep(700);
+    const full = x.result.text;
+    for (let n = 0; n < full.length && !me.signal.aborted;) {
+      n = Math.min(full.length, n + 14);
+      res.text = full.slice(0, n);
+      paint();
+      await sleep(24);
+    }
+    if (me.signal.aborted) $('#resState').textContent = '已停止';
+    else {
+      showDone({ sources: x.result.sources });
+      note('', 'info', v1 ? '展示版不會送給 AI，這裡顯示一份內建的示範結果，不是依你填的內容產生的。'
+        : same ? '展示版：這是內建的示範結果，沒有送給 AI。'
+        : '展示版不會送給 AI，改過的內容不會影響結果，這裡顯示的是範例的示範結果；正式平台會依你填的內容產生。');
+      if (V2) renderNext();
+    }
+    ctrl = null;
+    setRunning(false);
+    paint();
+  }
+
+  // 必填欄位要有內容；全部都選填的工具，至少要填一項，AI 才有東西可以處理
+  function checkForm() {
+    cfg.fields.forEach((f) => fieldErr(fieldBox(f), ''));
+    const filled = (f) => inputOf(f).value.trim();
+    const miss = cfg.fields.find((f) => f.required && !filled(f));
+    if (miss) {
+      fieldErr(fieldBox(miss), `請填寫「${miss.label}」`);
+      inputOf(miss).focus();
+      return false;
+    }
+    const inputs = cfg.fields.filter((f) => f.kind !== 'select');
+    if (!inputs.some(filled)) {
+      fieldErr(fieldBox(inputs[0]), '請至少填寫一項');
+      inputOf(inputs[0]).focus();
+      return false;
+    }
+    return true;
+  }
+
+  /* ---------- 複製、下載 ---------- */
+  // 複製用純文字：去掉 #、**、表格分隔線等 Markdown 符號，貼到 email 或 Word 不會出現符號；表格改用 Tab 分欄，貼到 Excel 也能分欄
+  const unmd = (s) => s.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\\\|/g, '|');
+  function plainText(src) {
+    const lines = src.replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      const l = lines[i];
+      let m;
+      if ((m = l.match(FENCE))) {
+        for (i += 1; i < lines.length && !lines[i].trim().startsWith(m[1]); i += 1) out.push(lines[i]);
+      } else if (isTable(l, lines[i + 1])) {
+        out.push(cells(l).map(unmd).join('\t'));
+        for (i += 2; i < lines.length && lines[i].trim() && lines[i].includes('|'); i += 1) out.push(cells(lines[i]).map(unmd).join('\t'));
+        i -= 1;
+      } else if ((m = l.match(HEAD))) {
+        out.push(unmd(m[2]));
+      } else if (RULE.test(l)) {
+        out.push('');
+      } else if ((m = l.match(LIST))) {
+        out.push(`${m[1]}${/\d/.test(m[2]) ? `${m[2]} ` : '・'}${unmd(m[3])}`);
+      } else {
+        out.push(unmd(l.replace(/^\s*>\s?/, '')));
+      }
+    }
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) { toast('瀏覽器不允許自動複製，請手動選取文字', 'alert'); ta.remove(); return; }
+      ta.remove();
+    }
+    toast('已複製結果');
+  }
+  // 下載 Word：沿用畫面上的標題、條列與表格格式（和文件摘要的「下載 Word」相同做法）
+  function download() {
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const name = cfg.tool.name;
+    const html = `<html><head><meta charset="utf-8"><title>${esc(name)}</title>
+      <style>body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt;line-height:1.6}h1{font-size:18pt}h2{font-size:14pt;margin-top:18pt;color:#767010}h3,h4{font-size:12pt;margin-top:12pt}
+      table{border-collapse:collapse;width:100%}th,td{border:1px solid #D6D2C4;padding:4pt 6pt;text-align:left;vertical-align:top}th{background:#F0EEE6}
+      blockquote{margin:0 0 8pt;padding-left:8pt;border-left:3px solid #D6D2C4;color:#5C5752}pre{background:#F4F2E4;padding:8pt;white-space:pre-wrap}</style></head><body>
+      <h1>${esc(name)}</h1>${md(res.text)}
+      <p style="color:#888;font-size:9pt">${day} 由 AI 工作台產生，內容請自行核對後再使用。</p></body></html>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿', html], { type: 'application/msword' }));
+    a.download = `${name}-${day}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('已下載 Word 檔', 'download');
+  }
+
+  /* ---------- 調整版本（依主管建議，原型展示版才有）：上傳資料自動帶入、接著做、存成常用流程、放進工作資料夾 ---------- */
+  const params = new URLSearchParams(location.search);
+  const sleepMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const valuesNow = () => Object.fromEntries(cfg.fields.map((f) => [f.key, inputOf(f).value]));
+  const fieldMsg = (f, text, kind = '') => { const m = $('.field-msg', fieldBox(f)); m.textContent = text; m.className = `field-msg ${kind}`.trim(); m.hidden = !text; };
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const todayText = () => { const d = new Date(); return `${d.getMonth() + 1} 月 ${d.getDate()} 日`; };
+
+  // 上傳資料，自動帶入：展示版不會讀檔案，用範例內容示意「找到的內容」與出處；找不到的標「待補」，確認後才填進表單
+  const AUTO = {
+    'FIN-01': { file: '2027 金融業 AI 治理課程規劃.pptx',
+      values: { topic: '金融業 AI 治理', audience: '中階主管', notes: '多家銀行今年成立 AI 治理小組，需要懂業務也懂 AI 風險的主管。去年「金融科技實務」班報名 86 人，學員希望多一些實際案例。' },
+      src: { topic: '第 1 頁的標題', audience: '第 3 頁「學員背景」', notes: '第 4～6 頁「需求說明」' },
+      missing: [['預計時數', 'notes']] },
+  };
+  const sampleFile = () => (AUTO[code] && AUTO[code].file)
+    || `${cfg.examples[0].label}.${Object.values(cfg.examples[0].fields).some((v) => /,[^\n]*\n[^\n]*,/.test(v)) ? 'xlsx' : 'docx'}`;
+  let auto = null; // { file, rows }
+  function setMode(m) {
+    document.querySelectorAll('#startMode [data-mode]').forEach((b) => b.setAttribute('aria-checked', b.dataset.mode === m));
+    const up = m === 'upload';
+    $('#autoBox').hidden = !up;
+    $('#fields').hidden = up;
+    $('.form-act').hidden = up;
+    $('#samples').hidden = up || !(cfg.examples || []).length;
+    if (up) renderAuto(null);
+  }
+  function planOf(file) {
+    const sp = AUTO[code];
+    const ex = cfg.examples[0].fields;
+    const sheet = /\.(xlsx?|csv)$/i.test(file);
+    const rows = cfg.fields.map((f, i) => ({ key: f.key, label: f.label, v: (sp ? sp.values[f.key] : ex[f.key]) || '',
+      src: `「${file}」${sp && sp.src[f.key] ? sp.src[f.key] : sheet ? `工作表 1 第 ${i + 1} 區` : `第 ${i + 1} 頁`}`,
+      why: f.required ? '資料裡沒有提到，請自己補上' : '資料裡沒有提到，可以不填' }));
+    (sp ? sp.missing : []).forEach(([label, into]) => rows.push({ label, into, v: '', why: `資料裡沒有提到，請補在「${cfg.fields.find((f) => f.key === into).label}」` }));
+    return rows;
+  }
+  function renderAuto(rows) {
+    const box = $('#autoBox');
+    if (!rows) {
+      box.innerHTML = `<div class="auto-drop" id="autoDrop"><b>上傳簡報、企劃書、Excel 或 PDF</b><span>AI 會找出可以帶入各欄位的內容並標出出處；找不到的標「待補」，你確認後才會填進表單。</span>
+        <button type="button" class="btn sm" data-auto-pick>${ic('upload')}<span>選擇檔案</span></button></div>
+        <p class="samples"><span>沒有檔案？用範例檔案試試：</span><button type="button" data-auto-sample>${esc(sampleFile())}</button></p>`;
+      return;
+    }
+    if (rows === 'reading') { box.innerHTML = `<div class="auto-drop" role="status"><b>正在讀取「${esc(auto.file)}」…</b><span>找出可以帶入各欄位的內容</span></div>`; return; }
+    const found = rows.filter((r) => r.v).length;
+    box.innerHTML = `<p class="auto-h">從「<b>${esc(auto.file)}</b>」找到 ${found} 項可以帶入、${rows.length - found} 項待補，確認後才會填進表單：</p>
+      <ul class="auto-list">${rows.map((r) => `<li class="${r.v ? '' : 'miss'}"><div class="k"><span>${esc(r.label)}</span>${r.v ? '<span class="badge found">找到了</span>' : '<span class="badge todo">待補</span>'}</div>
+        ${r.v ? `<div class="v">${esc(r.v)}</div><div class="src">出自${esc(r.src)}</div>` : `<div class="src">${esc(r.why)}</div>`}</li>`).join('')}</ul>
+      <div class="auto-act"><button type="button" class="btn primary" data-auto-ok>${ic('check')}確認帶入</button><button type="button" class="btn" data-auto-again>換一個檔案</button></div>`;
+  }
+  async function readAuto(file) {
+    auto = { file, rows: null };
+    renderAuto('reading');
+    await sleepMs(900);
+    auto.rows = planOf(file);
+    renderAuto(auto.rows);
+  }
+  function applyAuto() {
+    const rows = auto.rows;
+    cfg.fields.forEach((f) => { fieldErr(fieldBox(f), ''); fieldMsg(f, ''); });
+    rows.forEach((r) => {
+      const f = cfg.fields.find((x) => x.key === (r.key || r.into));
+      if (!f) return;
+      if (r.key && r.v) { inputOf(f).value = r.v; fieldMsg(f, `自動帶入，出自${r.src}`); } else if (r.key) fieldMsg(f, `待補：${r.why}`, 'todo');
+      else fieldMsg(f, `待補：${r.label}（資料裡沒有提到）`, 'todo');
+    });
+    picked = 0;
+    fileName = auto.file;
+    setMode('self');
+    const todo = rows.filter((r) => !r.v).length;
+    toast(todo ? `已帶入 ${rows.length - todo} 項；標「待補」的 ${todo} 項請補上，再按「${cfg.run}」` : `已帶入 ${rows.length} 項，確認後按「${cfg.run}」`, 'check');
+    const miss = rows.find((r) => !r.v);
+    const f = miss && cfg.fields.find((x) => x.key === (miss.key || miss.into));
+    if (f) inputOf(f).focus();
+  }
+
+  // 接著做：把這次的結果帶到下一個工作（企劃 → 課程大綱、邀請信、招生文案）；缺的資料到那邊再補
+  const NEXT = {
+    'FIN-01': [
+      ['展開成課程大綱', { chat: '請把開班企劃的「方向一：金融業 AI 治理實務」展開成課程大綱。對象是中階主管，時數約 6 小時。' }],
+      ['草擬講師邀請信', { chat: '依開班企劃的「金融業 AI 治理實務」，草擬一封邀請講師的 email。' }],
+      ['產生招生文案', { enroll: { name: '金融業 AI 治理實務班', audience: '銀行、保險業中階主管' } }],
+    ],
+  };
+  let nextList = [];
+  function renderNext() {
+    nextList = [...(NEXT[code] || [['整理成給主管的重點', { chat: `請把附上的「${cfg.tool.name}」結果整理成給主管看的重點：先講結論，再列出 3 個重點和需要主管決定的事。` }]]), ['放進工作資料夾', { folder: true }]];
+    $('#resFoot').insertAdjacentHTML('beforeend', `<div class="next" role="group" aria-label="接著做">接著做：${nextList.map(([t], i) => `<button type="button" data-next="${i}">${esc(t)}</button>`).join('')}</div>`);
+  }
+  function doNext(i) {
+    const [, act] = nextList[i];
+    if (act.folder) { openPut(); return; }
+    const file = [`${cfg.tool.name}結果（${todayText()}）.docx`, `${Math.max(1, Math.round(res.text.length / 400))} KB`];
+    try {
+      if (act.chat) {
+        sessionStorage.setItem('aiwb-home-q', act.chat);
+        sessionStorage.setItem('aiwb-home-attach', JSON.stringify([file]));
+        location.href = 'AI對話助理.html?from=home';
+      } else if (act.enroll) {
+        sessionStorage.setItem('aiwb-enroll-prefill', JSON.stringify({ ...act.enroll, from: cfg.tool.name }));
+        location.href = '招生網頁產生.html?prefill=1';
+      }
+    } catch (e) { toast('瀏覽器不允許暫存資料，沒辦法帶過去', 'alert'); }
+  }
+
+  // 放進工作資料夾：先放在 aiwb-folder-add，AI 對話助理打開時併進資料夾的檔案與「最新成果」
+  const FOLDERS = [['f1', '永續金融班企劃'], ['f2', '11 月處務會議'], ['f3', 'AI 平台導入提案']];
+  const foldersNow = () => { const d = lsGet('aiwb-chat-v2', null); return d && d.folders && d.folders.length ? d.folders.map((f) => [f.id, f.name]) : FOLDERS; };
+  let putPick = null;
+  function openPut() {
+    const list = foldersNow();
+    putPick = list[0][0];
+    $('#putList').innerHTML = list.map(([id, name]) => `<button type="button" role="radio" aria-checked="${id === putPick}" data-put="${esc(id)}">${ic('folder')}<span>${esc(name)}</span></button>`).join('');
+    $('#putDlg').showModal();
+    $(`[data-put="${putPick}"]`).focus();
+  }
+  $('#putDlg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-put]');
+    if (b) { putPick = b.dataset.put; document.querySelectorAll('#putList [data-put]').forEach((x) => x.setAttribute('aria-checked', x === b)); }
+    if (e.target.closest('[data-put-cancel]')) $('#putDlg').close();
+  });
+  $('#putForm').addEventListener('submit', () => {
+    const name = (foldersNow().find(([id]) => id === putPick) || [, '資料夾'])[1];
+    const list = lsGet('aiwb-folder-add', []);
+    list.push({ folder: putPick, name: `${cfg.tool.name}結果（${todayText()}）.docx`, size: `${Math.max(1, Math.round(res.text.length / 400))} KB`, from: cfg.tool.name });
+    lsSet('aiwb-folder-add', list);
+    toast(`已放進「${name}」，之後這個資料夾的對話都會參考`, 'folder', () => { location.href = `AI對話助理.html?openFolder=${encodeURIComponent(putPick)}`; }, '查看');
+  });
+
+  // 存成常用流程：整理這次的做法（要填哪些、哪些固定、輸出格式），確認後存起來，下次只填會變動的資料
+  function openFlow() {
+    const v = valuesNow();
+    const first = cfg.fields.find((f) => f.kind !== 'select' && v[f.key].trim());
+    $('#flowName').value = `${cfg.tool.name}${first ? `：${v[first.key].trim().split('\n')[0].slice(0, 14)}` : ''}`;
+    const heads = (res.text.match(/^#{2,3}\s+(.+)$/gm) || []).map((h) => h.replace(/^#+\s+/, '').split('：')[0]).slice(0, 4);
+    $('#flowSteps').innerHTML = cfg.fields.map((f) => {
+      const val = v[f.key].trim();
+      return `<li><span class="t">${f.kind === 'select' ? '選' : '填'}「${esc(f.label)}」${val ? `<small>這次：${esc(val.split('\n')[0].slice(0, 36))}</small>` : ''}</span><label><input type="checkbox" data-vary="${f.key}"${f.kind === 'select' ? '' : ' checked'}>每次填</label></li>`;
+    }).join('') + `<li><span class="t">按「${esc(cfg.run)}」${heads.length ? `<small>照這次的格式輸出：${esc(heads.join('、'))}</small>` : ''}</span></li>`;
+    $('#flowDlg').showModal();
+    $('#flowName').select();
+  }
+  $('#flowBtn').addEventListener('click', openFlow);
+  $('#flowDlg').addEventListener('click', (e) => { if (e.target.closest('[data-flow-cancel]')) $('#flowDlg').close(); });
+  $('#flowForm').addEventListener('submit', () => {
+    const v = valuesNow();
+    const vary = [...document.querySelectorAll('#flowSteps [data-vary]:checked')].map((x) => x.dataset.vary);
+    const fixed = Object.fromEntries(cfg.fields.filter((f) => !vary.includes(f.key)).map((f) => [f.key, v[f.key]]));
+    const steps = [...document.querySelectorAll('#flowSteps .t')].map((t) => t.firstChild.textContent);
+    const flow = { id: `fl-${Date.now()}`, name: $('#flowName').value.trim() || cfg.tool.name, kind: 'tool', code, tool: cfg.tool.name, vary, fixed, steps, at: Date.now() };
+    lsSet('aiwb-flows', [flow, ...lsGet('aiwb-flows', [])]);
+    toast(`已存成常用流程「${flow.name}」`, 'bookmark', () => { location.href = 'Prompt範本庫.html#flows'; }, '查看');
+  });
+
+  // 從別的地方帶進來：?flow= 用常用流程、?carry= 從 AI 對話助理帶需求與附件、?preview= 看成果範例
+  function applyFlow(id) {
+    const fl = lsGet('aiwb-flows', []).find((x) => x.id === id && x.code === code);
+    if (!fl) return;
+    cfg.fields.forEach((f) => { inputOf(f).value = fl.fixed[f.key] !== undefined ? fl.fixed[f.key] : f.kind === 'select' ? f.options[0] : ''; });
+    const vary = cfg.fields.filter((f) => fl.vary.includes(f.key));
+    vary.forEach((f) => fieldMsg(f, '這次要填', 'todo'));
+    $('#flowNote p').innerHTML = `<b>使用常用流程「${esc(fl.name)}」</b>：固定的設定已經套用${vary.length ? `，只要填${vary.map((f) => `「${esc(f.label)}」`).join('')}` : ''}，再按「${esc(cfg.run)}」。`;
+    $('#flowNote').hidden = false;
+    picked = 0;
+    if (vary[0]) inputOf(vary[0]).focus();
+  }
+  function applyCarry() {
+    let c = null;
+    try { c = JSON.parse(sessionStorage.getItem('aiwb-carry')); sessionStorage.removeItem('aiwb-carry'); } catch (e) {}
+    if (!c) return;
+    const text = cfg.fields.find((f) => f.kind === 'text' && f.required);
+    const f = c.text && c.text.length <= 40 && text ? text : cfg.fields.find((x) => x.kind === 'area') || text;
+    if (c.text && f) { inputOf(f).value = c.text; fieldMsg(f, '從 AI 對話助理帶過來的需求'); }
+    const files = c.files || [];
+    if (files.length && target) fieldMsg(target, `附件：${files.map((x) => x[0]).join('、')}（展示版不會讀檔案內容）`);
+    $('#flowNote p').innerHTML = `<b>已從 AI 對話助理帶過來</b>：你輸入的需求${files.length ? `和 ${files.length} 個附件` : ''}已經放進表單，確認後按「${esc(cfg.run)}」。`;
+    $('#flowNote').hidden = false;
+    picked = 0;
+  }
+  function applyParams() {
+    if (params.get('flow')) applyFlow(params.get('flow'));
+    else if (params.get('carry')) applyCarry();
+    else if (params.get('preview') && (cfg.examples || []).length) {
+      fillExample(0);
+      demoRun(valuesNow()).then(() => note('', 'info', `這是範例成果：表單已填好範例內容，改成你的資料再按「${cfg.run}」就可以了。`));
+    }
+  }
+  $('#startMode').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+  $('#autoBox').addEventListener('click', (e) => {
+    if (e.target.closest('[data-auto-pick]')) $('#autoIn').click();
+    else if (e.target.closest('[data-auto-sample]')) readAuto(sampleFile());
+    else if (e.target.closest('[data-auto-ok]')) applyAuto();
+    else if (e.target.closest('[data-auto-again]')) renderAuto(null);
+  });
+  const hasFiles = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+  $('#autoBox').addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); const d = $('#autoDrop'); if (d) d.classList.add('on'); });
+  $('#autoBox').addEventListener('dragleave', () => { const d = $('#autoDrop'); if (d) d.classList.remove('on'); });
+  $('#autoBox').addEventListener('drop', (e) => { if (!hasFiles(e) || !e.dataTransfer.files[0]) return; e.preventDefault(); readAuto(e.dataTransfer.files[0].name); });
+  $('#autoIn').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) readAuto(f.name); });
+  $('#resFoot').addEventListener('click', (e) => { const b = e.target.closest('[data-next]'); if (b) doNext(Number(b.dataset.next)); });
+
+  /* ---------- 調整版本（原型展示版）：定期執行，新增的會出現在歷史紀錄的「定期執行」分頁 ---------- */
+  const DAYS = '日一二三四五六';
+  function schDays() {
+    const f = $('#schFreq').value;
+    $('#schDayBox').hidden = f === 'day';
+    $('#schDay').innerHTML = f === 'week' ? [1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}">星期${DAYS[d]}</option>`).join('')
+      : Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">${i + 1} 日</option>`).join('');
+  }
+  $('#schFreq').addEventListener('change', schDays);
+  $('#schBtn').addEventListener('click', () => {
+    if (!checkForm()) return; // 定期執行用現在填的內容，所以要先填好
+    $('#schName').value = `${cfg.tool.name}（定期）`;
+    $('#schFreq').value = 'week';
+    schDays();
+    $('#schTime').value = '08:30';
+    $('#schDlg').showModal();
+    $('#schName').focus();
+  });
+  $('#schDlg').addEventListener('click', (e) => { if (e.target.closest('[data-sch-cancel]')) $('#schDlg').close(); });
+  $('#schForm').addEventListener('submit', () => {
+    const freq = $('#schFreq').value;
+    const day = freq === 'day' ? 0 : Number($('#schDay').value);
+    const time = $('#schTime').value || '08:30';
+    const s = { id: `s-${Date.now()}`, name: $('#schName').value.trim() || `${cfg.tool.name}（定期）`, tool: cfg.tool.name, freq, day, time, on: true, last: '' };
+    try {
+      const list = JSON.parse(localStorage.getItem('aiwb-schedules-add') || '[]');
+      list.unshift(s);
+      localStorage.setItem('aiwb-schedules-add', JSON.stringify(list));
+    } catch (err) {}
+    const when = freq === 'day' ? `每天 ${time}` : freq === 'week' ? `每週${DAYS[day]} ${time}` : `每月 ${day} 日 ${time}`;
+    toast(`已設定「${s.name}」，${when}自動執行`, 'calendar', () => { location.href = '歷史紀錄.html?tab=schedule'; }, '查看');
+  });
+
+  /* ---------- 事件 ---------- */
+  $('#form').addEventListener('submit', run);
+  $('#form').addEventListener('input', (e) => { const box = e.target.closest('.field'); if (box) fieldErr(box, ''); });
+  $('#form').addEventListener('click', (e) => {
+    if (e.target.closest('#upBtn')) {
+      if (DEMO) toast(window.APP_V1 ? '展示版不能讀取檔案，請直接貼上文字' : '展示版不能讀取檔案，可以先按上方的範例試試', 'upload');
+      else $('#fileIn').click();
+    }
+    const ex = e.target.closest('[data-example]');
+    if (ex) fillExample(Number(ex.dataset.example));
+  });
+  $('#fileIn').addEventListener('change', (e) => {
+    const [file] = e.target.files;
+    e.target.value = '';
+    if (file) readFile(file);
+  });
+  $('#stopBtn').addEventListener('click', () => { if (ctrl) ctrl.abort(); });
+  $('#copyBtn').addEventListener('click', () => copyText(plainText(res.text)));
+  $('#dlBtn').addEventListener('click', download);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('nav-open'); });
+
+  // 深淺色、手機選單
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  /* ---------- 初始化 ---------- */
+  async function init() {
+    if (!code) { gone('沒有指定要使用的工具。'); return; }
+    if (!window.AIWB) {
+      cfg = DEMO && DEMO[code];
+      if (cfg) { renderTool(); if (V2 && canRun) applyParams(); }
+      else gone(DEMO ? '找不到這個工具。' : '這個工具要透過伺服器使用，請從平台網址開啟。');
+      return;
+    }
+    try {
+      cfg = await AIWB.api('GET', `/tools/${encodeURIComponent(code)}/config`);
+    } catch (err) {
+      gone(err instanceof TypeError ? '連不上伺服器，請稍後再試。' : err.message);
+      return;
+    }
+    renderTool();
+  }
+  init();
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

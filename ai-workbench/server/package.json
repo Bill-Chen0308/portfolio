@@ -1,0 +1,25 @@
+{
+  "name": "ai-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 工作台：內部 AI 工具平台",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --no-warnings --env-file-if-exists=.env index.js",
+    "seed": "node --no-warnings --env-file-if-exists=.env seed.js",
+    "user": "node --no-warnings --env-file-if-exists=.env add-user.js",
+    "backup": "node --no-warnings --env-file-if-exists=.env backup.js",
+    "restore": "node --no-warnings --env-file-if-exists=.env restore.js",
+    "test": "node --no-warnings --test test/api.test.js",
+    "help-shots": "node --no-warnings scripts/help-shots.mjs",
+    "tour-check": "node --no-warnings scripts/tour-check.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
+    "express": "^5.1.0",
+    "mammoth": "^1.13.0",
+    "multer": "^2.0.0",
+    "pdf-parse": "^2.4.5"
+  }
+}

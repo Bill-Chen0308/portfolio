@@ -1,0 +1,250 @@
+[
+ {
+  "id": "1",
+  "word": "mitigate",
+  "partOfSpeech": "v.",
+  "definition": "減輕；緩和",
+  "displayHeader": "mitigate v. 減輕；緩和",
+  "exampleEn": "Planting more trees can help mitigate the effects of urban heat.",
+  "exampleZh": "多種樹有助於減輕都市高溫的影響。",
+  "tag": "學術字彙"
+ },
+ {
+  "id": "2",
+  "word": "substantial",
+  "partOfSpeech": "adj.",
+  "definition": "大量的；可觀的、實質的；重要的",
+  "displayHeader": "substantial adj. 大量的；可觀的、實質的；重要的",
+  "exampleEn": "The project received substantial funding from the local government.",
+  "exampleZh": "這項計畫獲得地方政府大量的資金。",
+  "tag": "學術字彙",
+  "synonyms": [
+   "significant",
+   "considerable"
+  ]
+ },
+ {
+  "id": "3",
+  "word": "sustainable",
+  "partOfSpeech": "adj.",
+  "definition": "可持續的；永續的",
+  "displayHeader": "sustainable adj. 可持續的；永續的",
+  "exampleEn": "Cities need a more sustainable approach to managing waste.",
+  "exampleZh": "城市需要更永續的廢棄物管理方式。",
+  "tag": "學術字彙"
+ },
+ {
+  "id": "4",
+  "word": "allocate",
+  "partOfSpeech": "v.",
+  "definition": "分配；撥給",
+  "displayHeader": "allocate v. 分配；撥給",
+  "exampleEn": "The school plans to allocate more money to science education.",
+  "exampleZh": "學校打算撥更多經費給科學教育。",
+  "tag": "學術字彙"
+ },
+ {
+  "id": "5",
+  "word": "inevitable",
+  "partOfSpeech": "adj.",
+  "definition": "不可避免的；必然的",
+  "displayHeader": "inevitable adj. 不可避免的；必然的",
+  "exampleEn": "Some changes in the job market are inevitable as technology develops.",
+  "exampleZh": "隨著科技發展，就業市場的某些改變是不可避免的。",
+  "tag": "學術字彙"
+ },
+ {
+  "id": "6",
+  "word": "contribute",
+  "partOfSpeech": "v.",
+  "definition": "貢獻；捐獻、促成；是…的原因之一",
+  "displayHeader": "contribute v. 貢獻；捐獻、促成；是…的原因之一",
+  "exampleEn": "Regular exercise can contribute to better mental health.",
+  "exampleZh": "規律運動有助於改善心理健康。",
+  "tag": "學術字彙"
+ },
+ {
+  "id": "7",
+  "word": "decline",
+  "partOfSpeech": "v.",
+  "definition": "下降；減少、婉拒 / n. 下降；衰退",
+  "displayHeader": "decline v. 下降；減少、婉拒 / n. 下降；衰退",
+  "exampleEn": "Visitor numbers began to decline sharply after 2020.",
+  "exampleZh": "2020 年後遊客人數開始急遽下降。",
+  "tag": "學術字彙",
+  "synonyms": [
+   "decrease",
+   "drop",
+   "fall"
+  ],
+  "synonymGroup": "減少"
+ },
+ {
+  "id": "8",
+  "word": "phenomenon",
+  "partOfSpeech": "n.",
+  "definition": "現象",
+  "displayHeader": "phenomenon n. 現象",
+  "exampleEn": "Online shopping has become a global phenomenon.",
+  "exampleZh": "網路購物已成為全球性的現象。",
+  "tag": "學術字彙"
+ },
+ {
+  "id": "9",
+  "word": "accommodation",
+  "partOfSpeech": "n.",
+  "definition": "住宿；住處",
+  "displayHeader": "accommodation n. 住宿；住處",
+  "exampleEn": "The university helps new students find accommodation near campus.",
+  "exampleZh": "大學協助新生在校園附近找住處。",
+  "tag": "主題高頻字",
+  "topic": "住宿 Accommodation"
+ },
+ {
+  "id": "10",
+  "word": "deposit",
+  "partOfSpeech": "n.",
+  "definition": "押金；訂金、存款 / v. 存放；存入",
+  "displayHeader": "deposit n. 押金；訂金、存款 / v. 存放；存入",
+  "exampleEn": "You need to pay a deposit before you move into the flat.",
+  "exampleZh": "搬進公寓前需要先付押金。",
+  "tag": "主題高頻字",
+  "topic": "住宿 Accommodation"
+ },
+ {
+  "id": "11",
+  "word": "itinerary",
+  "partOfSpeech": "n.",
+  "definition": "行程；旅行計畫",
+  "displayHeader": "itinerary n. 行程；旅行計畫",
+  "exampleEn": "Our itinerary includes two days hiking in the mountains.",
+  "exampleZh": "我們的行程包含兩天的山區健行。",
+  "tag": "主題高頻字",
+  "topic": "旅遊 Travel"
+ },
+ {
+  "id": "12",
+  "word": "reception",
+  "partOfSpeech": "n.",
+  "definition": "接待處；櫃台、歡迎會",
+  "displayHeader": "reception n. 接待處；櫃台、歡迎會",
+  "exampleEn": "Please leave your room key at reception when you check out.",
+  "exampleZh": "退房時請把房間鑰匙留在櫃台。",
+  "tag": "主題高頻字",
+  "topic": "旅遊 Travel"
+ },
+ {
+  "id": "13",
+  "word": "return ticket",
+  "partOfSpeech": "n.",
+  "definition": "來回票",
+  "displayHeader": "return ticket n. 來回票",
+  "exampleEn": "A return ticket is usually cheaper than two single tickets.",
+  "exampleZh": "來回票通常比兩張單程票便宜。",
+  "tag": "主題高頻字",
+  "topic": "旅遊 Travel"
+ },
+ {
+  "id": "14",
+  "word": "enrol",
+  "partOfSpeech": "v.",
+  "definition": "註冊；登記入學",
+  "displayHeader": "enrol v. 註冊；登記入學",
+  "exampleEn": "Students must enrol in the course before the end of September.",
+  "exampleZh": "學生必須在九月底前完成課程註冊。",
+  "tag": "主題高頻字",
+  "topic": "校園 Campus"
+ },
+ {
+  "id": "15",
+  "word": "significant",
+  "partOfSpeech": "adj.",
+  "definition": "重要的；顯著的",
+  "displayHeader": "significant adj. 重要的；顯著的",
+  "exampleEn": "There has been a significant increase in the number of online courses.",
+  "exampleZh": "線上課程的數量顯著增加。",
+  "tag": "同義替換",
+  "synonyms": [
+   "crucial",
+   "essential",
+   "substantial"
+  ],
+  "synonymGroup": "重要的"
+ },
+ {
+  "id": "16",
+  "word": "crucial",
+  "partOfSpeech": "adj.",
+  "definition": "關鍵的；至關重要的",
+  "displayHeader": "crucial adj. 關鍵的；至關重要的",
+  "exampleEn": "Getting enough sleep is crucial for memory and learning.",
+  "exampleZh": "充足的睡眠對記憶與學習至關重要。",
+  "tag": "同義替換",
+  "synonyms": [
+   "significant",
+   "essential"
+  ],
+  "synonymGroup": "重要的"
+ },
+ {
+  "id": "17",
+  "word": "essential",
+  "partOfSpeech": "adj.",
+  "definition": "必要的；不可或缺的、本質的；基本的",
+  "displayHeader": "essential adj. 必要的；不可或缺的、本質的；基本的",
+  "exampleEn": "Clean drinking water is essential for good health.",
+  "exampleZh": "乾淨的飲用水是健康不可或缺的。",
+  "tag": "同義替換",
+  "synonyms": [
+   "crucial",
+   "significant"
+  ],
+  "synonymGroup": "重要的"
+ },
+ {
+  "id": "18",
+  "word": "increase",
+  "partOfSpeech": "v.",
+  "definition": "增加；增長 / n. 增加；增長",
+  "displayHeader": "increase v. 增加；增長 / n. 增加；增長",
+  "exampleEn": "Housing prices continue to increase in most large cities.",
+  "exampleZh": "多數大城市的房價持續上漲。",
+  "tag": "同義替換",
+  "synonyms": [
+   "rise",
+   "surge",
+   "grow"
+  ],
+  "synonymGroup": "增加"
+ },
+ {
+  "id": "19",
+  "word": "rise",
+  "partOfSpeech": "v.",
+  "definition": "上升；升高 / n. 上升；增加",
+  "displayHeader": "rise v. 上升；升高 / n. 上升；增加",
+  "exampleEn": "Sea levels are expected to rise further this century.",
+  "exampleZh": "預計本世紀海平面將進一步上升。",
+  "tag": "同義替換",
+  "synonyms": [
+   "increase",
+   "surge"
+  ],
+  "synonymGroup": "增加"
+ },
+ {
+  "id": "20",
+  "word": "surge",
+  "partOfSpeech": "n.",
+  "definition": "激增；猛增 / v. 激增；湧現",
+  "displayHeader": "surge n. 激增；猛增 / v. 激增；湧現",
+  "exampleEn": "There was a surge in demand for bicycles during the summer.",
+  "exampleZh": "夏季對自行車的需求激增。",
+  "tag": "同義替換",
+  "synonyms": [
+   "increase",
+   "rise"
+  ],
+  "synonymGroup": "增加"
+ }
+]

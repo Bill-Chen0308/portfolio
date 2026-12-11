@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFP 課程小助手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#0b6bbd; --blue-deep:#084d8c; --blue-soft:#e8f2fb;
+    --ink:#22303f; --muted:#6b7a8c; --line:#e3e9f0;
+    --bg:#eef2f7; --card:#ffffff;
+    --user-grad:linear-gradient(135deg,#0b6bbd,#2a8fd8);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans TC","Microsoft JhengHei",ui-sans-serif,system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, #d8e9f8 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #dfe9f4 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+  }
+  .app{
+    width:min(820px,100%);height:min(860px,100%);
+    background:var(--card);border-radius:22px;overflow:hidden;
+    display:flex;flex-direction:column;
+    box-shadow:0 24px 70px rgba(15,40,70,.16), 0 2px 8px rgba(15,40,70,.06);
+    border:1px solid #fff;
+  }
+
+  /* ── Header ─────────────────────────── */
+  header{
+    background:linear-gradient(120deg,var(--blue-deep) 0%,var(--blue) 55%,#2a8fd8 100%);
+    color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;
+    flex-shrink:0;
+  }
+  .avatar{
+    width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);
+    display:flex;align-items:center;justify-content:center;font-size:24px;
+    border:2px solid rgba(255,255,255,.35);flex-shrink:0;
+  }
+  .head-txt{flex:1;min-width:0}
+  .head-txt h1{font-size:17px;font-weight:900;letter-spacing:.04em}
+  .head-txt p{font-size:12px;opacity:.85;margin-top:2px}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;padding:5px 12px;font-size:12px;font-weight:500;white-space:nowrap;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:#9fb3c8}
+  .dot.on{background:#5df0a0;box-shadow:0 0 8px #5df0a0}
+  .dot.off{background:#ffc861;box-shadow:0 0 8px #ffc861}
+  .reset-btn{
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+    color:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;cursor:pointer;
+    font-family:inherit;font-weight:500;transition:background .15s;white-space:nowrap;
+  }
+  .reset-btn:hover{background:rgba(255,255,255,.26)}
+
+  /* ── Chat area ──────────────────────── */
+  #chat{
+    flex:1;overflow-y:auto;padding:22px 20px 12px;
+    display:flex;flex-direction:column;gap:14px;
+    scroll-behavior:smooth;
+  }
+  #chat::-webkit-scrollbar{width:9px}
+  #chat::-webkit-scrollbar-thumb{background:#cfd9e4;border-radius:9px;border:2px solid #fff}
+
+  .row{display:flex;gap:10px;max-width:86%;animation:pop .22s ease-out}
+  .row.bot{align-self:flex-start}
+  .row.user{align-self:flex-end;flex-direction:row-reverse}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .bot-avatar{
+    width:34px;height:34px;border-radius:50%;flex-shrink:0;
+    background:var(--blue-soft);display:flex;align-items:center;justify-content:center;
+    font-size:17px;border:1px solid #d3e4f4;margin-top:2px;
+  }
+  .bubble-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .bubble{
+    padding:11px 15px;border-radius:var(--radius);font-size:14.5px;line-height:1.75;
+    word-break:break-word;white-space:pre-wrap;
+  }
+  .bot .bubble{
+    background:#f5f8fc;border:1px solid var(--line);
+    border-top-left-radius:6px;color:var(--ink);
+  }
+  .user .bubble{
+    background:var(--user-grad);color:#fff;border-top-right-radius:6px;
+    box-shadow:0 4px 14px rgba(11,107,189,.28);
+  }
+
+
+  /* 是否寄件的詢問列（第一段） */
+  /* 回答導向本機構以外的單位（協會）→ 給官方聯絡方式，不做信件草稿 */
+  .extcard{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;
+    background:#f1f8f4;border:1px solid #bfe0cc;border-radius:12px;padding:9px 12px;
+    font-size:13px;color:#155e3b;
+  }
+  .extcard .ec-q{font-weight:700;margin-right:auto}
+  .extcard .ec-btn{
+    display:inline-flex;align-items:center;gap:5px;border-radius:9px;padding:7px 14px;
+    font:inherit;font-size:13px;font-weight:700;text-decoration:none;
+    border:1.5px solid transparent;transition:all .15s;
+  }
+  .extcard .ec-btn.site{background:#12855a;color:#fff}
+  .extcard .ec-btn.site:hover{background:#0e6a47}
+  .extcard .ec-btn.tel{background:#fff;color:#155e3b;border-color:#9fd1b6}
+  .extcard .ec-btn.tel:hover{background:#eaf6ef}
+  .mailprompt{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;
+    background:var(--blue-soft);border:1px solid #cfe0f2;border-radius:12px;padding:9px 12px;
+    font-size:13px;color:var(--blue-deep);
+  }
+  .mailprompt .mp-q{font-weight:700;margin-right:auto}
+  .mailprompt .mp-btn{
+    border-radius:9px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    border:1.5px solid transparent;transition:all .15s;
+  }
+  .mailprompt .mp-btn.yes{background:var(--blue);color:#fff}
+  .mailprompt .mp-btn.yes:hover{background:var(--blue-deep)}
+  .mailprompt .mp-btn.no{background:#fff;color:var(--blue-deep);border-color:#bcd6ee}
+  .mailprompt .mp-btn.no:hover{background:#f3f8fd}
+  .mailprompt.done{color:#7b8a9b;background:#f5f8fc;border-color:var(--line)}
+
+  /* 轉人工信件卡 */
+  .mailcard{
+    margin-top:8px;border:1px solid var(--line, #d9e2ec);border-radius:12px;
+    background:#fff;overflow:hidden;font-size:13px;max-width:520px;
+  }
+  .mailcard .mc-head{
+    display:flex;align-items:center;gap:8px;padding:9px 12px;
+    background:linear-gradient(115deg,#0b6bbd,#0d7fd6);color:#fff;font-weight:700;
+  }
+  .mailcard .mc-head .tag{
+    margin-left:auto;font-size:11px;font-weight:700;background:#ffd166;color:#5a3a00;
+    border-radius:999px;padding:2px 8px;
+  }
+  .mailcard .mc-row{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:6px 12px;border-bottom:1px solid #eef2f6}
+  .mailcard .mc-row .k{color:#64748b;font-size:12px}
+  .mailcard .mc-row .v{word-break:break-all}
+  .mailcard .mc-row .v .hint{color:#94a3b8;font-size:11.5px}
+  .mailcard .mc-body{padding:8px 12px;white-space:pre-wrap;color:#334155;font-size:12.5px;line-height:1.55;max-height:150px;overflow:auto;background:#f8fafc}
+  .mailcard .mc-actions{display:flex;gap:8px;padding:10px 12px;flex-wrap:wrap}
+  .mailcard .mc-btn{
+    display:inline-flex;align-items:center;gap:6px;border-radius:9px;padding:8px 14px;
+    font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;border:1px solid transparent;
+  }
+  .mailcard .mc-btn.primary{background:#0b6bbd;color:#fff}
+  .mailcard .mc-btn.primary:hover{background:#084d8c}
+  .mailcard .mc-btn.ghost{background:#fff;color:#0b6bbd;border-color:#bcd3ea}
+  .mailcard .mc-btn.ghost:hover{background:#eef5fc}
+
+  .mailcard .mc-row input.mc-subj{
+    width:100%;border:1px solid transparent;border-radius:6px;padding:3px 6px;
+    font:inherit;font-size:13px;color:#22303f;background:transparent;
+  }
+  .mailcard .mc-row input.mc-subj:hover{border-color:#cfe0f2;background:#fff}
+  .mailcard .mc-row input.mc-subj:focus{outline:none;border-color:#0b6bbd;background:#fff}
+  .mailcard textarea.mc-body{
+    display:block;width:100%;min-height:170px;resize:vertical;border:0;
+    padding:8px 12px;font:inherit;font-size:12.5px;line-height:1.55;color:#334155;
+    background:#f8fafc;white-space:pre-wrap;
+  }
+  .mailcard textarea.mc-body:focus{outline:none;background:#fff;box-shadow:inset 0 0 0 1.5px #0b6bbd}
+  .mailcard .mc-edit-hint{font-size:11px;color:#94a3b8;padding:4px 12px 0;background:#f8fafc}
+
+  .mailcard .mc-scope{display:inline-block;font-size:11.5px;font-weight:900;padding:2px 9px;border-radius:999px;color:#fff}
+  .mailcard .mc-scope.cfp{background:#0b6bbd}.mailcard .mc-scope.gen{background:#12855a}
+  .mailcard .mc-note{padding:0 12px 10px;color:#64748b;font-size:11.5px;line-height:1.5}
+
+  .bubble a{color:var(--blue);font-weight:500;word-break:break-all}
+  .user .bubble a{color:#dff0ff}
+  .time{font-size:10.5px;color:#a3aebc;padding:0 6px}
+  .user .time{text-align:right}
+
+  /* 追問候選選項按鈕 */
+  .opts{display:flex;flex-direction:column;gap:7px;margin-top:2px}
+  .opt-btn{
+    text-align:left;background:#fff;border:1.5px solid #bcd6ee;color:var(--blue-deep);
+    border-radius:12px;padding:9px 13px;font-size:13.5px;cursor:pointer;
+    font-family:inherit;line-height:1.5;transition:all .15s;
+  }
+  .opt-btn:hover{background:var(--blue-soft);border-color:var(--blue)}
+  .opt-btn b{margin-right:6px}
+
+  /* 建議問題 chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{
+    background:#fff;border:1.5px solid #c9dcee;color:var(--blue-deep);
+    border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;
+    font-family:inherit;transition:all .15s;font-weight:500;
+  }
+  .chip:hover{background:var(--blue-soft);border-color:var(--blue);transform:translateY(-1px)}
+
+  /* 複合問題的分段標題卡（後端輸出【問題N：…】時渲染） */
+  .qhead{
+    display:block;margin:10px 0 4px;padding:5px 12px;
+    background:var(--blue-soft);border-left:3.5px solid var(--blue);
+    border-radius:6px;font-size:13px;font-weight:700;color:var(--blue-deep);
+    line-height:1.5;
+  }
+  .qhead:first-child{margin-top:0}
+  .qhead .qno{
+    display:inline-block;background:var(--blue);color:#fff;border-radius:999px;
+    font-size:10.5px;padding:1px 8px;margin-right:8px;vertical-align:1px;
+  }
+
+  /* 回答評價（結果回傳後台，供維運追蹤回答品質） */
+  .fb{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11.5px;color:#93a3b4}
+  .fb button{
+    background:none;border:1px solid var(--line);border-radius:8px;
+    padding:3px 9px;cursor:pointer;font-size:12.5px;line-height:1.4;
+    transition:all .15s;font-family:inherit;color:inherit;
+  }
+  .fb button:hover{border-color:var(--blue);background:var(--blue-soft)}
+  .fb button.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-deep)}
+  .fb .thanks{color:var(--blue-deep);font-weight:500}
+
+  /* 查無資料時的聯絡客服引導 */
+  .contact{
+    display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+    background:var(--blue-soft);border:1.5px solid #bcd6ee;color:var(--blue-deep);
+    border-radius:10px;padding:8px 14px;font-size:13px;font-weight:500;
+    text-decoration:none;transition:all .15s;
+  }
+  .contact:hover{background:#fff;border-color:var(--blue)}
+
+  /* 忙碌中：快捷鍵與選項一律禁用（半透明、不可點），避免點了沒反應的錯覺 */
+  .app.busy .chip, .app.busy .opt-btn{
+    opacity:.4;pointer-events:none;transform:none;
+  }
+  /* 已使用過的選項群組：鎖定並標示所選 */
+  .opts.used .opt-btn{opacity:.45;pointer-events:none}
+  .opts.used .opt-btn.chosen{
+    opacity:1;background:var(--blue-soft);border-color:var(--blue);
+  }
+
+  /* 輸入中動畫 */
+  .typing{display:inline-flex;gap:5px;padding:14px 16px}
+  .typing span{
+    width:8px;height:8px;border-radius:50%;background:#9db4ca;
+    animation:blink 1.2s infinite;
+  }
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,70%,100%{opacity:.25;transform:scale(.85)}35%{opacity:1;transform:scale(1)}}
+
+  /* ── Composer ───────────────────────── */
+  .composer{
+    flex-shrink:0;padding:14px 16px 16px;border-top:1px solid var(--line);
+    background:#fbfcfe;
+  }
+  .input-row{
+    display:flex;gap:10px;align-items:flex-end;
+    background:#fff;border:1.5px solid #d4dee9;border-radius:16px;
+    padding:9px 9px 9px 16px;transition:border-color .15s, box-shadow .15s;
+  }
+  .input-row:focus-within{border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(11,107,189,.12)}
+  textarea{
+    flex:1;border:none;outline:none;resize:none;font-family:inherit;
+    font-size:14.5px;line-height:1.6;max-height:120px;color:var(--ink);
+    background:transparent;padding:4px 0;
+  }
+  textarea::placeholder{color:#a8b4c2}
+  .send-btn{
+    width:42px;height:42px;border-radius:12px;border:none;cursor:pointer;
+    background:var(--user-grad);color:#fff;display:flex;align-items:center;justify-content:center;
+    transition:transform .12s, box-shadow .12s;flex-shrink:0;
+    box-shadow:0 4px 12px rgba(11,107,189,.3);
+  }
+  .send-btn:hover{transform:translateY(-1px)}
+  .send-btn:disabled{background:#c4d2e0;box-shadow:none;cursor:not-allowed;transform:none}
+  .send-btn svg{width:19px;height:19px}
+  .hint{font-size:11px;color:#a3aebc;text-align:center;margin-top:9px}
+
+  @media(max-width:520px){
+    body{padding:0}
+    .app{height:100%;border-radius:0}
+    .row{max-width:94%}
+    .head-txt p{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar">💬</div>
+    <div class="head-txt">
+      <h1>CFP 課程小助手</h1>
+      <p>學員 FAQ 智慧客服</p>
+    </div>
+    <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">連線中…</span></div>
+    <button class="reset-btn" id="resetBtn" title="清除對話並重新開始">🗑 清除對話</button>
+  </header>
+
+  <div id="chat"></div>
+
+  <div class="composer">
+    <div class="input-row">
+      <textarea id="input" rows="1" placeholder="請輸入您的問題，例如：如何下載發票？"></textarea>
+      <button class="send-btn" id="sendBtn" title="送出">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="hint">Enter 送出 · Shift+Enter 換行 · 回答僅供參考，正式規定以本機構公告為準</div>
+  </div>
+</div>
+
+<script>
+const chat    = document.getElementById('chat');
+const input   = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const resetBtn= document.getElementById('resetBtn');
+
+let sessionId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+let busy = false;
+
+/* 快捷問題盡量採用與 FAQ 資料庫一致的問法 → 觸發⚡快速通道，點了即回 */
+const SUGGESTIONS = [
+  '如何下載發票？', '我想申請退費', 'CFP 測驗每年舉辦幾次？',
+  '忘記密碼怎麼辦？', '結業證書要去哪裡下載？', '有 CFA 可以抵免嗎？'
+];
+
+/* ── 工具 ── */
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const linkify = s => s.replace(/(https?:\/\/[^\s"'（）()<>一-鿿。，、；：！？]+)/g,
+  '<a href="$1" target="_blank" rel="noopener">$1</a>');
+/* 複合問題：把「【問題N：…】」行轉成標題卡（需在 esc 之後套用） */
+const headerize = s => s.replace(/(^|\n)【問題(\d+)：([^】\n]{1,60})】\n?/g,
+  '$1<span class="qhead"><span class="qno">問題 $2</span>$3</span>');
+const renderAnswer = raw => headerize(linkify(esc(raw)));
+
+/* 查無資料／轉人工時，附上客服中心連結，讓使用者知道下一步該去哪 */
+const CONTACT_URL = 'https://example.org/contact';  // 替換成機構的客服頁面
+function contactHtml(raw){
+  return /人工客服|客戶服務/.test(raw) && !raw.includes(CONTACT_URL)
+    ? `<a class="contact" href="${CONTACT_URL}" target="_blank" rel="noopener">🎧 前往本機構客服中心</a>`
+    : '';
+}
+
+
+
+/* 第一段：只問要不要寄信。使用者按「是」後，機器人再回一則信件頁面。 */
+const MAIL_STASH = new Map();   // promptId → 信件草稿（按「是」時取用）
+let mailSeq = 0;
+function externalCardHtml(m){
+  const tel = (m.phone || '').replace(/[^\d+]/g, '');
+  return `<div class="extcard">
+    <span class="ec-q">🏛️ 此事項由 ${esc(m.org)} 受理，請直接向協會洽詢：</span>
+    ${m.site ? `<a class="ec-btn site" href="${esc(m.site)}" target="_blank" rel="noopener">🌐 協會官網</a>` : ''}
+    ${m.phone ? `<a class="ec-btn tel" href="tel:${tel}">📞 ${esc(m.phone)}</a>` : ''}
+  </div>`;
+}
+function mailPromptHtml(m){
+  if (!m) return '';
+  if (m.reason === 'external') return externalCardHtml(m);
+  if (!m.to) return '';
+  const id = 'mp' + (++mailSeq);
+  MAIL_STASH.set(id, m);
+  const q = m.reason === 'reply_asks'
+    ? '這件事需要來信辦理，要我幫您準備寫給承辦單位的信件嗎？'
+    : '這個問題需要專人協助，要我幫您準備寫給承辦單位的信件嗎？';
+  return `<div class="mailprompt" data-mp="${id}">
+    <span class="mp-q">✉️ ${q}</span>
+    <button class="mp-btn yes" data-mail-yes>是，幫我準備</button>
+    <button class="mp-btn no" data-mail-no>不用了</button>
+  </div>`;
+}
+function bindMailPrompt(wrap){
+  const box = wrap.querySelector('.mailprompt[data-mp]');
+  if (!box) return;
+  const id = box.dataset.mp;
+  box.querySelector('[data-mail-yes]').addEventListener('click', () => {
+    const m = MAIL_STASH.get(id);
+    box.className = 'mailprompt done';
+    box.innerHTML = '<span class="mp-q">✉️ 好的，已為您準備信件</span>';
+    // 第二段：由機器人再回一則訊息，內容就是信件頁面
+    addBot('已依您的問題準備好信件草稿，請確認內容後按「開啟郵件程式寄出」：',
+           {escalation: m, mailMode: 'card'});
+  });
+  box.querySelector('[data-mail-no]').addEventListener('click', () => {
+    box.className = 'mailprompt done';
+    box.innerHTML = '<span class="mp-q">好的，如有需要隨時告訴我。</span>';
+    MAIL_STASH.delete(id);
+  });
+}
+
+/* 查無資料需要人工處理時，替使用者準備寫給承辦單位的信件草稿。
+   只開啟使用者自己的郵件程式（mailto），系統本身不寄信。 */
+function mailCardHtml(m){
+  if (!m || !m.to) return '';
+  const tag = m.test_mode ? '<span class="tag">測試模式</span>' : '';
+  return `<div class="mailcard">
+    <div class="mc-head">✉️ ${m.reason === 'reply_asks' ? '此事項需來信辦理' : '需要專人協助'}，已為您準備信件草稿${tag}</div>
+    <div class="mc-row"><span class="k">課程類型</span>
+      <span class="v">${m.scope ? `<b class="mc-scope ${m.scope === 'CFP' ? 'cfp' : 'gen'}">${esc(m.scope)}${m.scope === 'CFP' ? ' 課程' : '課程'}</b>` : '<span class="hint">未能判定，請於信中註明</span>'}</span></div>
+    <div class="mc-row"><span class="k">寄件者</span>
+      <span class="v"><span class="hint">${esc(m.from_hint || '')}</span></span></div>
+    <div class="mc-row"><span class="k">收件單位</span>
+      <span class="v">${esc(m.to)}<br><span class="hint">${esc(m.to_label || '')}</span></span></div>
+    <div class="mc-row"><span class="k">主旨</span>
+      <span class="v"><input class="mc-subj" type="text" value="${esc(m.subject)}" data-to="${esc(m.to)}"></span></div>
+    <div class="mc-edit-hint">✏️ 主旨與內文都可以直接修改</div>
+    <textarea class="mc-body">${esc(m.body)}</textarea>
+    <div class="mc-actions">
+      <button class="mc-btn primary" type="button" data-open-mail>開啟郵件程式寄出</button>
+    </div>
+    <div class="mc-note">按下後會開啟您電腦或手機的郵件程式並帶入以上（含您修改後的）內容，請確認後再自行送出；小助手不會替您寄信。</div>
+  </div>`;
+}
+function bindMailCard(wrap){
+  const card = wrap.querySelector('.mailcard');
+  if (!card) return;
+  const subj = card.querySelector('.mc-subj');
+  const body = card.querySelector('.mc-body');
+  const to = subj.dataset.to;
+  // 寄出：以「當下編輯後」的主旨與內文組成 mailto，開啟使用者的郵件程式
+  card.querySelector('[data-open-mail]').addEventListener('click', () => {
+    const href = 'mailto:' + encodeURIComponent(to)
+      + '?subject=' + encodeURIComponent(subj.value.trim())
+      + '&body=' + encodeURIComponent(body.value);
+    window.location.href = href;
+  });
+}
+
+/* 評價按鈕：結果送回後台，維運可據此找出需要改進的回答 */
+function feedbackHtml(turnId){
+  if (!turnId) return '';
+  return `<div class="fb" data-turn="${turnId}">
+      <span>這個回答有幫助嗎？</span>
+      <button data-v="1" title="有幫助">👍</button>
+      <button data-v="-1" title="沒幫助">👎</button>
+    </div>`;
+}
+function bindFeedback(root){
+  const box = root.querySelector('.fb');
+  if (!box) return;
+  box.querySelectorAll('button').forEach(btn => btn.addEventListener('click', async () => {
+    const value = Number(btn.dataset.v);
+    box.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    try{
+      await fetch('/api/feedback', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({turn_id: Number(box.dataset.turn), value,
+                              session_id: sessionId})
+      });
+      box.querySelector('span').textContent = value === 1
+        ? '感謝您的回饋！' : '感謝回饋，我們會持續改進。';
+      box.querySelector('span').className = 'thanks';
+    }catch(_){ /* 回饋失敗不影響對話 */ }
+  }));
+}
+const now = () => new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+const appEl = document.querySelector('.app');
+
+function setBusy(v){
+  busy = v;
+  sendBtn.disabled = v;
+  appEl.classList.toggle('busy', v);
+}
+
+function scrollBottom(){ chat.scrollTop = chat.scrollHeight; }
+
+/* 綁定快捷按鈕（chips 與追問選項）：選項點過即鎖定群組並標示所選 */
+function bindQuickButtons(root){
+  root.querySelectorAll('[data-send]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (busy) return;
+      if (btn.classList.contains('opt-btn')){
+        const group = btn.closest('.opts');
+        if (group){ group.classList.add('used'); btn.classList.add('chosen'); }
+      }
+      send(btn.dataset.send);
+    }));
+}
+
+/* ── 訊息渲染 ── */
+function addUser(text){
+  const row = document.createElement('div');
+  row.className = 'row user';
+  row.innerHTML = `<div class="bubble-wrap">
+      <div class="bubble">${esc(text)}</div>
+      <div class="time">${now()}</div></div>`;
+  chat.appendChild(row); scrollBottom();
+}
+
+function addBot(text, {options=[], chips=[], turnId=null, escalation=null, mailMode='prompt'} = {}){
+  const row = document.createElement('div');
+  row.className = 'row bot';
+  let extra = '';
+  if (escalation) extra += (mailMode === 'card' ? mailCardHtml(escalation)
+                                              : mailPromptHtml(escalation));
+  if (turnId) extra += feedbackHtml(turnId);
+  if (options.length){
+    extra += '<div class="opts">' + options.map(o =>
+      `<button class="opt-btn" data-send="${esc(o.num)}"><b>${esc(o.num)}.</b>${esc(o.label)}</button>`
+    ).join('') + '</div>';
+  }
+  if (chips.length){
+    extra += '<div class="chips">' + chips.map(c =>
+      `<button class="chip" data-send="${esc(c)}">${esc(c)}</button>`
+    ).join('') + '</div>';
+  }
+  row.innerHTML = `<div class="bot-avatar">💬</div>
+    <div class="bubble-wrap">
+      <div class="bubble">${renderAnswer(text)}${options.length ? '' : contactHtml(text)}</div>${extra}
+      <div class="time">${now()}</div></div>`;
+  bindQuickButtons(row);
+  bindFeedback(row);
+  bindMailCard(row);
+  bindMailPrompt(row);
+  chat.appendChild(row); scrollBottom();
+}
+
+function addTyping(label){
+  removeTyping();
+  const row = document.createElement('div');
+  row.className = 'row bot'; row.id = 'typingRow';
+  row.innerHTML = `<div class="bot-avatar">💬</div>
+    <div class="bubble typing"><span></span><span></span><span></span>
+      <em id="typingLabel" style="font-style:normal;font-size:12px;color:#8195aa;margin-left:6px">${esc(label||'')}</em>
+    </div>`;
+  chat.appendChild(row); scrollBottom();
+}
+function setTyping(label){
+  const el = document.getElementById('typingLabel');
+  if (el) el.textContent = label; else addTyping(label);
+  scrollBottom();
+}
+function removeTyping(){ document.getElementById('typingRow')?.remove(); }
+
+/* 串流用：先建立空的機器人泡泡，邊收邊填字，結束時轉成完整格式 */
+function startLiveBubble(){
+  const row = document.createElement('div');
+  row.className = 'row bot';
+  row.innerHTML = `<div class="bot-avatar">💬</div>
+    <div class="bubble-wrap"><div class="bubble"></div></div>`;
+  chat.appendChild(row);
+  const bubble = row.querySelector('.bubble');
+  const wrap = row.querySelector('.bubble-wrap');
+  let raw = '';
+  return {
+    append(t){
+      raw += t;
+      bubble.textContent = raw;   // pre-wrap 樣式會保留換行
+      scrollBottom();
+    },
+    finalize(clarifying, turnId, escalation){
+      // 只有在等待使用者釐清時才把編號行轉成選項按鈕；
+      // 一般答案裡的「1. 2. 3.」是操作步驟，必須原樣保留
+      const {text, options} = clarifying ? parseOptions(raw)
+                                         : {text: raw, options: []};
+      bubble.innerHTML = renderAnswer(text) + (clarifying ? '' : contactHtml(text));
+      let extra = '';
+      if (options.length){
+        extra += '<div class="opts">' + options.map(o =>
+          `<button class="opt-btn" data-send="${esc(o.num)}"><b>${esc(o.num)}.</b>${esc(o.label)}</button>`
+        ).join('') + '</div>';
+      }
+      if (!clarifying && escalation) extra += mailPromptHtml(escalation);
+      // 評價按鈕要等後端把紀錄寫完、拿到 turn_id 才能掛（見 attachFeedback）；
+      // 先放一個佔位，避免時間戳之後又被插入東西造成跳動
+      if (!clarifying) extra += '<div class="fb-slot"></div>';
+      extra += `<div class="time">${now()}</div>`;
+      wrap.insertAdjacentHTML('beforeend', extra);
+      bindQuickButtons(wrap);
+      bindMailPrompt(wrap);
+      if (turnId) this.attachFeedback(turnId);
+      scrollBottom();
+    },
+    attachFeedback(turnId){
+      const slot = wrap.querySelector('.fb-slot');
+      if (!slot || !turnId) return;
+      slot.outerHTML = feedbackHtml(turnId);
+      bindFeedback(wrap);
+    },
+    hasContent(){ return raw.length > 0; },
+    remove(){ row.remove(); }
+  };
+}
+
+/* 從回覆中解析「　1. xxx」形式的追問選項 → 變成可點按鈕 */
+function parseOptions(text){
+  const lines = text.split('\n');
+  const opts = [], kept = [];
+  for (const line of lines){
+    const m = line.match(/^[\s　]*(\d+)\.\s*(.+)$/);
+    if (m) opts.push({num:m[1], label:m[2]});
+    else kept.push(line);
+  }
+  if (opts.length >= 2){
+    return { text: kept.join('\n').replace(/\n{3,}/g,'\n\n').trim(), options: opts };
+  }
+  return { text, options: [] };
+}
+
+/* ── 傳送（SSE 串流，逐字打字效果） ── */
+async function send(text){
+  text = (text ?? input.value).trim();
+  if (!text || busy) return;
+  setBusy(true);
+  input.value = ''; autosize();
+  addUser(text); addTyping('連線中…');
+
+  let live = null;
+  try{
+    const res = await fetch('/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: sessionId, message: text})
+    });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true){
+      const {done, value} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream:true});
+      // SSE 事件以空行分隔；一次可能到達多筆
+      const events = buffer.split('\n\n');
+      buffer = events.pop();               // 最後一段可能不完整，留到下一輪
+      for (const block of events){
+        const line = block.split('\n').find(l => l.startsWith('data:'));
+        if (!line) continue;
+        let ev;
+        try{ ev = JSON.parse(line.slice(5)); }catch(_){ continue; }
+
+        if (ev.type === 'stage'){
+          setTyping(ev.label);
+        }else if (ev.type === 'delta'){
+          if (!live){ removeTyping(); live = startLiveBubble(); }
+          live.append(ev.text);
+        }else if (ev.type === 'done'){
+          removeTyping();
+          if (live) live.finalize(ev.clarifying === true, ev.turn_id, ev.escalation);
+        }else if (ev.type === 'recorded'){
+          if (live) live.attachFeedback(ev.turn_id);
+        }else if (ev.type === 'error'){
+          removeTyping();
+          if (live && live.hasContent()) live.finalize(false);
+          else { if (live) live.remove(); addBot(ev.message || '系統發生異常，請稍後再試。'); }
+          live = null;
+        }
+      }
+    }
+    // 串流中斷但已有內容 → 仍完成排版
+    if (live) { removeTyping(); }
+  }catch(err){
+    removeTyping();
+    if (live && live.hasContent()){ live.finalize(false); }
+    else {
+      if (live) live.remove();
+      await sendFallback(text, err);
+    }
+  }finally{
+    setBusy(false); input.focus();
+  }
+}
+
+/* 串流不可用時退回同步 API（相容備援） */
+async function sendFallback(text, streamErr){
+  try{
+    const res = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: sessionId, message: text})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const {text: body, options} = data.clarifying ? parseOptions(data.reply)
+                                                  : {text: data.reply, options: []};
+    addBot(body, {options, turnId: data.clarifying ? null : data.turn_id, escalation: data.escalation});
+  }catch(err){
+    addBot('連線發生問題，請確認伺服器是否仍在執行後再試一次。（' +
+           (streamErr?.message || err.message) + '）');
+  }
+}
+
+/* ── 清除對話 ── */
+async function resetChat(){
+  try{
+    const res = await fetch('/api/reset', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: sessionId, message: ''})
+    });
+    const data = await res.json();
+    sessionId = data.session_id;
+  }catch(_){ sessionId = String(Date.now()) + Math.random(); }
+  chat.innerHTML = '';
+  welcome();
+  input.focus();
+}
+
+/* ── 狀態列 ── */
+async function loadStatus(){
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  try{
+    const res = await fetch('/api/status');
+    const s = await res.json();
+    dot.className = 'dot ' + (s.online ? 'on' : 'off');
+    txt.textContent = s.online ? '線上 · ' + s.faq_total + ' 筆 FAQ' : '離線模式';
+  }catch(_){
+    dot.className = 'dot off'; txt.textContent = '無法連線';
+  }
+}
+
+/* ── 開場 ── */
+function welcome(){
+  addBot(
+    '您好！我是 CFP 課程小助手 👋\n' +
+    '可以為您解答 CFP 認證課程與本機構一般課程的報名、繳費、發票、退費、學習平台、證書與認證等問題。\n' +
+    '您可以直接輸入問題，或點選下方常見問題：',
+    {chips: SUGGESTIONS}
+  );
+}
+
+/* ── 輸入框 ── */
+function autosize(){
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+}
+input.addEventListener('input', autosize);
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+    e.preventDefault(); send();
+  }
+});
+sendBtn.addEventListener('click', () => send());
+resetBtn.addEventListener('click', resetChat);
+
+loadStatus();
+welcome();
+input.focus();
+</script>
+</body>
+</html>

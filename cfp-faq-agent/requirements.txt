@@ -1,0 +1,16 @@
+# ── 核心 ──────────────────────────────
+openai>=1.12.0          # Azure OpenAI SDK（Chat / Embeddings / 串流）
+pandas>=2.0.0           # FAQ Excel 讀取
+openpyxl>=3.1.0
+rapidfuzz>=3.0.0        # FuzzyIDF 檢索
+numpy>=1.26.0           # 向量檢索（餘弦相似度）
+python-dotenv>=1.0.0
+
+# ── Web 服務 ──────────────────────────
+fastapi>=0.110.0
+uvicorn>=0.29.0
+httpx>=0.27.0           # Azure Content Safety API 呼叫
+
+# ── 選配（依 .env 啟用）────────────────
+redis>=5.0.0            # REDIS_URL 設定時的分散式 Session 儲存
+psycopg[binary]>=3.1    # DATABASE_URL 設定時的 PostgreSQL 對話紀錄儲存

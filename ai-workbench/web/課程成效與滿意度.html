@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>課程成效與滿意度 · AI 工作台</title>
+<meta name="description" content="AI 工作台：課程成效與滿意度工具內頁原型">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ============ 版面（側邊欄、頂部列，與首頁一致） ============ */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand)}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:60px;padding:0 28px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--text-3);min-width:0}
+.crumb a:hover{color:var(--text)}
+.crumb b{color:var(--text);font-weight:600}
+.crumb .sep{opacity:.5}
+.search{flex:1;max-width:420px;margin-left:auto;position:relative;display:flex;align-items:center}
+.search > .ic{position:absolute;left:12px;color:var(--text-3);width:16px;height:16px;pointer-events:none}
+.search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:0 56px 0 36px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:var(--text-3)}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.search kbd{position:absolute;right:10px;font:500 11px Inter,sans-serif;color:var(--text-3);border:1px solid var(--border);border-radius:5px;padding:1px 5px;pointer-events:none}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative;flex:none;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.icon-btn .badge-dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--err)}
+.menu-btn{display:none}
+.theme-btn .i-sun{display:none}
+[data-theme="dark"] .theme-btn .i-moon{display:none}
+[data-theme="dark"] .theme-btn .i-sun{display:block}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:12px 32px 48px;display:flex;flex-direction:column;gap:28px}
+
+/* ============ 共用元件 ============ */
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-3);gap:2px}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s,background .15s,opacity .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{opacity:.92;color:var(--on-accent)}
+.btn.sm{height:32px;padding:0 11px;font-size:12.5px}
+.link-btn{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-size:12.5px;font-weight:600}
+.link-btn .ic{width:14px;height:14px}
+.link-btn:hover{text-decoration:underline;text-underline-offset:2px}
+.x-btn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--text-3)}
+.x-btn:hover{background:var(--surface-3);color:var(--text)}
+.x-btn .ic{width:16px;height:16px}
+.fic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--ok);background:color-mix(in srgb,var(--ok) 11%,var(--surface))}
+.fic .ic{width:19px;height:19px}
+.lbl{display:block;font-size:12.5px;font-weight:500;color:var(--text-3);margin-bottom:6px}
+.stage{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px;min-width:0}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 12px;margin-bottom:14px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:15px;font-weight:600;line-height:1.4}
+.card-h small{display:block;color:var(--text-3);font-size:12.5px;margin-top:1px}
+.card-h h2:focus{outline:none}
+.tg{display:inline-flex;align-items:center;flex:none;font-size:12px;font-weight:600;font-style:normal;line-height:20px;padding:0 7px;border-radius:6px;white-space:nowrap}
+.tg.pos{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.tg.imp{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,var(--surface))}
+.ai-box{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.ai-box > .ic{width:16px;height:16px;color:var(--accent);margin-top:2px}
+.ai-box b{display:block;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:2px}
+.ai-box p{margin:0;font-size:13.5px;line-height:1.75}
+/* 貼上問卷意見、真實問卷的分析結果 */
+.paste{display:flex;flex-direction:column;gap:6px}
+.paste label{margin-top:8px}
+.paste input,.paste textarea{display:block;width:100%;border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:9px 12px;outline:none;transition:border-color .2s,box-shadow .2s}
+.paste textarea{min-height:170px;resize:vertical;line-height:1.7}
+.paste input:focus,.paste textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.md{font-size:14.5px;line-height:1.85;overflow-x:auto}
+.md p{margin:0 0 10px}
+.md ol,.md ul{margin:0 0 10px;padding-left:22px}
+.md li{margin-bottom:6px}
+.md table{border-collapse:collapse;width:100%;font-size:13.5px;margin:2px 0 12px}
+.md th{text-align:left;font-weight:600;color:var(--text-3);font-size:12.5px;padding:0 10px 6px 0;border-bottom:1px solid var(--border-2)}
+.md td{padding:8px 10px 8px 0;border-bottom:1px solid var(--border);vertical-align:top}
+.md pre{white-space:pre-wrap;font:inherit;margin:0 0 10px}
+.md code{background:var(--surface-3);padding:1px 5px;border-radius:5px;font-size:13px}
+.note-sm{display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:12px;color:var(--text-3)}
+.note-sm .ic{width:14px;height:14px;flex:none}
+
+/* ============ 頁首 ============ */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding-top:12px}
+.ph-title{display:flex;align-items:center;gap:14px;min-width:0}
+.ph-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));flex:none}
+.ph-ic .ic{width:22px;height:22px}
+.page-h h1{margin:0;font-size:22px;line-height:1.3}
+.page-h p{margin:2px 0 0;color:var(--text-3);font-size:13.5px}
+.lv-tag{display:inline-flex;vertical-align:4px;margin-left:8px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;color:var(--l2);background:color-mix(in srgb,var(--l2) 12%,transparent)}
+.steps-mini{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-3)}
+.steps-mini li{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.steps-mini li + li::before{content:"";width:22px;height:1px;background:var(--border-2);margin-right:2px}
+.steps-mini b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 12px Inter,sans-serif;border:1px solid var(--border-2);color:var(--text-3)}
+.steps-mini b .ic{width:12px;height:12px;stroke-width:3}
+.steps-mini li.now{color:var(--text);font-weight:600}
+.steps-mini li.now b{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.steps-mini li.done b{background:var(--surface-3);border-color:transparent;color:var(--ok)}
+/* 回報問題：各工具頁一致，放在頁首右側 */
+.ph-side{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+
+/* ============ 步驟一：上傳問卷 ============ */
+.narrow{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:220px;padding:28px 20px;border-radius:18px;border:1.5px dashed var(--border-2);background:var(--surface);cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.drop-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));margin-bottom:8px}
+.drop-ic .ic{width:22px;height:22px}
+.drop b{font-size:15px;font-weight:600}
+.drop b span{color:var(--accent)}
+.drop small{color:var(--text-3);font-size:12.5px}
+.picked{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.picked .pk-t{min-width:0;flex:1}
+.picked b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picked small{color:var(--text-3);font-size:12.5px}
+.samples{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;color:var(--text-3);margin-top:-6px}
+.samples button{padding:4px 9px;border-radius:7px;color:var(--text-2);text-align:left;transition:background .15s,color .15s}
+.samples button:hover{background:var(--surface-3);color:var(--text)}
+.gets{list-style:none;margin:0;padding:14px 16px;border-radius:14px;background:var(--surface-2);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;font-size:13px;color:var(--text-2)}
+.gets li{display:flex;align-items:center;gap:8px}
+.gets .ic{width:15px;height:15px;color:var(--accent)}
+.go-btn{height:46px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s}
+.go-btn:not(:disabled):hover{opacity:.92}
+.go-btn:disabled{background:var(--surface-3);color:var(--text-3);cursor:not-allowed}
+.go-btn .ic{width:17px;height:17px}
+.guard-line{display:flex;align-items:center;justify-content:center;gap:6px;margin:-6px 0 0;font-size:12.5px;color:var(--text-3);text-align:center}
+.guard-line .ic{width:14px;height:14px;flex:none}
+
+/* ============ 步驟二：分析中 ============ */
+.proc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center;padding:36px 40px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.sheet{position:relative;width:160px;aspect-ratio:3/4;border-radius:10px;background:var(--surface-2);box-shadow:0 0 0 1px var(--border);padding:14px 12px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.sheet .row{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:4px}
+.sheet .row i{display:block;height:7px;border-radius:3px;background:color-mix(in srgb,var(--text) 10%,transparent);transition:background .4s}
+.sheet .row.h i{height:9px;background:color-mix(in srgb,var(--text) 20%,transparent);margin-bottom:3px}
+.sheet .row.lit i{background:color-mix(in srgb,var(--accent) 42%,transparent)}
+.beam{position:absolute;left:0;right:0;height:46px;top:-46px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 18%,transparent));border-bottom:1.5px solid var(--accent);animation:beam 1.7s ease-in-out infinite}
+@keyframes beam{to{top:100%}}
+.proc h2{font-size:18px;margin:0 0 4px}
+.proc-sub{margin:0 0 18px;color:var(--text-3);font-size:13px;overflow-wrap:anywhere}
+.psteps{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:10px}
+.psteps li{display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:13.5px;transition:color .3s}
+.psteps .si{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--border-2);flex:none}
+.psteps .si .ic{width:11px;height:11px;stroke-width:3;opacity:0;color:var(--on-accent)}
+.psteps li.run{color:var(--text)}
+.psteps li.run .si{border-color:color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent);animation:spin .75s linear infinite}
+.psteps li.done{color:var(--text-2)}
+.psteps li.done .si{background:var(--ok);border-color:var(--ok)}
+.psteps li.done .si .ic{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent)}
+.proc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--text-3)}
+
+/* ============ 步驟三：分析結果 ============ */
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;font-size:13px;background:color-mix(in srgb,var(--warn) 10%,var(--surface));color:var(--text);margin-bottom:16px}
+.banner .ic{width:16px;height:16px;color:var(--warn)}
+.r-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.course{min-width:0;display:flex;flex-direction:column;max-width:100%}
+.pick{position:relative;display:inline-flex;align-items:center;max-width:100%;align-self:flex-start}
+.pick select{appearance:none;-webkit-appearance:none;max-width:100%;height:42px;padding:0 38px 0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-size:17px;font-weight:700;color:var(--text);cursor:pointer;text-overflow:ellipsis;transition:border-color .15s}
+.pick select:hover{border-color:var(--border-2)}
+.pick .ic{position:absolute;right:12px;width:16px;height:16px;color:var(--text-3);pointer-events:none}
+.r-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:8px;font-size:12.5px;color:var(--text-3)}
+.r-meta .ic{width:14px;height:14px;color:var(--ok)}
+.r-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dash{display:flex;flex-direction:column;gap:20px;margin-top:22px}
+
+/* KPI */
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 0}
+.sm{padding:0 20px;border-left:1px solid var(--border);min-width:0}
+.sm:first-child{border-left:0}
+.sm small{display:block;font-size:12.5px;color:var(--text-3)}
+.sm b{display:block;font:700 26px/1.35 Inter,"Noto Sans TC",sans-serif;letter-spacing:-.3px;margin-top:2px;white-space:nowrap}
+.sm b .unit{font-size:14px;font-weight:600;color:var(--text-3);margin-left:4px;letter-spacing:0}
+.sm em{display:block;font-style:normal;font-size:12px;color:var(--text-3)}
+.sm.up b{color:var(--ok)}
+.sm.down b{color:var(--err)}
+
+/* 各面向分數 */
+.dims-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 32px;align-items:center}
+.dims{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
+.dim{display:grid;grid-template-columns:100px minmax(0,1fr) 32px 60px;gap:12px;align-items:center;font-size:13.5px}
+.dim-l{display:flex;align-items:center;gap:5px;color:var(--text-2);white-space:nowrap}
+.dim-l .ic{width:14px;height:14px;color:var(--warn)}
+.dim-t{position:relative;height:12px;border-radius:99px;background:var(--surface-3)}
+.dim-t i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.dim-t .prev{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);opacity:.6}
+.dim-v{font:700 14.5px Inter,sans-serif;text-align:right}
+.chg{font:600 12.5px Inter,"Noto Sans TC",sans-serif;white-space:nowrap;text-align:right}
+.chg.up{color:var(--ok)}
+.chg.down{color:var(--err)}
+.chg.flat{color:var(--text-3)}
+.dim.low .dim-l{color:var(--text);font-weight:600}
+.dim.low .dim-t i{background:var(--warn)}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--text-3)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:16px;height:8px;border-radius:99px;background:var(--accent)}
+.sw.low{background:var(--warn)}
+.sw.prev{width:2px;height:12px;border-radius:1px;background:var(--text);opacity:.6}
+
+/* 講師評價 */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:4px}
+.tbl{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-weight:500;font-size:12px;color:var(--text-3);padding:0 12px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{padding:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl th:first-child,.tbl td:first-child{padding-left:0}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.who b{display:block;font-weight:600}
+.who small{display:block;font-size:12.5px;color:var(--text-3)}
+.sc{display:flex;align-items:center;gap:9px}
+.sc b{font:700 15px Inter,sans-serif;min-width:28px}
+.mini{display:block;width:72px;height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden;flex:none}
+.mini i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.mini i.pos{background:var(--ok)}
+.mini i.imp{background:var(--warn)}
+.num{font-family:Inter,"Noto Sans TC",sans-serif;color:var(--text-2);white-space:nowrap}
+.kwp{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.kwp span{display:flex;align-items:center;gap:7px}
+
+/* 開放意見歸納 */
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+.themes{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.th{border:1px solid var(--border);border-radius:12px;background:var(--surface);transition:border-color .2s}
+.th.open{border-color:var(--border-2)}
+.th-h{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:12px;align-items:center;width:100%;padding:11px 13px;text-align:left;border-radius:12px;transition:background .15s}
+.th-h:hover{background:var(--surface-2)}
+.th-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.th-line b{font-size:14px;font-weight:600}
+.th-t small{display:block;font-size:12px;color:var(--text-3);margin-top:2px}
+.th-n{display:flex;align-items:center;gap:8px;font:600 13px Inter,"Noto Sans TC",sans-serif;white-space:nowrap}
+.th-n .mini{width:60px}
+.th-h .chev{width:16px;height:16px;color:var(--text-3);transition:transform .2s}
+.th.open .chev{transform:rotate(180deg)}
+.th-b{padding:0 13px 13px;display:flex;flex-direction:column;gap:10px;animation:fade .25s ease}
+.qs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qs li{font-size:13px;line-height:1.75;color:var(--text-2);padding:7px 11px;border-radius:8px;background:var(--surface-2);border-left:2px solid var(--border-2)}
+.pii{padding:0 2px;border-radius:3px;background:var(--surface-3);color:var(--text-3);letter-spacing:.5px}
+.th-act{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding-top:2px}
+.th-act p{margin:0;flex:1 1 220px;font-size:13px;line-height:1.65;color:var(--text-2)}
+.th-act p b{color:var(--accent);font-weight:600;margin-right:6px}
+.tracked{color:var(--ok)}
+.th-note{display:flex;align-items:flex-start;gap:6px;margin:0;font-size:12.5px;line-height:1.6;color:var(--ok)}
+.th-note .ic{width:14px;height:14px;margin-top:3px}
+.empty{padding:16px;text-align:center;font-size:13px;color:var(--text-3)}
+
+/* 改善追蹤 */
+.tk-bar{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:var(--surface-3)}
+.tk-bar i{display:block;height:100%;transition:flex-grow .4s}
+.b-done{background:var(--ok)}
+.b-doing{background:var(--accent)}
+.b-todo{background:var(--border-2)}
+.tk-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:9px 0 6px;font-size:12px;color:var(--text-3)}
+.tk-leg span{display:inline-flex;align-items:center;gap:6px}
+.tk-leg i{width:8px;height:8px;border-radius:50%}
+.tk-leg b{font:600 12.5px Inter,sans-serif;color:var(--text-2)}
+.tk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tk{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:6px 10px;align-items:center;padding:11px 6px;margin:0 -6px;border-top:1px solid var(--border);border-radius:8px}
+.tk:first-child{border-top-color:transparent}
+.tk.flash{animation:flash 1.4s ease}
+@keyframes flash{25%{background:color-mix(in srgb,var(--accent) 13%,transparent)}}
+.tk-t{min-width:0}
+.tk-t b{display:block;font-size:13.5px;font-weight:600;line-height:1.5}
+.tk-t small{display:block;font-size:12px;color:var(--text-3);line-height:1.55}
+.tk-t small.still{color:var(--warn)}
+.tk-t small.good{color:var(--ok)}
+.new-tag{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;font-style:normal;line-height:18px;padding:0 6px;border-radius:5px;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));vertical-align:1px}
+.st{--sc:var(--text-3);position:relative;display:inline-flex;align-items:center}
+.st.st-done{--sc:var(--ok)}
+.st.st-doing{--sc:var(--accent)}
+.st.st-todo{--sc:var(--text-3)}
+.st::before{content:"";position:absolute;left:11px;width:8px;height:8px;border-radius:50%;background:var(--sc);pointer-events:none}
+.st select{appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 25px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--sc);cursor:pointer;transition:border-color .15s}
+.st select:hover{border-color:var(--border-2)}
+.st select option{color:var(--text)}
+.st .ic{position:absolute;right:9px;width:14px;height:14px;color:var(--text-3);pointer-events:none}
+.tk-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3)}
+.reset{font-size:12px;color:var(--text-3);text-decoration:underline;text-underline-offset:2px}
+.reset:hover{color:var(--text)}
+
+.notes{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+.note{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--text-3);text-align:center;margin:0}
+.note .ic{width:13px;height:13px;flex:none}
+
+/* 通知 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.scrim{display:none}
+
+/* ============ 響應式 ============ */
+@media (max-width:1100px){
+  .grid2{grid-template-columns:1fr}
+  .dims-wrap{grid-template-columns:1fr}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .sidebar{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+}
+@media (max-width:720px){
+  .topbar{padding:0 12px}
+  .search kbd{display:none}
+  .search input{padding-right:12px}
+  .content{padding:4px 16px 32px;gap:22px}
+  .steps-mini li:not(.now) span{display:none}
+  .drop{min-height:190px}
+  .gets{grid-template-columns:1fr}
+  .proc{grid-template-columns:1fr;justify-items:center;padding:28px 20px;gap:24px}
+  .proc > div:last-child{width:100%}
+  .r-bar{align-items:stretch}
+  .course,.pick,.pick select{width:100%}
+  .pick select{font-size:15.5px}
+  .r-ctrl{width:100%}
+  .r-ctrl .btn{flex:1 1 auto}
+  .summary{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+  .sm{padding:14px 16px}
+  .sm:nth-child(3){border-left:0}
+  .sm:nth-child(n+3){border-top:1px solid var(--border)}
+  .sm b{font-size:21px}
+  .card{padding:16px}
+  .dim{grid-template-columns:86px minmax(0,1fr) 30px 50px;gap:8px;font-size:13px}
+  .th-h{gap:10px;padding:11px 12px}
+  .th-n .mini{display:none}
+  .th-b{padding:0 12px 12px}
+  .tk{grid-template-columns:minmax(0,1fr) 30px}
+  .tk .st{grid-column:1;grid-row:2;justify-self:start}
+  .tk .x-btn,.tk .x-sp{grid-column:2;grid-row:1}
+}
+@media (max-width:560px){
+  .search{display:none}
+  .crumb{margin-right:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media print{
+  .sidebar,.topbar,.page-h,.r-ctrl,.toast,.scrim,.banner,#s-upload,#s-process,.th-act .btn,.th-act .link-btn,.tk-foot,.seg,.x-btn{display:none!important}
+  .app{display:block}
+  body{background:#fff}
+  .content{padding:0;max-width:none}
+  .th-b[hidden]{display:flex!important}
+  .grid2,.dims-wrap{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ========== 側邊欄 ========== -->
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html" class="active"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="個人設定">
+        <span class="avatar">小</span>
+        <span><b>王小明</b><small>培訓發展部 · 專員</small></span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ========== 頂部列 ========== -->
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="開啟選單"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <nav class="crumb" aria-label="目前位置"><a href="index.html">首頁</a><span class="sep">/</span><a href="全部工具.html">全部工具</a><span class="sep">/</span><b>課程成效與滿意度</b></nav>
+      <label class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="搜尋工具…" autocomplete="off" aria-label="搜尋工具">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <button class="icon-btn" data-toast-msg="3 則新通知：知識庫已同步、Prompt 範本獲讚、新工具上線" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="切換深淺色">
+        <svg class="ic i-moon"><use href="#i-moon"/></svg><svg class="ic i-sun"><use href="#i-sun"/></svg>
+      </button>
+    </header>
+
+    <main class="content">
+      <!-- ========== 頁首 ========== -->
+      <section class="page-h">
+        <div class="ph-title">
+          <span class="ph-ic"><svg class="ic"><use href="#i-chart"/></svg></span>
+          <div><h1>課程成效與滿意度<span class="lv-tag">L2 內部</span></h1><p>彙整課後問卷與學員回饋，分析講師、課程成效並追蹤改善。</p></div>
+        </div>
+        <div class="ph-side">
+          <ol class="steps-mini" id="stepper" aria-label="進度">
+            <li data-step="1"><b>1</b><span>上傳問卷</span></li>
+            <li data-step="2"><b>2</b><span>分析中</span></li>
+            <li data-step="3"><b>3</b><span>結果</span></li>
+          </ol>
+          <a class="btn report-btn" href="全部工具.html?tool=TRN-03&amp;report=1"><svg class="ic"><use href="#i-send"/></svg>回報問題</a>
+        </div>
+      </section>
+
+      <!-- ========== 步驟一：上傳問卷 ========== -->
+      <section class="stage narrow" id="s-upload" aria-label="上傳問卷">
+        <label class="drop" id="drop" tabindex="0">
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+          <span class="drop-ic"><svg class="ic"><use href="#i-upload"/></svg></span>
+          <b>拖曳問卷匯出檔到這裡，或<span>點擊選擇</span></b>
+          <small>Excel（.xlsx、.xls）或 CSV · 上限 20 MB · 支援常見問卷平台的匯出格式</small>
+        </label>
+        <div class="picked" id="picked" hidden></div>
+        <div class="samples" id="samples"></div>
+        <div class="banner" id="liveNote" hidden><svg class="ic"><use href="#i-alert"/></svg><span></span></div>
+        <div class="paste" id="pasteBox" hidden>
+          <label class="lbl" for="pasteName">課程名稱（選填）</label>
+          <input id="pasteName" type="text" placeholder="例如：2027 永續金融人才培訓班" autocomplete="off" maxlength="60">
+          <label class="lbl" for="pasteText">或貼上問卷意見</label>
+          <textarea id="pasteText" placeholder="把問卷分數或學員的開放意見貼在這裡，一則一行"></textarea>
+        </div>
+
+        <ul class="gets" aria-label="分析後會得到">
+          <li><svg class="ic"><use href="#i-chart"/></svg>整體滿意度與各面向分數</li>
+          <li><svg class="ic"><use href="#i-users"/></svg>講師評價（分數與文字回饋）</li>
+          <li><svg class="ic"><use href="#i-sparkles"/></svg>開放意見歸納成主題</li>
+          <li><svg class="ic"><use href="#i-flag"/></svg>與上期改善事項對照</li>
+        </ul>
+
+        <button class="go-btn" id="startBtn" disabled><svg class="ic"><use href="#i-sparkles"/></svg><span>請先選擇問卷</span></button>
+        <p class="guard-line"><svg class="ic"><use href="#i-lock"/></svg>L2 內部資料 · 只在機構內環境處理，開放意見中的姓名與電話會自動遮罩</p>
+      </section>
+
+      <!-- ========== 步驟二：分析中 ========== -->
+      <section class="stage narrow" id="s-process" hidden aria-label="AI 分析中">
+        <div class="proc">
+          <div class="sheet" id="sheet" aria-hidden="true"></div>
+          <div>
+            <h2>AI 正在分析問卷…</h2>
+            <p class="proc-sub" id="procFile"></p>
+            <ol class="psteps" id="procSteps">
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>讀取問卷</li>
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>計算分數</li>
+              <li><span class="si"><svg class="ic"><use href="#i-check"/></svg></span>歸納開放意見</li>
+            </ol>
+            <div class="bar"><i id="procBar"></i></div>
+            <div class="proc-foot"><span id="procPct">0%</span><button class="btn" id="cancelBtn">取消</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 步驟三：分析結果 ========== -->
+      <section class="stage" id="s-result" hidden aria-label="分析結果">
+        <div class="banner" id="protoBanner" hidden><svg class="ic"><use href="#i-alert"/></svg><span id="protoText"></span></div>
+        <div class="r-bar">
+          <div class="course">
+            <label class="lbl" for="courseSel">切換課程</label>
+            <span class="pick"><select id="courseSel"></select><svg class="ic"><use href="#i-chev-d"/></svg></span>
+            <span class="r-meta" id="rMeta"></span>
+          </div>
+          <div class="r-ctrl">
+            <button class="btn primary" data-export="word"><svg class="ic"><use href="#i-download"/></svg>下載報告</button>
+            <button class="btn" data-export="copy"><svg class="ic"><use href="#i-copy"/></svg>複製重點</button>
+            <button class="btn" id="stopBtn" hidden><svg class="ic"><use href="#i-x"/></svg>停止產生</button>
+            <button class="btn" id="newBtn"><svg class="ic"><use href="#i-upload"/></svg>換一份問卷</button>
+          </div>
+        </div>
+
+        <section class="card" id="liveCard" aria-labelledby="liveTitle" hidden>
+          <div class="card-h"><div><h2 id="liveTitle">AI 分析</h2><small id="liveSub"></small></div></div>
+          <div class="md" id="liveBody" aria-live="polite"></div>
+          <p class="note-sm"><svg class="ic"><use href="#i-alert"/></svg>AI 歸納的主題與建議可能有誤，請搭配原始分數判讀。</p>
+        </section>
+
+        <div class="dash" id="dash">
+          <section class="summary" id="kpis" aria-label="重點數字"></section>
+
+          <section class="card" aria-labelledby="dimTitle">
+            <div class="card-h"><div><h2 id="dimTitle">各面向分數</h2><small id="dimSub">滿分 5 分 · 與上期比較</small></div></div>
+            <div class="dims-wrap">
+              <div>
+                <ul class="dims" id="dims"></ul>
+                <div class="legend"><span><i class="sw"></i>本期分數</span><span><i class="sw low"></i>最低面向</span><span><i class="sw prev"></i>上期分數</span></div>
+              </div>
+              <div class="ai-box" id="dimNote"></div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="instTitle">
+            <div class="card-h"><div><h2 id="instTitle">講師評價</h2><small id="instSub"></small></div></div>
+            <div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="instTitle">
+              <table class="tbl">
+                <thead><tr><th scope="col">講師／單元</th><th scope="col">平均分數</th><th scope="col">評分人數</th><th scope="col">學員最常提到</th></tr></thead>
+                <tbody id="instBody"></tbody>
+              </table>
+            </div>
+            <p class="note-sm"><svg class="ic"><use href="#i-info"/></svg>只分析問卷分數與文字回饋，講師以代號呈現。</p>
+          </section>
+
+          <div class="grid2">
+            <section class="card" aria-labelledby="themeTitle">
+              <div class="card-h">
+                <div><h2 id="themeTitle">開放意見歸納</h2><small id="themeSub"></small></div>
+                <div class="seg" id="themeSeg" role="group" aria-label="篩選主題">
+                  <button data-filter="all" aria-pressed="true">全部</button><button data-filter="imp" aria-pressed="false">待改善</button><button data-filter="pos" aria-pressed="false">正面</button>
+                </div>
+              </div>
+              <div class="ai-box" id="themeSum"></div>
+              <ul class="themes" id="themes"></ul>
+              <p class="note-sm"><svg class="ic"><use href="#i-shield"/></svg>引述已自動遮罩姓名與電話（以 ○○○ 表示）。</p>
+            </section>
+
+            <section class="card" aria-labelledby="trackTitle">
+              <div class="card-h"><div><h2 id="trackTitle" tabindex="-1">改善追蹤</h2><small id="trackSub"></small></div></div>
+              <div class="tk-bar" id="trackBar" aria-hidden="true"></div>
+              <div class="tk-leg" id="trackLeg"></div>
+              <ul class="tk-list" id="trackList"></ul>
+              <div class="tk-foot"><span>狀態變更會自動儲存在這台電腦</span><button class="reset" data-reset>重設示範資料</button></div>
+            </section>
+          </div>
+
+          <div class="notes">
+            <p class="note"><svg class="ic"><use href="#i-lock"/></svg>問卷原始檔只在機構內環境處理；報告只呈現統計與匿名後的意見。</p>
+            <p class="note"><svg class="ic"><use href="#i-alert"/></svg>AI 歸納的主題與建議可能有誤，請搭配原始分數判讀。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = reduceMotion ? 'auto' : 'smooth';
+  const STORE_KEY = 'aiwb-survey-v1';
+  const STATUS = { done: '已改善', doing: '進行中', todo: '未開始' };
+  const STATUS_KEYS = ['done', 'doing', 'todo'];
+  const TONE = { pos: '正面', imp: '待改善' };
+  const LIVE = window.AIWB || null; // 透過伺服器開啟時才有；直接開 HTML 檔時維持原型行為
+  if (LIVE) {
+    // 狀態存到伺服器；重設示範資料只給原型簡報用
+    document.querySelector('.tk-foot span').textContent = '狀態變更會自動儲存';
+    document.querySelector('.tk-foot [data-reset]').remove();
+  }
+  const LEVEL = 2; // TRN-03 的資料等級
+  const WHERE = LIVE ? LIVE.where(LEVEL) : '只在機構內環境處理'; // 依伺服器設定（L2 經資安單位同意可改用雲端）
+  document.querySelector('.notes .note').lastChild.textContent = `問卷原始檔${WHERE}；報告只呈現統計與匿名後的意見。`;
+  const READABLE = /\.(csv|tsv|txt)$/i;
+
+  /* ---------- 把 AI 回答的 Markdown 轉成畫面：先跳脫再加標記，不放行任何 HTML ---------- */
+  const mdInline = (s) => esc(s).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  function md(src) {
+    const lines = String(src).replace(/\r/g, '').split('\n');
+    const out = [];
+    const item = /^\s*(?:[-*•]|\d+[.、)])\s+/;
+    const block = /^#{1,6}\s|^\s*```/;
+    const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+    const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((x) => mdInline(x.trim()));
+    for (let i = 0; i < lines.length;) {
+      const l = lines[i];
+      if (!l.trim() || /^\s*(?:-{3,}|\*{3,})\s*$/.test(l)) { i += 1; continue; }
+      if (/^\s*```/.test(l)) {
+        const buf = [];
+        for (i += 1; i < lines.length && !/^\s*```/.test(lines[i]); i += 1) buf.push(lines[i]);
+        i += 1;
+        out.push(`<pre>${esc(buf.join('\n'))}</pre>`);
+      } else if (/^#{1,6}\s/.test(l)) {
+        out.push(`<p><b>${mdInline(l.replace(/^#+\s*/, ''))}</b></p>`);
+        i += 1;
+      } else if (isRow(l) && /^[\s:|-]+$/.test(lines[i + 1] || '')) {
+        const th = cells(l);
+        const rows = [];
+        for (i += 2; i < lines.length && isRow(lines[i]); i += 1) rows.push(cells(lines[i]));
+        out.push(`<table><thead><tr>${th.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      } else if (item.test(l)) {
+        const n = parseInt(l, 10);
+        const buf = [];
+        for (; i < lines.length && item.test(lines[i]); i += 1) buf.push(`<li>${mdInline(lines[i].replace(item, ''))}</li>`);
+        out.push(n ? `<ol start="${n}">${buf.join('')}</ol>` : `<ul>${buf.join('')}</ul>`);
+      } else {
+        const buf = [mdInline(l)];
+        for (i += 1; i < lines.length && lines[i].trim() && !block.test(lines[i]) && !item.test(lines[i]) && !isRow(lines[i]); i += 1) buf.push(mdInline(lines[i]));
+        out.push(`<p>${buf.join('<br>')}</p>`);
+      }
+    }
+    return out.join('');
+  }
+
+  /* ---------- 範例問卷（內容皆為示意，講師以代號呈現、意見已遮罩） ---------- */
+  const COURSES = {
+    esg: {
+      file: '2027 永續金融人才培訓班 課後問卷.xlsx', size: '186 KB',
+      title: '2027 永續金融人才培訓班',
+      meta: '10/7–10/21 · 3 單元 12 小時',
+      resp: 38, enrolled: 38, overall: 4.4, prev: 4.2, prevLabel: '2026 班', rec: 87,
+      dims: [['課程內容', 4.5, 4.3], ['講師', 4.5, 4.4], ['教材', 4.3, 4.2], ['時數安排', 3.7, 3.8], ['行政與場地', 4.4, 4.4]],
+      dimNote: '「時數安排」最低，也是唯一比上期退步的面向。11 位學員提到時數偏短，多數指單元二；建議把單元二由 3 小時延長為 4 小時，並改為分組實作。',
+      inst: [
+        { id: 'A', unit: '單元一', topic: '國際永續揭露準則', score: 4.6, n: 38, pos: '架構清楚', imp: '案例偏少' },
+        { id: 'B', unit: '單元二', topic: '氣候風險情境分析', score: 4.1, n: 38, pos: '專業度高', imp: '講授太密集' },
+        { id: 'C', unit: '單元三', topic: '綠色債券與永續連結貸款', score: 4.7, n: 36, pos: '案例實用', imp: '講義字太小' },
+      ],
+      comments: 31,
+      themeSum: '學員肯定講師專業與單元三的案例；待改善的意見集中在單元二：實務案例不夠、時數偏短，和上期相同，相關改善還在進行中。',
+      themes: [
+        { id: 'clear', t: '講師專業、講解清楚', n: 19, tone: 'pos', where: '多集中在單元一、單元三',
+          quotes: ['○○○ 老師把國際準則的架構講得很清楚，一次就聽懂了。', '講師都有實務經驗，回答問題很具體。', '問問題時講師會用銀行的實際經驗舉例，很好理解。'] },
+        { id: 'case', t: '實務案例不夠', n: 14, tone: 'imp', where: '多集中在單元二',
+          quotes: ['情境分析講了很多方法，但實際操作的機會太少，希望能分組做一次。', '希望多一點國內銀行的實際案例，不然回到工作上不知道怎麼用。', '○○○ 老師講得很好，可是幾乎都是講授，沒有時間練習。'],
+          action: '單元二改為分組實作，用簡化版情境分析讓學員實際操作', short: '單元二改為分組實作', owner: '培訓發展部' },
+        { id: 'time', t: '時數偏短', n: 11, tone: 'imp', where: '多集中在單元二',
+          quotes: ['單元二內容很多，3 小時講不完，最後半小時幾乎是趕著上完。', '建議延長時數，至少多一小時讓大家討論。', '時間不夠問問題，課後想請教講師，我的電話是 09○○-○○○-○○○。'],
+          action: '單元二時數由 3 小時延長為 4 小時', short: '單元二時數由 3 小時延長為 4 小時', owner: '培訓發展部' },
+        { id: 'green', t: '綠色債券案例實用', n: 9, tone: 'pos', where: '多集中在單元三',
+          quotes: ['單元三的綠色債券案例是最新年度的資料，回去馬上可以跟主管報告。', '永續連結貸款的試算練習很實用。'],
+          note: '上期改善項目「案例更新為最新年度資料」已完成，本期得到正面回饋。' },
+        { id: 'slides', t: '講義字太小', n: 6, tone: 'imp', where: '各單元都有人提到',
+          quotes: ['講義印出來字太小，有些圖表看不清楚。', '投影片一頁塞太多字，希望另外提供電子檔。'],
+          action: '講義放大字級，並另外提供電子檔', short: '講義放大字級並提供電子檔', owner: '出版傳播部' },
+        { id: 'admin', t: '行政聯繫順暢', n: 5, tone: 'pos', where: '行政與場地',
+          quotes: ['承辦 ○○○ 小姐回覆很快，上課前的提醒也很清楚。', '報到流程順利，教室設備沒有問題。'] },
+      ],
+      track: [
+        { id: 'esg-1', t: '單元二改為分組實作', owner: '培訓發展部', status: 'doing', theme: 'case', src: '上期問卷' },
+        { id: 'esg-2', t: '單元二時數由 3 小時延長為 4 小時', owner: '培訓發展部', status: 'todo', theme: 'time', src: '上期問卷' },
+        { id: 'esg-3', t: '綠色債券案例更新為最新年度資料', owner: '培訓發展部', status: 'done', theme: 'green', src: '上期問卷' },
+        { id: 'esg-4', t: '國際揭露準則基礎內容改為課前影片', owner: '數位學習部', status: 'doing', theme: null, src: '上期問卷' },
+        { id: 'esg-5', t: '更換教室麥克風', owner: '行政管理部', status: 'done', theme: null, src: '上期問卷' },
+      ],
+    },
+    ai: {
+      file: '金融 AI 應用實務（試辦）課後問卷.xlsx', size: '154 KB',
+      title: '金融 AI 應用實務（試辦）',
+      meta: '試辦第 2 梯次 · 10/16–10/30 · 3 單元 9 小時',
+      resp: 36, enrolled: 40, overall: 4.1, prev: 4.3, prevLabel: '試辦第 1 梯次', rec: 78,
+      dims: [['課程內容', 4.3, 4.4], ['講師', 4.4, 4.3], ['教材', 4.0, 4.2], ['時數安排', 4.1, 4.0], ['行政與場地', 3.6, 4.1]],
+      dimNote: '「行政與場地」最低，比上期下降 0.5 分。12 位學員提到電腦教室網路不穩，實作時常斷線；建議開課前請資訊部測試教室網路與帳號，並準備備用網路。',
+      inst: [
+        { id: 'D', unit: '單元一', topic: '生成式 AI 與金融應用概論', score: 4.5, n: 36, pos: '案例貼近業務', imp: '進度稍快' },
+        { id: 'E', unit: '單元二', topic: 'Prompt 實作與工作流程', score: 4.3, n: 35, pos: '實作多', imp: '等候協助久' },
+        { id: 'F', unit: '單元三', topic: 'AI 治理與風險控管', score: 4.4, n: 34, pos: '法規說明清楚', imp: '內容偏理論' },
+      ],
+      comments: 29,
+      themeSum: '學員肯定實作練習；本期最明顯的問題是教室網路不穩（12 則），也有不少人提到程度落差與助教不足。',
+      themes: [
+        { id: 'hands', t: '實作練習很有幫助', n: 17, tone: 'pos', where: '多集中在單元二',
+          quotes: ['實際操作一次比聽三小時有用，回去馬上用來整理會議紀錄。', '練習題都是工作上會遇到的情境，很喜歡。'] },
+        { id: 'net', t: '教室網路不穩', n: 12, tone: 'imp', where: '多集中在單元二',
+          quotes: ['第二天下午網路一直斷，實作做到一半就要重來。', '教室 Wi-Fi 連不上，最後用自己手機分享熱點。', '助教 ○○○ 很熱心，但網路問題他也沒辦法。'],
+          action: '開課前測試教室網路與帳號，並準備備用網路', short: '開課前測試教室網路與帳號', owner: '資訊部' },
+        { id: 'level', t: '程度落差大、進度偏快', n: 9, tone: 'imp', where: '多集中在單元一',
+          quotes: ['我完全沒用過 AI 工具，前半小時跟不上。', '有些同學已經很熟，有些還在註冊帳號，進度很難一致。'],
+          action: '課前提供程度自評與預習影片', short: '課前提供程度自評與預習影片', owner: '數位學習部' },
+        { id: 'cases', t: '想要更多金融業案例', n: 8, tone: 'imp', where: '單元一、單元三',
+          quotes: ['希望多一點國內銀行實際導入的案例，不要只有國外例子。', '想知道同業怎麼處理客戶資料的問題。'],
+          action: '每個單元加入一則國內金融業導入案例', short: '每個單元加入國內金融業案例', owner: '研究部' },
+        { id: 'ta', t: '助教人數不足', n: 7, tone: 'imp', where: '多集中在單元二',
+          quotes: ['舉手等了十分鐘才有人來，助教太少。', '一位助教要顧十幾個人，忙不過來。'],
+          action: '每班增加 1 位實作助教', short: '每班增加 1 位實作助教', owner: '培訓發展部' },
+        { id: 'gov', t: 'AI 治理內容實用', n: 6, tone: 'pos', where: '多集中在單元三',
+          quotes: ['AI 治理的法規說明很清楚，對法遵同仁很有幫助。', '風險分級的例子很好懂。'] },
+      ],
+      track: [
+        { id: 'ai-1', t: '每班增加 1 位實作助教', owner: '培訓發展部', status: 'doing', theme: 'ta', src: '上期問卷' },
+        { id: 'ai-2', t: '實作講義改為步驟圖解', owner: '出版傳播部', status: 'done', theme: 'hands', src: '上期問卷' },
+        { id: 'ai-3', t: '課前寄送帳號開通說明', owner: '客服營運部', status: 'done', theme: null, src: '上期問卷' },
+        { id: 'ai-4', t: 'AI 治理單元增加 1 小時', owner: '培訓發展部', status: 'todo', theme: null, src: '上期問卷' },
+      ],
+    },
+  };
+
+  /* ---------- 狀態 ---------- */
+  const state = {
+    step: 1,
+    file: null,      // { name, size, sample, raw }
+    real: null,      // 真實問卷的分析：{ title, source, text, pii, cut }
+    course: 'esg',
+    filter: 'all',
+    open: new Set(),
+  };
+  const isCourse = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(COURSES, k);
+  const cur = () => COURSES[state.course];
+  const firstImp = (k) => { const t = COURSES[k].themes.find((x) => x.tone === 'imp'); return t ? t.id : null; };
+
+  /* ---------- 改善追蹤：存在這台電腦（localStorage） ---------- */
+  function defaults() {
+    const o = {};
+    Object.keys(COURSES).forEach((k) => { o[k] = COURSES[k].track.map((x) => ({ ...x, added: false })); });
+    return o;
+  }
+  function loadTrack() {
+    const d = defaults();
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return d;
+      const v = JSON.parse(raw);
+      Object.keys(d).forEach((k) => {
+        if (!v || !Array.isArray(v[k])) return;
+        d[k] = v[k]
+          .filter((x) => x && typeof x.t === 'string' && STATUS[x.status])
+          .map((x) => ({ id: String(x.id), t: x.t, owner: String(x.owner || ''), status: x.status, theme: x.theme ? String(x.theme) : null, src: String(x.src || '本期問卷'), added: !!x.added }));
+      });
+    } catch (e) {}
+    return d;
+  }
+  function saveTrack() { try { localStorage.setItem(STORE_KEY, JSON.stringify(track)); } catch (e) {} }
+  let track = loadTrack();
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  function toast(msg, icon = 'sparkles') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span></span>`;
+    el.lastElementChild.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ---------- 小工具 ---------- */
+  const r1 = (n) => Math.round(n * 10) / 10;
+  function change(v, p) {
+    const d = r1(v - p);
+    if (d > 0) return { cls: 'up', txt: `▲ ${d.toFixed(1)}`, say: `比上期高 ${d.toFixed(1)} 分` };
+    if (d < 0) return { cls: 'down', txt: `▼ ${(-d).toFixed(1)}`, say: `比上期低 ${(-d).toFixed(1)} 分` };
+    return { cls: 'flat', txt: '持平', say: '與上期相同' };
+  }
+  const lowDim = (c) => c.dims.reduce((a, b) => (b[1] < a[1] ? b : a));
+  const rate = (c) => Math.round((c.resp / c.enrolled) * 100);
+  const recN = (c) => Math.round((c.resp * c.rec) / 100);
+  const maskHL = (s) => esc(s).replace(/○+/g, (m) => `<span class="pii" title="已遮罩">${m}</span>`);
+  function growBars(root) {
+    const els = $$('[data-w]', root);
+    requestAnimationFrame(() => requestAnimationFrame(() => els.forEach((el) => { el.style.width = `${el.dataset.w}%`; })));
+  }
+  function syncUrl(k) {
+    try {
+      const u = new URL(location.href);
+      if (k) u.searchParams.set('sample', k); else u.searchParams.delete('sample');
+      history.replaceState(null, '', u.href);
+    } catch (e) {}
+  }
+
+  /* ---------- 步驟切換 ---------- */
+  function goStep(n) {
+    state.step = n;
+    $('#s-upload').hidden = n !== 1;
+    $('#s-process').hidden = n !== 2;
+    $('#s-result').hidden = n !== 3;
+    $$('#stepper li').forEach((li) => {
+      const s = Number(li.dataset.step);
+      li.className = s < n ? 'done' : s === n ? 'now' : '';
+      li.querySelector('b').innerHTML = s < n ? ic('check') : s;
+      if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    window.scrollTo({ top: 0, behavior: smooth });
+  }
+
+  /* ---------- 步驟一：選檔 ---------- */
+  function renderSamples() {
+    $('#samples').innerHTML = `<span>${typeof LIVE !== 'undefined' && LIVE ? '先看示範結果（內建範例，不會送給 AI）：' : '沒有問卷？試用範例：'}</span>${Object.entries(COURSES)
+      .map(([k, c]) => `<button data-sample="${k}">${esc(c.file)}</button>`).join('')}`;
+  }
+  const hasPaste = () => !!LIVE && !state.file && !!$('#pasteText').value.trim();
+  const isReal = () => !!LIVE && (hasPaste() || (!!state.file && !state.file.sample));
+  function renderPicked() {
+    const has = !!state.file;
+    $('#drop').hidden = has;
+    $('#picked').hidden = !has;
+    $('#pasteBox').hidden = !LIVE || (has && !!state.file.sample);
+    $$('[for="pasteText"],#pasteText').forEach((x) => { x.hidden = has; }); // 選了檔案就不用貼，課程名稱留著
+    const btn = $('#startBtn');
+    const ready = has || hasPaste();
+    const blocked = isReal() && !LIVE.aiReady(LEVEL);
+    btn.disabled = !ready || blocked;
+    btn.querySelector('span').textContent = blocked ? 'AI 模型尚未設定，暫時無法分析' : ready ? '開始分析' : '請先選擇問卷';
+    if (!has) return;
+    const f = state.file;
+    const c = COURSES[f.sample || 'esg'];
+    $('#picked').innerHTML = `<span class="fic">${ic('sheet')}</span>
+      <span class="pk-t"><b>${esc(f.name)}</b><small>${f.sample ? `${c.resp} 份回覆 · ${c.size}` : esc(f.size)}</small></span>
+      <button class="x-btn" id="unpick" aria-label="移除檔案">${ic('x')}</button>`;
+  }
+  function setFile(file) {
+    state.file = file;
+    state.course = file.sample || 'esg';
+    renderPicked();
+  }
+  function clearFile() {
+    state.file = null;
+    state.real = null;
+    $('#fileInput').value = '';
+    renderPicked();
+  }
+  const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  function acceptFile(f) {
+    if (!f) return;
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    if (LIVE) {
+      if (!READABLE.test(f.name)) { toast(ext.startsWith('xls') ? 'Excel 請先另存成 CSV 再上傳' : '目前讀得懂 CSV 和純文字檔', 'alert'); return; }
+      if (f.size > 20 * 1048576) { toast('檔案超過 20 MB，請分批匯出後再上傳', 'alert'); return; }
+      setNote(LIVE.aiReady(LEVEL) ? '' : NOT_READY);
+      setFile({ name: f.name, size: fmtSize(f.size), sample: null, raw: f });
+      return;
+    }
+    if (!['xlsx', 'xls', 'csv'].includes(ext)) { toast('目前只支援 Excel（.xlsx、.xls）與 CSV 檔', 'alert'); return; }
+    if (f.size > 20 * 1048576) { toast('檔案超過 20 MB，請分批匯出後再上傳', 'alert'); return; }
+    setFile({ name: f.name, size: fmtSize(f.size), sample: null });
+  }
+
+  /* ---------- 真實問卷：取文字、請 AI 分析、串流顯示 ---------- */
+  const NOT_READY = `L${LEVEL} 資料要用機構內模型處理，但機構內模型尚未設定，你的問卷暫時無法分析。可以先試用上面的範例。`;
+  const SURVEY_RULE = `請分析同仁提供的課後問卷。只根據問卷內容，分數和人數要照資料計算，資料沒有的項目直接略過，不要編造。
+只分析問卷分數與文字回饋，不要評論個人特質；講師以代號或單元呈現。引用學員意見時，把人名換成 ○○○。
+用 Markdown 輸出，依序包含：
+## 整體結論
+兩三句話講結論。
+## 各面向分數
+有分數才列，用表格呈現，並點出最低的面向。
+## 講師評價
+有資料才列，用表格呈現平均分數、學員最常提到的優點和待改進。
+## 開放意見歸納
+歸納成主題，每個主題寫出則數和一兩句代表性意見，分成待改善和正面。
+## 建議改善事項
+列出具體事項和建議的負責單位。`;
+  const PII_RE = [/[A-Z][12]\d{8}/g, /09\d{2}[- ]?\d{3}[- ]?\d{3}/g, /\b0\d{1,2}-\d{6,8}\b/g, /[\w.+-]+@[\w-]+\.[\w.-]+/g];
+  function maskText(text) {
+    let n = 0;
+    const out = PII_RE.reduce((t, re) => t.replace(re, () => { n += 1; return '○○○'; }), text);
+    return { text: out, n };
+  }
+  function setNote(msg) {
+    const box = $('#liveNote');
+    box.hidden = !msg;
+    box.querySelector('span').textContent = msg;
+  }
+  const baseName = (name) => name.replace(/\.[^.]+$/, '');
+  let run = null; // 進行中的請求，按「取消」或「停止產生」時中止
+  async function runLive() {
+    const f = state.file;
+    const title = $('#pasteName').value.trim() || (f ? baseName(f.name) : '問卷意見');
+    const ctrl = new AbortController();
+    run = ctrl;
+    const steps = $$('#procSteps li');
+    const mark = (n, pct, label) => {
+      steps.forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'run' : ''; });
+      $('#procBar').style.width = `${pct}%`;
+      $('#procPct').textContent = label;
+    };
+    $('#procFile').textContent = f ? `${f.name} · ${f.size}` : title;
+    $('#sheet').innerHTML = Array.from({ length: SHEET_ROWS }, (_, i) => `<span class="row ${i === 0 ? 'h' : ''}"><i></i><i></i><i></i><i></i></span>`).join('') + '<span class="beam"></span>';
+    mark(0, 15, f ? '上傳中…' : '讀取中…');
+    let timer = 0;
+    const paint = () => { timer = 0; $('#liveBody').innerHTML = md(state.real.text); };
+    try {
+      const text = f ? (await LIVE.upload('/files/extract', f.raw)).text : $('#pasteText').value.trim();
+      if (ctrl.signal.aborted) return;
+      const safe = maskText(text);
+      mark(2, 45, '等 AI 分析…');
+      const r = { title, source: f ? f.name : '貼上的問卷意見', text: '', pii: safe.n, cut: false };
+      const out = await LIVE.stream('/tools/TRN-03/run', {
+        prompt: `課程：${title}\n\n問卷內容：\n${safe.text}`,
+        instructions: SURVEY_RULE,
+        title: `${title} 問卷分析`,
+        level: LEVEL,
+        href: '課程成效與滿意度.html',
+      }, (d, all) => {
+        // 收到第一段就換到結果頁，邊產生邊看
+        if (state.real !== r) { state.real = r; goStep(3); renderResult(); }
+        r.text = all;
+        if (!timer) timer = setTimeout(paint, 80);
+      }, ctrl.signal);
+      if (!out.text.trim()) throw new Error('沒有收到 AI 的回答，請再試一次');
+      clearTimeout(timer);
+      r.text = out.text;
+      r.cut = !!out.truncated;
+      state.real = r;
+      run = null;
+      if (state.step !== 3) goStep(3);
+      renderResult();
+    } catch (err) {
+      clearTimeout(timer);
+      if (run !== ctrl) return;
+      run = null;
+      if (err.name === 'AbortError') {
+        // 已經有部分內容就留著；還沒有就回到上傳畫面
+        if (state.real && state.real.text) { state.real.cut = true; renderResult(); toast('已停止產生', 'x'); } else goStep(1);
+        return;
+      }
+      if (state.real && state.real.text) { renderResult(); toast(err.message, 'alert'); return; }
+      goStep(1);
+      setNote(err.code === 'not_configured' ? NOT_READY : err.message);
+    }
+  }
+
+  /* ---------- 步驟二：分析動畫 ---------- */
+  const SHEET_ROWS = 12;
+  let raf = 0;
+  let doneTimer = 0;
+  function runProcess() {
+    const f = state.file;
+    const c = cur();
+    $('#procFile').textContent = f.sample ? `${f.name} · ${c.resp} 份回覆` : `${f.name} · ${f.size}`;
+    $('#sheet').innerHTML = Array.from({ length: SHEET_ROWS }, (_, i) =>
+      `<span class="row ${i === 0 ? 'h' : ''}" ${i ? `data-at="${Math.round((i / (SHEET_ROWS - 1)) * 94)}"` : ''}><i></i><i></i><i></i><i></i></span>`).join('') + '<span class="beam"></span>';
+    const steps = $$('#procSteps li');
+    steps.forEach((li) => { li.className = ''; });
+    const rows = $$('#sheet [data-at]');
+    const durs = reduceMotion ? [120, 120, 120] : [800, 1000, 1300];
+    const total = durs.reduce((a, b) => a + b, 0);
+    const t0 = performance.now();
+    const tick = (now) => {
+      const e = now - t0;
+      const pct = Math.min(100, (e / total) * 100);
+      $('#procBar').style.width = `${pct}%`;
+      $('#procPct').textContent = `${Math.floor(pct)}%`;
+      let acc = 0;
+      steps.forEach((li, i) => { const s = acc; acc += durs[i]; li.className = e >= acc ? 'done' : e >= s ? 'run' : ''; });
+      rows.forEach((r) => r.classList.toggle('lit', pct >= Number(r.dataset.at)));
+      if (e < total) { raf = requestAnimationFrame(tick); return; }
+      doneTimer = setTimeout(() => {
+        state.filter = 'all';
+        state.open = new Set([firstImp(state.course)]);
+        if (state.file && state.file.sample) syncUrl(state.course);
+        goStep(3);
+        renderResult();
+      }, reduceMotion ? 0 : 300);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- 步驟三：結果 ---------- */
+  function renderHead() {
+    const c = cur();
+    const custom = state.file && !state.file.sample;
+    const r = state.real;
+    const banner = !LIVE ? (custom ? `原型示意：「${state.file.name}」沒有真的送出分析，下面顯示的是範例課程的結果。` : '')
+      : r ? (r.cut && !run ? 'AI 的回答沒有產生完，下面的分析可能不完整。' : '') : '這是內建範例的示範結果，不是 AI 分析的。';
+    $('#protoBanner').hidden = !banner;
+    $('#protoText').textContent = banner;
+    $('.course .lbl').hidden = !!r;
+    $('.course .pick').hidden = !!r;
+    $('#stopBtn').hidden = !(r && run);
+    if (r) {
+      $('#rMeta').innerHTML = `${ic('sheet')}<span>${esc(r.source)}</span>`;
+      return;
+    }
+    $('#courseSel').value = state.course;
+    $('#rMeta').innerHTML = `${ic('sheet')}<span>${esc(c.file)}</span><span aria-hidden="true">·</span><span>${c.resp} 份回覆</span><span aria-hidden="true">·</span><span>${esc(c.meta)}</span>`;
+  }
+
+  function renderKpis() {
+    const c = cur();
+    const ch = change(c.overall, c.prev);
+    $('#kpis').innerHTML = `
+      <div class="sm"><small>整體滿意度</small><b>${c.overall.toFixed(1)}<span class="unit">/ 5</span></b><em>${c.resp} 份回覆的平均</em></div>
+      <div class="sm"><small>回收率</small><b>${rate(c)}%</b><em>${c.resp} / ${c.enrolled} 位學員</em></div>
+      <div class="sm"><small>推薦意願</small><b>${c.rec}%</b><em>${recN(c)} 人願意推薦給同事</em></div>
+      <div class="sm ${ch.cls}"><small>與上期比較</small><b><span class="sr">${ch.say}，</span><span aria-hidden="true">${ch.txt}</span></b><em>上期（${esc(c.prevLabel)}）${c.prev.toFixed(1)} 分</em></div>`;
+  }
+
+  function renderDims() {
+    const c = cur();
+    const low = lowDim(c);
+    $('#dimSub').textContent = `滿分 5 分 · 與上期（${c.prevLabel}）比較`;
+    $('#dims').innerHTML = c.dims.map(([l, v, p]) => {
+      const isLow = l === low[0];
+      const ch = change(v, p);
+      return `<li class="dim ${isLow ? 'low' : ''}">
+        <span class="dim-l">${isLow ? ic('alert') : ''}${l}${isLow ? '<span class="sr">（最低）</span>' : ''}</span>
+        <span class="dim-t" aria-hidden="true"><i data-w="${(v / 5) * 100}"></i><span class="prev" style="left:${(p / 5) * 100}%"></span></span>
+        <b class="dim-v">${v.toFixed(1)}</b>
+        <span class="chg ${ch.cls}"><span aria-hidden="true">${ch.txt}</span><span class="sr">${ch.say}，上期 ${p.toFixed(1)} 分</span></span>
+      </li>`;
+    }).join('');
+    $('#dimNote').innerHTML = `${ic('sparkles')}<div><b>AI 觀察 · 最低面向：${low[0]} ${low[1].toFixed(1)} 分</b><p>${esc(c.dimNote)}</p></div>`;
+    growBars($('#dims'));
+  }
+
+  function renderInstructors() {
+    const c = cur();
+    $('#instSub').textContent = `${c.inst.length} 位講師 · 依單元排序`;
+    $('#instBody').innerHTML = c.inst.map((x) => `<tr>
+      <td><span class="who"><b>講師 ${x.id}</b><small>${x.unit} ${esc(x.topic)}</small></span></td>
+      <td><span class="sc"><b>${x.score.toFixed(1)}</b><span class="mini" aria-hidden="true"><i style="width:${(x.score / 5) * 100}%"></i></span></span></td>
+      <td class="num">${x.n} 人</td>
+      <td><span class="kwp"><span><em class="tg pos">優點</em>${esc(x.pos)}</span><span><em class="tg imp">待改進</em>${esc(x.imp)}</span></span></td>
+    </tr>`).join('');
+  }
+
+  const trackedBy = (themeId) => track[state.course].find((x) => x.theme === themeId);
+
+  function renderThemes() {
+    const c = cur();
+    const max = Math.max(...c.themes.map((t) => t.n));
+    const list = c.themes.filter((t) => state.filter === 'all' || t.tone === state.filter);
+    $('#themeSub').textContent = `${c.comments} 份問卷填了開放意見 · 歸納為 ${c.themes.length} 個主題`;
+    $('#themeSum').innerHTML = `${ic('sparkles')}<div><b>AI 歸納</b><p>${esc(c.themeSum)}</p></div>`;
+    $$('#themeSeg [data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === state.filter));
+    $('#themes').innerHTML = list.map((t) => {
+      const open = state.open.has(t.id);
+      let act = '';
+      if (t.tone === 'imp') {
+        const tk = trackedBy(t.id);
+        act = `<div class="th-act"><p><b>AI 建議</b>${esc(t.action)}（${esc(t.owner)}）</p>${tk
+          ? `<button class="link-btn tracked" data-goto-track="${esc(tk.id)}">${ic('check')}已在改善追蹤</button>`
+          : `<button class="btn sm" data-add-track="${t.id}">${ic('plus')}列入改善追蹤</button>`}</div>`;
+      } else if (t.note) {
+        act = `<p class="th-note">${ic('check')}${esc(t.note)}</p>`;
+      }
+      return `<li class="th ${open ? 'open' : ''}">
+        <button class="th-h" data-th="${t.id}" aria-expanded="${open}" aria-controls="tb-${t.id}">
+          <span class="th-t"><span class="th-line"><em class="tg ${t.tone}">${TONE[t.tone]}</em><b>${esc(t.t)}</b></span><small>${esc(t.where)}</small></span>
+          <span class="th-n"><span class="mini" aria-hidden="true"><i class="${t.tone}" style="width:${(t.n / max) * 100}%"></i></span>${t.n} 則</span>
+          ${ic('chev-d', 'chev')}
+        </button>
+        <div class="th-b" id="tb-${t.id}" ${open ? '' : 'hidden'}>
+          <ul class="qs" aria-label="代表性意見">${t.quotes.map((q) => `<li>「${maskHL(q)}」</li>`).join('')}</ul>
+          ${act}
+        </div>
+      </li>`;
+    }).join('') || '<li class="empty">沒有符合的主題</li>';
+  }
+
+  function renderTrackSummary() {
+    const items = track[state.course];
+    const cnt = { done: 0, doing: 0, todo: 0 };
+    items.forEach((x) => { cnt[x.status] += 1; });
+    $('#trackSub').textContent = items.length ? `共 ${items.length} 項 · 已改善 ${cnt.done} 項` : '目前沒有追蹤項目';
+    $('#trackBar').innerHTML = STATUS_KEYS.filter((k) => cnt[k]).map((k) => `<i class="b-${k}" style="flex-grow:${cnt[k]}"></i>`).join('');
+    $('#trackLeg').innerHTML = STATUS_KEYS.map((k) => `<span><i class="b-${k}"></i>${STATUS[k]} <b>${cnt[k]}</b></span>`).join('');
+  }
+
+  function renderTrack() {
+    const c = cur();
+    renderTrackSummary();
+    $('#trackList').innerHTML = track[state.course].map((x) => {
+      const th = x.theme && c.themes.find((t) => t.id === x.theme);
+      let hint = '';
+      if (th && th.tone === 'imp') hint = `<small class="still">本期仍有 ${th.n} 則「${esc(th.t)}」意見</small>`;
+      else if (th) hint = `<small class="good">本期有 ${th.n} 則相關正面回饋</small>`;
+      return `<li class="tk" data-tk="${esc(x.id)}">
+        <div class="tk-t"><b>${esc(x.t)}${x.added ? '<em class="new-tag">本期新增</em>' : ''}</b><small>${esc(x.owner)} · 來源：${esc(x.src)}</small>${hint}</div>
+        <span class="st st-${x.status}"><select data-status="${esc(x.id)}" aria-label="「${esc(x.t)}」的狀態">${STATUS_KEYS.map((k) => `<option value="${k}"${k === x.status ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>${ic('chev-d')}</span>
+        ${x.added ? `<button class="x-btn" data-remove="${esc(x.id)}" aria-label="移除「${esc(x.t)}」">${ic('x')}</button>` : '<span class="x-sp" aria-hidden="true"></span>'}
+      </li>`;
+    }).join('') || '<li class="empty">目前沒有追蹤項目，可以從左邊的意見主題「列入改善追蹤」。</li>';
+  }
+
+  function renderResult() {
+    const r = state.real;
+    $('#dash').hidden = !!r;
+    $('#liveCard').hidden = !r;
+    renderHead();
+    if (r) {
+      $('#liveTitle').textContent = `《${r.title}》AI 分析`;
+      $('#liveSub').textContent = r.pii ? `送出前已遮罩 ${r.pii} 筆電話、身分證字號或 Email` : WHERE;
+      $('#liveBody').innerHTML = md(r.text);
+      return;
+    }
+    renderKpis();
+    renderDims();
+    renderInstructors();
+    renderThemes();
+    renderTrack();
+  }
+
+  function setCourse(k) {
+    if (!isCourse(k) || k === state.course) return;
+    state.course = k;
+    state.filter = 'all';
+    state.open = new Set([firstImp(k)]);
+    syncUrl(k);
+    renderResult();
+    const d = $('#dash');
+    d.classList.remove('stage');
+    void d.offsetWidth;
+    d.classList.add('stage');
+  }
+
+  /* ---------- 改善追蹤操作 ---------- */
+  function flashTrack(id, scroll) {
+    const li = $$('#trackList .tk').find((n) => n.dataset.tk === id);
+    if (!li) return;
+    li.classList.remove('flash');
+    void li.offsetWidth;
+    li.classList.add('flash');
+    if (scroll) li.scrollIntoView({ behavior: smooth, block: 'nearest' });
+  }
+
+  function addTrack(themeId) {
+    const t = cur().themes.find((x) => x.id === themeId);
+    if (!t || trackedBy(t.id)) return;
+    const item = { id: `${state.course}-u${Date.now().toString(36)}`, t: t.short || t.action, owner: t.owner, status: 'todo', theme: t.id, src: '本期問卷', added: true };
+    track[state.course].unshift(item);
+    saveTrack();
+    renderThemes();
+    renderTrack();
+    flashTrack(item.id, false);
+    const b = $$('[data-goto-track]').find((n) => n.dataset.gotoTrack === item.id);
+    if (b) b.focus();
+    toast(`已列入改善追蹤：${item.t}（${item.owner}）`, 'check');
+  }
+
+  function removeTrack(id) {
+    const x = track[state.course].find((v) => v.id === id);
+    if (!x) return;
+    track[state.course] = track[state.course].filter((v) => v.id !== id);
+    saveTrack();
+    renderThemes();
+    renderTrack();
+    $('#trackTitle').focus();
+    toast(`已從改善追蹤移除：${x.t}`, 'check');
+  }
+
+  function resetTrack() {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    track = defaults();
+    renderThemes();
+    renderTrack();
+    toast('改善追蹤已重設為示範資料', 'refresh');
+  }
+
+  /* ---------- 複製與下載 ---------- */
+  function plainText() {
+    if (state.real) return `《${state.real.title}》問卷分析\n\n${state.real.text}\n\n— 由 AI 工作台產生，請搭配原始分數判讀`;
+    const c = cur();
+    const low = lowDim(c);
+    const ch = change(c.overall, c.prev);
+    const L = [
+      `《${c.title}》課後問卷重點`,
+      `${c.resp} 份回覆（回收率 ${rate(c)}%）· ${c.meta}`,
+      '',
+      `整體滿意度 ${c.overall.toFixed(1)} / 5（上期 ${c.prev.toFixed(1)}，${ch.txt}）`,
+      `推薦意願 ${c.rec}%`,
+      '',
+      '各面向分數：',
+    ];
+    c.dims.forEach(([l, v, p]) => L.push(`- ${l} ${v.toFixed(1)}（${change(v, p).txt}）${l === low[0] ? ' ← 最低' : ''}`));
+    L.push(`AI 觀察：${c.dimNote}`, '', '講師評價：');
+    c.inst.forEach((x) => L.push(`- 講師 ${x.id}（${x.unit} ${x.topic}）${x.score.toFixed(1)} 分，${x.n} 人評分；優點：${x.pos}；待改進：${x.imp}`));
+    L.push('', '開放意見主題：');
+    c.themes.forEach((t) => L.push(`- ${t.t}（${t.n} 則，${TONE[t.tone]}）`));
+    L.push('', '改善追蹤：');
+    track[state.course].forEach((x) => L.push(`- [${STATUS[x.status]}] ${x.t}（${x.owner}）`));
+    L.push('', '— 由 AI 工作台產生；只呈現統計與匿名後的意見');
+    return L.join('\n');
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) { toast('瀏覽器不允許自動複製，請手動選取文字', 'alert'); ta.remove(); return; }
+      ta.remove();
+    }
+    toast(okMsg, 'check');
+  }
+
+  function download(html, name) {
+    const blob = new Blob(['\uFEFF', html], { type: 'application/msword' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('已下載 Word 報告', 'download');
+  }
+  function exportWord() {
+    if (state.real) {
+      const r = state.real;
+      download(`<html><head><meta charset="utf-8"><title>${esc(r.title)} 問卷分析</title>
+        <style>body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt;line-height:1.6}h1{font-size:18pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #D6D2C4;padding:4pt 6pt;text-align:left;font-size:11pt;vertical-align:top}th{background:#F0EEE6}.muted{color:#888;font-size:9pt}</style></head><body>
+        <h1>《${esc(r.title)}》問卷分析</h1><p>資料來源：${esc(r.source)}</p>${md(r.text)}
+        <p class="muted">由 AI 工作台產生，AI 歸納的內容請搭配原始分數判讀。</p></body></html>`, `${r.title}_問卷分析.doc`);
+      return;
+    }
+    const c = cur();
+    const low = lowDim(c);
+    const ch = change(c.overall, c.prev);
+    const row = (cells, th) => `<tr>${cells.map((x) => (th ? `<th>${x}</th>` : `<td>${x}</td>`)).join('')}</tr>`;
+    const html = `<html><head><meta charset="utf-8"><title>${esc(c.title)} 課程成效報告</title>
+      <style>body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt;line-height:1.6}h1{font-size:18pt}h2{font-size:13pt;margin-top:18pt;color:#767010}h3{font-size:12pt;margin:12pt 0 4pt}
+      table{border-collapse:collapse;width:100%}th,td{border:1px solid #D6D2C4;padding:4pt 6pt;text-align:left;font-size:11pt;vertical-align:top}th{background:#F0EEE6}
+      .ai{background:#F4F2E4;padding:8pt}.q{color:#5C5752}.muted{color:#888;font-size:9pt}</style></head><body>
+      <h1>《${esc(c.title)}》課程成效與滿意度報告</h1>
+      <p>問卷：${esc(c.file)}<br>課程：${esc(c.meta)}<br>回覆：${c.resp} / ${c.enrolled} 位學員（回收率 ${rate(c)}%）</p>
+      <h2>重點數字</h2>
+      <table>${row(['整體滿意度', '回收率', '推薦意願', '與上期比較'], true)}${row([`${c.overall.toFixed(1)} / 5`, `${rate(c)}%`, `${c.rec}%（${recN(c)} 人）`, `${ch.txt}（上期 ${esc(c.prevLabel)} ${c.prev.toFixed(1)} 分）`])}</table>
+      <h2>各面向分數</h2>
+      <table>${row(['面向', '本期', '上期', '變化'], true)}${c.dims.map(([l, v, p]) => row([`${l}${l === low[0] ? '（最低）' : ''}`, v.toFixed(1), p.toFixed(1), change(v, p).txt])).join('')}</table>
+      <p class="ai"><b>AI 觀察：</b>${esc(c.dimNote)}</p>
+      <h2>講師評價</h2>
+      <table>${row(['講師', '單元', '平均分數', '評分人數', '優點', '待改進'], true)}${c.inst.map((x) => row([`講師 ${x.id}`, `${x.unit} ${esc(x.topic)}`, x.score.toFixed(1), `${x.n} 人`, esc(x.pos), esc(x.imp)])).join('')}</table>
+      <p class="q">只分析問卷分數與文字回饋，講師以代號呈現。</p>
+      <h2>開放意見歸納</h2>
+      <p class="ai"><b>AI 歸納：</b>${esc(c.themeSum)}</p>
+      ${c.themes.map((t) => `<h3>${esc(t.t)}（${t.n} 則，${TONE[t.tone]}）</h3>
+        <ul class="q">${t.quotes.map((q) => `<li>「${esc(q)}」</li>`).join('')}</ul>
+        ${t.tone === 'imp' ? `<p><b>AI 建議：</b>${esc(t.action)}（${esc(t.owner)}）</p>` : ''}`).join('')}
+      <p class="muted">引述已自動遮罩姓名與電話（以 ○○○ 表示）。</p>
+      <h2>改善追蹤</h2>
+      <table>${row(['項目', '負責單位', '狀態', '來源'], true)}${track[state.course].map((x) => row([esc(x.t), esc(x.owner), STATUS[x.status], esc(x.src)])).join('')}</table>
+      <p class="muted">問卷原始檔${WHERE}；報告只呈現統計與匿名後的意見。由 AI 工作台產生，AI 歸納的內容請搭配原始分數判讀。</p></body></html>`;
+    download(html, `${c.title}_課程成效報告.doc`);
+  }
+
+  /* ---------- 事件 ---------- */
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'dragend'].forEach((t) => drop.addEventListener(t, (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); acceptFile(e.dataTransfer.files[0]); });
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileInput').click(); } });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+  $('#fileInput').addEventListener('change', (e) => acceptFile(e.target.files[0]));
+
+  $('#startBtn').addEventListener('click', () => {
+    if (isReal()) { setNote(''); state.real = null; goStep(2); runLive(); return; }
+    if (!state.file) return;
+    goStep(2);
+    runProcess();
+  });
+  $('#cancelBtn').addEventListener('click', () => {
+    cancelAnimationFrame(raf);
+    clearTimeout(doneTimer);
+    if (run) { run.abort(); run = null; }
+    goStep(1);
+  });
+  $('#stopBtn').addEventListener('click', () => { if (run) run.abort(); });
+  $('#newBtn').addEventListener('click', () => {
+    if (run) { run.abort(); run = null; }
+    if (LIVE) { $('#pasteText').value = ''; $('#pasteName').value = ''; }
+    clearFile();
+    syncUrl(null);
+    goStep(1);
+  });
+  $('#pasteText').addEventListener('input', renderPicked);
+  $('#courseSel').addEventListener('change', (e) => setCourse(e.target.value));
+
+  document.addEventListener('change', (e) => {
+    const s = e.target.closest && e.target.closest('[data-status]');
+    if (!s) return;
+    const x = track[state.course].find((v) => v.id === s.dataset.status);
+    if (!x || !STATUS[s.value]) return;
+    x.status = s.value;
+    saveTrack();
+    s.parentElement.className = `st st-${x.status}`;
+    renderTrackSummary();
+    toast(`「${x.t}」改為${STATUS[x.status]}`, 'check');
+  });
+
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if ((n = el('[data-export]'))) {
+      if (n.dataset.export === 'copy') copyText(plainText(), '重點已複製，可以直接貼到 email 或簽呈');
+      else exportWord();
+      return;
+    }
+    if ((n = el('[data-sample]'))) { const k = n.dataset.sample; setFile({ name: COURSES[k].file, size: COURSES[k].size, sample: k }); return; }
+    if ((n = el('#unpick'))) { e.preventDefault(); clearFile(); return; }
+    if ((n = el('[data-filter]'))) {
+      if (state.filter === n.dataset.filter) return;
+      state.filter = n.dataset.filter;
+      renderThemes();
+      return;
+    }
+    if ((n = el('[data-th]'))) {
+      const id = n.dataset.th;
+      const open = !state.open.has(id);
+      if (open) state.open.add(id); else state.open.delete(id);
+      n.closest('.th').classList.toggle('open', open);
+      n.setAttribute('aria-expanded', open);
+      $(`#tb-${id}`).hidden = !open;
+      return;
+    }
+    if ((n = el('[data-add-track]'))) { addTrack(n.dataset.addTrack); return; }
+    if ((n = el('[data-goto-track]'))) { flashTrack(n.dataset.gotoTrack, true); return; }
+    if ((n = el('[data-remove]'))) { removeTrack(n.dataset.remove); return; }
+    if ((n = el('[data-reset]'))) { resetTrack(); return; }
+    if ((n = el('[data-toast-msg]'))) { toast(n.dataset.toastMsg); return; }
+    if ((n = el('[data-toast]'))) { e.preventDefault(); toast(`原型示意：「${n.dataset.toast}」頁面尚未製作`); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#search').focus(); }
+    if (e.key === 'Escape') document.body.classList.remove('nav-open');
+  });
+  $('#search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.value.trim()) location.href = `全部工具.html?q=${encodeURIComponent(e.target.value.trim())}`;
+  });
+
+  // 深淺色
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#themeBtn').addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('aiwb-theme', next); } catch (e) {}
+  });
+
+  // 手機選單
+  $('#menuBtn').addEventListener('click', () => document.body.classList.add('nav-open'));
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  /* ---------- 初始化 ---------- */
+  if (LIVE) {
+    $('#drop small').textContent = 'CSV 或純文字檔 · 上限 20 MB · Excel 請先另存成 CSV';
+    $('#fileInput').accept = '.csv,.tsv,.txt';
+    $('.gets li:last-child').hidden = true; // 真實問卷還沒有上期資料可以對照
+    $('.guard-line').innerHTML = `${ic('lock')}L2 內部資料 · ${WHERE}，電話、身分證字號和 Email 會先遮罩，結果會存到你的歷史紀錄`;
+    if (!LIVE.aiReady(LEVEL)) setNote(NOT_READY);
+  }
+  $('#courseSel').innerHTML = Object.entries(COURSES).map(([k, c]) => `<option value="${k}">${esc(c.title)}</option>`).join('');
+  renderSamples();
+  renderPicked();
+  const preset = new URLSearchParams(location.search).get('sample');
+  if (isCourse(preset)) {
+    // 從首頁、歷史紀錄或分享連結進來時，直接打開該課程的分析結果
+    setFile({ name: COURSES[preset].file, size: COURSES[preset].size, sample: preset });
+    state.open = new Set([firstImp(preset)]);
+    goStep(3);
+    renderResult();
+  } else {
+    goStep(1);
+  }
+  // 調整版本（原型展示版才有，依主管建議）：從 AI 對話助理按「使用這個工具」帶過來的需求與問卷檔。
+  // 展示版不會讀檔案，用第一份範例問卷的資料示意，檔名用同仁帶過來的
+  let carry = null;
+  try { if (!window.AIWB && !window.APP_V1 && new URLSearchParams(location.search).get('carry')) { carry = JSON.parse(sessionStorage.getItem('aiwb-carry')); sessionStorage.removeItem('aiwb-carry'); } } catch (e) {}
+  if (carry) {
+    const k = Object.keys(COURSES)[0];
+    const f = (carry.files || [])[0];
+    if (f) setFile({ name: f[0], size: COURSES[k].size, sample: k });
+    toast(f ? `已帶入「${f[0]}」${carry.text ? '和你輸入的需求' : ''}，確認後按下一步` : `已帶入你的需求「${carry.text.slice(0, 20)}」，請上傳問卷檔`, 'check');
+  }
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>

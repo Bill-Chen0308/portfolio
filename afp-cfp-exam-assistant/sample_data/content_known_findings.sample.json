@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "purpose": "validate_content.py 的基準線。列在此處的缺陷已經人工覆核、且已回報，不再讓閘門失敗；只有不在此清單的新缺陷會讓驗證失敗。",
+  "status_values": {
+    "confirmed_defect_pending_fix": "覆核成立、尚未修正。修好題目後應從本檔移除。",
+    "not_a_defect": "覆核不成立（檢查器誤判）。需在 note 說明理由。"
+  },
+  "rule": "任何新增條目都必須先經人工覆核並填寫 reviewed_by 與 note；不得為了讓驗證通過而直接把標記塞進來。",
+  "findings": [
+    {
+      "question_id": "s_d02",
+      "label": "合成樣本卷 甲 第2題",
+      "check": "C1-算式不自洽",
+      "evidence": "退休當年支出：50萬×1.036=518000 但解析寫 59.70萬",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已手算覆核：成立。公布答案正確，錯的是印出的算式。"
+    },
+    {
+      "question_id": "s_d02",
+      "label": "合成樣本卷 甲 第2題",
+      "check": "C3-記號遺失",
+      "evidence": "50萬×1.036＝59.70 應為 1.03^6",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已自驗證覆核：成立。拆成 base^exp 可精準重現解析自己寫的結果，是轉存時上標被壓平，而非原書錯誤。"
+    },
+    {
+      "question_id": "s_d03",
+      "label": "合成樣本卷 甲 第3題",
+      "check": "C1-算式不自洽",
+      "evidence": "現值：3,000萬/1.0220=2.93542e+07 但解析寫 2,018.91萬",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已手算覆核：成立。公布答案正確，錯的是印出的算式。"
+    },
+    {
+      "question_id": "s_d03",
+      "label": "合成樣本卷 甲 第3題",
+      "check": "C3-記號遺失",
+      "evidence": "3,000萬/1.0220＝2,018.91 應為 1.02^20",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已自驗證覆核：成立。拆成 base^exp 可精準重現解析自己寫的結果，是轉存時上標被壓平，而非原書錯誤。"
+    },
+    {
+      "question_id": "s_d04",
+      "label": "合成樣本卷 甲 第4題",
+      "check": "C1-算式不自洽",
+      "evidence": "年提撥額：每月36,000元×12=432000 但解析寫 423,000元",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已手算覆核：成立。公布答案正確，錯的是印出的算式。"
+    },
+    {
+      "question_id": "s_d04",
+      "label": "合成樣本卷 甲 第4題",
+      "check": "C2-結論指向他選項",
+      "evidence": "公布答案 2，解析結論指向 1",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已手算覆核：成立。解析的算式漏了一個步驟，照解析作答會選到公布答案以外的選項。"
+    },
+    {
+      "question_id": "s_d05",
+      "label": "合成樣本卷 甲 第5題",
+      "check": "C2-結論指向他選項",
+      "evidence": "公布答案 3，解析結論指向 4",
+      "status": "confirmed_defect_pending_fix",
+      "reviewed_by": "<覆核者與日期>",
+      "note": "已手算覆核：成立。解析的算式漏了一個步驟，照解析作答會選到公布答案以外的選項。"
+    }
+  ]
+}

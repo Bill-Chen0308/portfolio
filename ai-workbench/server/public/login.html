@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登入 · AI 工作台</title>
+<style>
+:root{color-scheme:light;--bg:#F7F6F0;--surface:#FFFFFF;--border:#E6E3D8;--border-2:#D6D2C4;--text:#3E3A39;--text-2:#5C5752;--text-3:#6A645D;--accent:#767010;--on-accent:#FFFFFF;--brand:#A9A41D;--err:#C0392B}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1C1B18;--surface:#242320;--border:#3A3833;--border-2:#4A4842;--text:#EDEAE2;--text-2:#CFCBC1;--text-3:#ADA79E;--accent:#CBC44A;--on-accent:#1C1B18;--err:#E57368}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--text);font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+.card{width:min(380px,100%);padding:28px;border-radius:16px;background:var(--surface);border:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;margin-bottom:4px}
+.logo i{width:32px;height:32px;border-radius:10px;background:var(--brand);display:grid;place-items:center;color:#2B2826}
+.logo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.help{margin:14px 0 0;font-size:12.5px;color:var(--text-3)}
+p{margin:0 0 20px;font-size:13.5px;color:var(--text-3)}
+label{display:block;margin-bottom:14px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+input{display:block;width:100%;height:40px;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+button{width:100%;height:42px;margin-top:6px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.err{min-height:20px;margin:10px 0 0;font-size:13px;color:var(--err)}
+#pick{display:flex;flex-direction:column;gap:8px}
+#pick[hidden],#fields[hidden]{display:none}
+.acc{display:flex;align-items:center;gap:12px;height:auto;margin:0;padding:10px 12px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font-weight:400;text-align:left}
+.acc:hover{border-color:var(--accent)}
+.acc i{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:#2B2826;background:var(--brand)}
+.acc b{display:block;font-size:14.5px}
+.acc small{display:block;font-size:12.5px;color:var(--text-3)}
+.link{height:38px;margin-top:2px;background:none;border:1px dashed var(--border-2);color:var(--text-2);font-weight:600}
+.link:hover{color:var(--text);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<form class="card" id="form">
+  <div class="logo"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></i>AI 工作台</div>
+  <p id="lead">請用平台帳號登入。</p>
+  <div id="pick" hidden><div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div><button type="button" class="link" id="other">用其他帳號登入</button></div>
+  <div id="fields">
+    <label>電子郵件<input id="email" type="email" autocomplete="username" required autofocus></label>
+    <label>密碼<input id="password" type="password" autocomplete="current-password" required></label>
+    <button id="go" type="submit">登入</button>
+  </div>
+  <div class="err" id="err" role="alert"></div>
+  <p class="help">還沒有帳號或忘記密碼，請洽資訊部的平台管理員。</p>
+</form>
+<script>
+// 每個分頁用自己的網址 /u/<編號>/ 登入，不影響其他分頁（見 server/auth.js）
+const base = (location.pathname.match(/^\/u\/[a-z0-9]{1,12}(?=\/)/) || [''])[0];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 只回到同一個分頁編號的頁面
+const goNext = () => {
+  const next = new URLSearchParams(location.search).get('next') || `${base}/`;
+  location.href = next.startsWith(`${base}/`) && !next.startsWith('//') ? next : `${base}/`;
+};
+const showForm = () => { $('pick').hidden = true; $('fields').hidden = false; $('lead').textContent = '每個分頁各自登入，在這裡用哪個帳號都不會影響其他分頁。'; $('email').focus(); };
+if (base) {
+  $('lead').textContent = '每個分頁各自登入，在這裡用哪個帳號都不會影響其他分頁。';
+  // 這個瀏覽器已登入的帳號：點一下就用在這個分頁，不用再打密碼；不會自動套用
+  fetch(`${base}/api/accounts`).then((r) => r.json()).then(({ accounts = [] }) => {
+    if (!accounts.length) return;
+    $('lead').textContent = '這個分頁要用哪個帳號？選了只影響這個分頁。';
+    $('pickList').innerHTML = accounts.map((a) => `<button type="button" class="acc" data-id="${a.id}"><i>${esc(a.name.length === 3 ? a.name[1] : a.name[0])}</i><span><b>${esc(a.name)}</b><small>${esc([a.unit, a.role].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+    $('pick').hidden = false;
+    $('fields').hidden = true;
+  }).catch(() => {});
+}
+$('other').addEventListener('click', showForm);
+$('pickList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-id]');
+  if (!b) return;
+  b.disabled = true;
+  $('err').textContent = '';
+  try {
+    const res = await fetch(`${base}/api/choose`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AIWB': '1' }, body: JSON.stringify({ id: Number(b.dataset.id) }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '無法使用這個帳號，請重新登入');
+    goNext();
+  } catch (ex) {
+    $('err').textContent = ex.message;
+    b.remove();
+    if (!$('pickList').children.length) showForm();
+  }
+});
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = document.getElementById('go');
+  const err = document.getElementById('err');
+  go.disabled = true;
+  err.textContent = '';
+  try {
+    const res = await fetch(`${base}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '登入失敗');
+    goNext();
+  } catch (ex) {
+    err.textContent = ex.message;
+    go.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

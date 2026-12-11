@@ -1,0 +1,2751 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 對話助理 · AI 工作台</title>
+<meta name="description" content="AI 工作台：AI 對話助理原型，可用資料夾分開不同工作">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  // 深淺色與示範身分（一般同仁 staff／單位窗口 liaison／平台管理員 admin），在畫面繪製前套用
+  document.documentElement.dataset.role = 'staff';
+  try {
+    var t = localStorage.getItem('aiwb-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    var r = localStorage.getItem('aiwb-role'); if (r === 'liaison' || r === 'admin') document.documentElement.dataset.role = r;
+  } catch (e) {}
+</script>
+<style>
+/* ============ 設計變數（與首頁一致） ============ */
+:root{
+  --bg:#F7F6F0; --surface:#FFFFFF; --surface-2:#FAF9F5; --surface-3:#F0EEE6;
+  --border:#E6E3D8; --border-2:#D6D2C4;
+  --text:#3E3A39; --text-2:#5C5752; --text-3:#6A645D;
+  --accent:#767010;
+  --shadow-sm:0 1px 2px rgba(58,50,40,.05);
+  --shadow-md:0 10px 30px -12px rgba(58,50,40,.14),0 2px 6px -2px rgba(58,50,40,.05);
+  --ok:#2E7D4F; --warn:#8F5A00; --err:#C0392B;
+  --l1:#3A7A36; --l2:#3E619E; --l3:#BF3F08;
+  --on-accent:#FFFFFF; --brand:#A9A41D; --beta:#645A98; --side:#3E3A39; --side-2:#4C4846; --side-border:#4F4A47; --side-text:#D9D5CC; --side-text-2:#ADA79E; --side-active:#FFFFFF; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+    --border:#3A3833; --border-2:#4A4740;
+    --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+    --accent:#CBC44A;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+    --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+    --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+    --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C1B18; --surface:#242320; --surface-2:#2A2925; --surface-3:#33312C;
+  --border:#3A3833; --border-2:#4A4740;
+  --text:#ECEAE3; --text-2:#BDB8AE; --text-3:#9A948A;
+  --accent:#CBC44A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.6);
+  --ok:#6CC08A; --warn:#E3B04B; --err:#F07A6A;
+  --l1:#7DBF76; --l2:#8FA9DB; --l3:#F08A5A;
+  --on-accent:#1C1B18; --brand:#C9C23A; --beta:#A99EDB; --side:#141311; --side-2:#2A2925; --side-border:#2C2A26; --side-text:#C9C4BA; --side-text-2:#8F8A80; --side-active:#FFFFFF; color-scheme:dark;
+}
+
+/* ============ 基礎 ============ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ============ 版面：平台側邊欄 + 對話側欄 + 主畫面 ============ */
+.app{display:grid;grid-template-columns:240px 264px minmax(0,1fr);height:100vh;height:100dvh}
+
+/* 平台側邊欄：和其他頁同寬、同樣式，切換頁面時深色邊界不會跳動 */
+.sidebar{display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;background:var(--side);border-right:1px solid var(--side-border);padding:18px 12px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#2B2826;background:var(--brand);flex:none}
+.logo .ic{width:18px;height:18px}
+.brand b{font-size:15px;letter-spacing:.2px;color:var(--side-active)}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--side-text);font-weight:500;transition:background .15s,color .15s}
+.nav a .ic{width:17px;height:17px}
+.nav a:hover{background:var(--side-2);color:var(--side-active)}
+.nav a.active{background:var(--side-2);color:var(--side-active);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-border)}
+.user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;text-align:left;width:100%}
+.user:hover{background:var(--side-2)}
+.user b{display:block;font-size:13px;color:var(--side-active)}
+.user small{color:var(--side-text-2);font-size:12px}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2B2826;background:var(--brand);font-size:13px;flex:none}
+
+/* 對話側欄 */
+.cside{display:flex;flex-direction:column;min-height:0;background:var(--surface-2);border-right:1px solid var(--border)}
+.cs-back{display:none;align-items:center;gap:8px;padding:14px 16px 4px;font-size:13px;color:var(--text-3)}
+.cs-back .ic{width:15px;height:15px}
+.cs-top{padding:16px 16px 10px;font-size:15px;font-weight:700}
+/* 側邊欄收起時：只剩對話清單＋主畫面；清單讓出左邊緣中間的展開長條（按鈕與記憶在 platform.js） */
+@media (min-width:961px){
+  html[data-side="hidden"] body .app{grid-template-columns:264px minmax(0,1fr)}
+  html[data-side="hidden"] .cside{padding-left:10px}
+}
+.new-chat{margin:0 12px 10px;height:38px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;transition:opacity .15s}
+.new-chat:hover{opacity:.92}
+.new-chat .ic{width:16px;height:16px}
+.cs-search{margin:0 12px 4px;position:relative;display:flex;align-items:center}
+.cs-search .ic{position:absolute;left:10px;width:15px;height:15px;color:var(--text-3);pointer-events:none}
+.cs-search input{width:100%;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface);padding:0 10px 0 32px;outline:none;font-size:13px}
+.cs-search input:focus{border-color:var(--accent)}
+.cs-scroll{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 12px}
+.cs-h{display:flex;align-items:center;justify-content:space-between;padding:14px 8px 4px;font-size:12px;font-weight:600;color:var(--text-3)}
+.cs-h button{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--text-3)}
+.cs-h button:hover{background:var(--surface-3);color:var(--text)}
+.cs-h .ic{width:15px;height:15px}
+.cs-item{display:flex;align-items:center;gap:9px;width:100%;padding:7px 8px;border-radius:8px;text-align:left;font-size:13.5px;color:var(--text-2);transition:background .15s,color .15s}
+.cs-item:hover{background:var(--surface-3);color:var(--text)}
+.cs-item.active{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.cs-item .ic{width:16px;height:16px;color:var(--text-3)}
+.cs-item .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-item small{font-size:12px;color:var(--text-3);font-weight:400;flex:none}
+.cs-chat{flex-direction:column;align-items:flex-start;gap:0}
+.cs-chat .t{width:100%}
+.cs-chat small{display:flex;align-items:center;gap:4px;max-width:100%;overflow:hidden}
+.cs-chat small .ic{width:11px;height:11px}
+.cs-row{position:relative}
+.cs-row .cs-chat{padding-right:32px}
+/* 「⋯」一直看得到（淡一點），滑過或聚焦時才變清楚：不能只在滑過時才出現 */
+.cs-more{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--text-3);opacity:.6;transition:opacity .15s,background .15s}
+.cs-row:hover .cs-more,.cs-more:focus-visible,.cs-more[aria-expanded="true"],.cs-row .active + .cs-more{opacity:1}
+.cs-more:hover{background:var(--surface-3);color:var(--text)}
+.cs-more .ic{width:16px;height:16px}
+@media (hover:none){.cs-more{opacity:1}}
+.cs-rename{width:100%;height:26px;border:1px solid var(--accent);border-radius:6px;padding:0 6px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--text);outline:none}
+.menu.chat-menu{position:fixed;right:auto;z-index:70;min-width:150px}
+.chat-menu .danger{color:var(--err)}
+.chat-menu .danger:hover{color:var(--err)}
+.cs-empty{padding:8px;font-size:12.5px;color:var(--text-3)}
+
+/* 主畫面 */
+.cmain{display:flex;flex-direction:column;min-width:0;min-height:0}
+.m-head{height:56px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--border);flex:none;background:var(--bg)}
+.m-head .crumb{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;color:var(--text-3)}
+.m-head .crumb a,.m-head .crumb button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:6px;min-width:0;overflow:hidden;flex:0 1 auto}
+.m-head .crumb > *{flex-shrink:0}
+.m-head .crumb > button,.m-head .crumb > a,.m-head .crumb > b{flex-shrink:1;min-width:0}
+.m-head .crumb > button{max-width:45%}
+.m-head .crumb .ic{flex:none}
+/* 標題列放不下時：右邊的按鈕維持大小，由麵包屑縮短；手機只留對話名稱（資料夾在輸入框的標籤上看得到） */
+.m-head > .m-act,.m-head > .m-global{flex-shrink:0}
+@media (max-width:600px){.m-head .crumb > button,.m-head .crumb > .sep{display:none}}
+.m-head .crumb a:hover,.m-head .crumb button:hover{color:var(--text)}
+.m-head .crumb .ic{width:15px;height:15px}
+.m-head .crumb b{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-head .sep{opacity:.5}
+.m-act{margin-left:auto;display:flex;gap:6px;align-items:center}
+.m-body{flex:1;min-height:0;overflow-y:auto}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);flex:none}
+.icon-btn:hover{background:var(--surface-3);color:var(--text)}
+.menu-btn{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s}
+.btn:hover{color:var(--text);border-color:var(--border-2)}
+.btn .ic{width:15px;height:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{color:var(--on-accent);opacity:.92}
+
+/* 下拉選單 */
+.menu-wrap{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:200px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-md);display:flex;flex-direction:column}
+.menu.up{top:auto;bottom:calc(100% + 6px);left:0;right:auto}
+.menu button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--text-2);text-align:left}
+.menu button:hover{background:var(--surface-2);color:var(--text)}
+.menu button[aria-current="true"]{color:var(--accent);font-weight:600}
+.menu .ic{width:15px;height:15px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 2px}
+
+/* 輸入框 */
+.composer{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px 12px 8px 16px;box-shadow:var(--shadow-md);transition:border-color .2s,box-shadow .2s}
+.composer:focus-within{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));box-shadow:var(--shadow-md),0 0 0 4px color-mix(in srgb,var(--accent) 10%,transparent)}
+.composer textarea{display:block;width:100%;border:0;outline:0;resize:none;background:transparent;font-size:15px;line-height:1.6;min-height:26px;max-height:200px;padding:0}
+.composer textarea::placeholder{color:var(--text-3)}
+.cbar{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ibtn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--text-3)}
+.ibtn:hover{background:var(--surface-3);color:var(--text)}
+.ibtn .ic{width:17px;height:17px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:99px;background:var(--surface-3);font-size:12px;font-weight:600;color:var(--text-2);white-space:nowrap;max-width:220px}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip .ic{width:13px;height:13px;flex:none}
+.l1{--lc:var(--l1)} .l2{--lc:var(--l2)} .l3{--lc:var(--l3)}
+.chip.lv{color:var(--lc);background:color-mix(in srgb,var(--lc) 11%,transparent)}
+button.chip:hover{filter:brightness(.97)}
+.chip.locked{cursor:default}
+.send{margin-left:auto;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);flex:none}
+.send:disabled{background:var(--surface-3);color:var(--text-3);cursor:default}
+.send.stop{background:var(--text);color:var(--bg)}
+.send .ic{width:17px;height:17px}
+
+/* 新對話 */
+.nc{max-width:720px;margin:0 auto;padding:12vh 24px 40px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.nc-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface))}
+.nc-ic .ic{width:22px;height:22px}
+.nc h1{font-size:26px;margin:0;text-align:center;line-height:1.35}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sugg button{height:34px;padding:0 13px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--text-2)}
+.sugg button:hover{border-color:var(--border-2);color:var(--text)}
+.nc-hint{font-size:12.5px;color:var(--text-3);text-align:center;margin:0}
+.nc-sub{margin:-12px 0 0;font-size:14px;color:var(--text-2);text-align:center}
+/* 限定知識空間（行政小幫手、研究資料庫檢索） */
+.chip.scope{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding-right:6px}
+.chip.scope button{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:inherit;margin-left:-2px}
+.chip.scope button:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.chip.scope button .ic{width:12px;height:12px}
+.scope-tag{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+.scope-tag .ic{width:14px;height:14px}
+
+/* 資料夾頁 */
+.fv{max-width:1080px;margin:0 auto;padding:32px 28px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.fv h1{font-size:24px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.fv h1 .ic{width:24px;height:24px;color:var(--accent)}
+.fv .desc{color:var(--text-3);margin:0 0 20px}
+.conv-h{display:flex;align-items:baseline;justify-content:space-between;margin:28px 0 4px;font-size:13px;font-weight:600;color:var(--text-3)}
+.conv{display:block;width:100%;padding:14px 6px;border-top:1px solid var(--border);text-align:left;border-radius:0;transition:background .15s}
+.conv:hover{background:var(--surface-2)}
+.conv-t{display:flex;justify-content:space-between;gap:12px}
+.conv b{font-size:14px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv small{color:var(--text-3);font-size:12px;flex:none}
+.conv p{margin:3px 0 0;font-size:13px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-empty{padding:18px 6px;border-top:1px solid var(--border);color:var(--text-3);font-size:13px}
+.fpanel{display:flex;flex-direction:column;gap:14px;position:sticky;top:20px}
+.fp{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.fp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:600}
+.fp-h button{font-size:12.5px;font-weight:500;color:var(--accent)}
+.fp-sub{font-size:12px;color:var(--text-3);margin:-4px 0 8px}
+.file{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;border-top:1px solid var(--border)}
+.file:first-of-type{border-top:0}
+.file .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file small{color:var(--text-3);font-size:12.5px;flex:none}
+.file-x{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--text-3);flex:none}
+.file-x:hover{background:var(--surface-3);color:var(--text)}
+.file-x .ic{width:12px;height:12px}
+.ftype{--fc:#7A8399;width:24px;height:28px;border-radius:4px 8px 4px 4px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;background:color-mix(in srgb,var(--fc) 12%,var(--surface));color:var(--fc);font:800 7px Inter,sans-serif;flex:none}
+.f-pdf{--fc:#E5484D} .f-doc{--fc:#2F6FEB} .f-ppt{--fc:#E8762C} .f-xls{--fc:#1C9A5F} .f-txt{--fc:#7A8399}
+.cap{height:5px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:10px}
+.cap i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.instr{font-size:13px;color:var(--text-2);line-height:1.75;white-space:pre-wrap;margin:0}
+.instr-edit{width:100%;min-height:110px;border:1px solid var(--border-2);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.7;resize:vertical;background:var(--surface);outline:none}
+.instr-edit:focus{border-color:var(--accent)}
+.sec-row{padding:8px 0}
+.sec-row + .sec-row{border-top:1px solid var(--border)}
+.sec-row:last-child{padding-bottom:0}
+.sec-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.sec-top b{font-weight:600;color:var(--text);text-align:right}
+.sec-row p{margin:3px 0 0;font-size:12.5px;line-height:1.55;color:var(--text-3)}
+.sec-desc{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--text-3)}
+.sec-warn{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 30%,var(--border));font-size:13px;line-height:1.65}
+.sec-warn p{margin:0}
+.sec-warn p + p{margin-top:6px}
+.pii-act{flex-wrap:wrap}
+.pii-hits{font-family:"JetBrains Mono",Consolas,monospace;font-size:12.5px;color:var(--text-2);overflow-wrap:anywhere}
+.lv-tag{font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;color:var(--lc);background:color-mix(in srgb,var(--lc) 11%,transparent)}
+
+/* 對話頁 */
+.chat{max-width:760px;margin:0 auto;padding:28px 24px 28px;display:flex;flex-direction:column;gap:24px}
+.msg.u{align-self:flex-end;max-width:82%;background:var(--surface-3);border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.msg.a{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px}
+.ai-av{width:28px;height:28px;border-radius:9px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.ai-av .ic{width:15px;height:15px}
+.ai-body{font-size:14.5px;line-height:1.85;min-width:0;padding-top:2px}
+.ai-body p{margin:0 0 10px}
+.ai-body ol,.ai-body ul{margin:0 0 10px;padding-left:22px}
+.ai-body li{margin-bottom:6px}
+.ai-body table{border-collapse:collapse;width:100%;font-size:13.5px;margin:2px 0 12px}
+.ai-body th{text-align:left;font-weight:600;color:var(--text-3);font-size:12.5px;padding:0 10px 6px 0;border-bottom:1px solid var(--border-2)}
+.ai-body td{padding:8px 10px 8px 0;border-bottom:1px solid var(--border);vertical-align:top}
+.ai-body pre{white-space:pre-wrap;font:inherit;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.ai-body > :last-child{margin-bottom:0}
+.ai-body code{font:13px/1.5 Consolas,"Noto Sans TC",monospace;background:var(--surface-3);padding:1px 5px;border-radius:5px}
+/* 接上伺服器時的回答：示範標示、出處、停止與錯誤 */
+.demo-tag{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:0 0 10px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.5;color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 28%,var(--border))}
+.demo-tag .ic{width:15px;height:15px}
+.src-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;font-size:12.5px;color:var(--text-3)}
+.src-list a{display:inline-flex;align-items:center;gap:4px;padding:0 7px;border-radius:5px;background:var(--surface-3);line-height:1.7;transition:background .15s,color .15s}
+.src-list a:hover{background:var(--accent);color:var(--on-accent)}
+.src-list .ic{width:12px;height:12px}
+.msg-note{margin:8px 0 0;font-size:12.5px;color:var(--text-3)}
+.ai-body .src-list{margin:10px 0 0}
+/* ---------- 調整版本（參考 WorkBuddy，原型展示版才有）：置頂、套用範本、成果面板、拖曳檔案 ---------- */
+.cs-pin{width:12px;height:12px;color:var(--accent);flex:none;margin-right:4px;vertical-align:-1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tpl-menu{width:min(360px,calc(100vw - 40px));left:0;right:auto;overflow-y:auto}
+.tpl-menu .conn-row .t small{white-space:normal}
+.tpl-more{display:block;padding:8px 10px 4px;font-size:12.5px;font-weight:600;color:var(--accent)}
+.art-card{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;margin:2px 0 10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:left;transition:border-color .15s,box-shadow .15s}
+.art-card:hover{border-color:var(--border-2);box-shadow:var(--shadow-sm)}
+.art-card .art-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.art-card .art-ic .ic{width:17px;height:17px}
+.art-card .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.5}
+.art-card .t b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art-card .t small{font-size:12px;color:var(--text-3)}
+.art-card .go{font-size:12.5px;font-weight:600;color:var(--accent);flex:none}
+.art{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(500px,100vw);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow-md)}
+.art[hidden]{display:none}
+.art-h{display:flex;align-items:center;gap:8px;height:56px;padding:0 10px 0 18px;border-bottom:1px solid var(--border);flex:none}
+.art-h .art-ic{color:var(--accent);display:grid}
+.art-h .art-ic .ic{width:18px;height:18px}
+.art-h h2{margin:0;font-size:15px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art-tabs{display:flex;align-items:center;gap:2px;padding:0 14px;border-bottom:1px solid var(--border);flex:none}
+.art-tabs [role="tab"]{height:40px;padding:0 10px;font-size:13px;font-weight:500;color:var(--text-3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.art-tabs [role="tab"]:hover{color:var(--text)}
+.art-tabs [role="tab"][aria-selected="true"]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.art-ver{margin-left:auto;height:28px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12.5px;padding:0 6px;color:var(--text-2)}
+.art-b{flex:1;min-height:0;overflow-y:auto;padding:16px 18px}
+.art-doc{white-space:pre-wrap;font-size:14.5px;line-height:1.85;outline:none;border-radius:8px;padding:6px 8px;margin:-6px -8px;min-height:60%}
+.art-doc:focus{box-shadow:inset 0 0 0 1px var(--border-2)}
+.art-diff{white-space:pre-wrap;font-size:14.5px;line-height:1.85}
+.art-diff ins,.art-legend ins{text-decoration:none;background:color-mix(in srgb,var(--ok) 20%,transparent);border-radius:3px}
+.art-diff del,.art-legend del{color:var(--err);background:color-mix(in srgb,var(--err) 10%,transparent);border-radius:3px}
+.art-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:12px;color:var(--text-3)}
+.art-legend ins,.art-legend del{padding:0 4px}
+.art-f{display:flex;align-items:center;gap:8px;padding:10px 18px 12px;border-top:1px solid var(--border);flex:none;flex-wrap:wrap}
+.art-f .hint{flex:1 1 100%;margin:0;font-size:12px;line-height:1.5;color:var(--text-3)}
+.art-list{display:flex;flex-direction:column;gap:8px}
+.art-list .art-card{max-width:none;margin:0}
+.drop-on #cmain{outline:2px dashed color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-10px}
+/* 依主管建議：工具與範本一起找、建議工具、資料夾的常用流程與最新成果、機構內文件 */
+.tpl-q{position:sticky;top:-6px;z-index:1;box-shadow:0 -6px 0 var(--surface);display:block;width:calc(100% - 4px);height:34px;margin:2px 2px 6px;border:1px solid var(--border-2);border-radius:9px;padding:0 10px;font:inherit;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+.tpl-q:focus{border-color:var(--accent)}
+.tpl-sec{margin:6px 10px 2px;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--text-3)}
+.tpl-none{margin:4px 10px 8px;font-size:12.5px;color:var(--text-3)}
+.tpl-foot{display:flex;gap:14px;flex-wrap:wrap;padding:8px 10px 4px}
+.tpl-foot a{font-size:12.5px;font-weight:600;color:var(--accent)}
+.suggest{margin:0 0 8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--border))}
+.suggest[hidden]{display:none}
+.sg-h{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--text-2)}
+.sg-row{display:flex;align-items:center;gap:10px;padding:5px 0}
+.sg-row + .sg-row{border-top:1px dashed var(--border)}
+.sg-row .ic{width:16px;height:16px;color:var(--accent);flex:none}
+.sg-row .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.sg-row .t b{font-size:13px}
+.sg-row .t small{font-size:12px;color:var(--text-3)}
+.sg-row button{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface);font-size:12px;font-weight:600;color:var(--text-2)}
+.sg-row button:hover{border-color:var(--accent);color:var(--text)}
+.sg-x{margin-top:4px;font-size:12px;color:var(--text-3);text-decoration:underline}
+.fv-flows{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:14px 0 0;font-size:12.5px;font-weight:600;color:var(--text-3)}
+.fv-flows button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2)}
+.fv-flows button:hover{border-color:var(--accent);color:var(--text)}
+.fv-flows .ic{width:13px;height:13px;color:var(--accent)}
+.res-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.res-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);text-align:left}
+.res-row:hover{border-color:var(--border-2)}
+.res-row .ic{width:16px;height:16px;color:var(--accent);flex:none}
+.res-row .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.res-row .t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-row .t small{font-size:12px;color:var(--text-3)}
+.fmt{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fmt span{font-size:12.5px;padding:3px 9px;border-radius:7px;background:var(--surface-3);color:var(--text-2)}
+.used{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0!important;padding:7px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;line-height:1.6;color:var(--text-3)}
+.used .ic{width:13px;height:13px;flex:none;margin-top:4px}
+.conn-row.off{opacity:.62;cursor:default}
+.art-b .field{margin-bottom:12px}
+.art-b .field label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.art-in{display:block;width:100%;border:1px solid var(--border-2);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;line-height:1.6;background:var(--surface);color:var(--text);outline:none;resize:vertical}
+.art-in:focus{border-color:var(--accent)}
+.art-steps{margin:0;padding-left:20px;font-size:13px;line-height:1.8;color:var(--text-2)}
+.conn-row .st.mute{color:var(--text-3)}
+.ai-body .msg-note{margin:8px 0 0}
+.msg-err{display:flex;align-items:flex-start;gap:8px;margin:0 0 8px;color:var(--err);font-size:14px}
+.msg-err .ic{width:16px;height:16px;margin-top:5px}
+.caret{display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;border-radius:2px;background:var(--text-3);animation:blink 1.2s infinite}
+.ai-note{display:flex;align-items:flex-start;flex-wrap:wrap;gap:2px 8px;margin:8px 2px 0;font-size:12.5px;line-height:1.6;color:var(--warn)}
+.ai-note:empty{display:none}
+.ai-note .ic{width:14px;height:14px;margin-top:3px;flex:none}
+.ai-note span{flex:1 1 220px;min-width:0}
+.ai-note button{font-size:12.5px;font-weight:600;color:var(--accent);white-space:nowrap}
+.ai-note button:hover{text-decoration:underline}
+/* 這段對話之前附的檔案：每次提問都會一起送出，可以移除 */
+.doc-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.doc-list:empty{display:none}
+.doc-h{width:100%;margin:0;font-size:12px;line-height:1.5;color:var(--text-3)}
+/* 等級選單裡還不能用的等級 */
+.lv-off{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:11.5px;font-weight:600;line-height:1.6;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);vertical-align:1px}
+cite{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:12.5px;line-height:1.6;color:var(--text-3);background:var(--surface-3);padding:0 7px;border-radius:5px;margin-left:4px;cursor:pointer;vertical-align:1px;white-space:nowrap;transition:background .15s,color .15s}
+cite:hover{background:var(--accent);color:var(--on-accent)}
+.msg-act{display:flex;gap:2px;margin-top:8px}
+.msg-act button{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--text-3)}
+.msg-act button:hover{background:var(--surface-3);color:var(--text)}
+.msg-act .ic{width:15px;height:15px}
+.msg-act .down .ic{transform:rotate(180deg)}
+.reveal > *{animation:up .35s ease both}
+.reveal > :nth-child(2){animation-delay:90ms}
+.reveal > :nth-child(3){animation-delay:180ms}
+.reveal > :nth-child(4){animation-delay:270ms}
+.reveal > :nth-child(n+5){animation-delay:360ms}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.kb-gap{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 20%,var(--border));margin:0 0 10px}
+.kb-gap > .ic{width:16px;height:16px;color:var(--accent);margin-top:4px}
+.kb-gap.l3{background:color-mix(in srgb,var(--l3) 7%,var(--surface));border-color:color-mix(in srgb,var(--l3) 25%,var(--border))}
+.kb-gap.l3 > .ic{color:var(--l3)}
+.kb-gap b{display:block;font-size:13.5px}
+.kb-gap p{margin:2px 0 0;font-size:13px;color:var(--text-2);line-height:1.7}
+.kb-gap .kb-act{display:flex;gap:14px;margin-top:6px}
+.kb-gap .kb-act a,.kb-gap .kb-act button{font-size:12.5px;font-weight:600;color:var(--accent)}
+.kb-gap .kb-act a:hover,.kb-gap .kb-act button:hover{text-decoration:underline}
+/* 即時資料查詢 */
+.tool{border:1px solid var(--border);border-radius:12px;background:var(--surface);margin:0 0 12px;font-size:13px;line-height:1.6}
+.tool summary{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;list-style:none;color:var(--text-3)}
+.tool summary::-webkit-details-marker{display:none}
+.tool summary span{font-weight:600;color:var(--text)}
+.tool summary small{font-size:12px}
+.tool .t-ic{width:15px;height:15px;color:var(--ok);flex:none}
+.tool.no .t-ic{color:var(--warn)}
+.tool .t-chev{margin-left:auto;width:14px;height:14px;flex:none;transition:transform .2s}
+.tool[open] .t-chev{transform:rotate(180deg)}
+.tool dl{margin:0;padding:8px 12px 10px 35px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;border-top:1px solid var(--border)}
+.tool dt{color:var(--text-3)}
+.tool dd{margin:0}
+.tool-run{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-2);padding:4px 0}
+.spin{width:14px;height:14px;border:2px solid var(--border-2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-body table.kv td:first-child{color:var(--text-3);width:110px}
+.src{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
+.src .ic{width:13px;height:13px;flex:none}
+.next-q{display:flex;flex-wrap:wrap;gap:8px}
+.next-q button{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--text-2)}
+.next-q button:hover{border-color:var(--accent);color:var(--accent)}
+.add-btn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px 0 8px;border-radius:99px;border:1px solid var(--border-2);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2);white-space:nowrap;transition:color .15s,border-color .15s}
+.add-btn:hover,.add-btn:focus-visible{color:var(--text);border-color:var(--accent)}
+.add-btn .ic{width:15px;height:15px}
+.add-menu{width:min(350px,calc(100vw - 40px));left:0;right:auto}
+.add-menu .add-go{transform:rotate(-90deg);color:var(--text-3)}
+.add-menu .conn-row .t small{white-space:normal}
+.menu button.add-back{font-weight:600;color:var(--text)}
+.add-hint{margin:0;padding:0 10px 6px;font-size:12px;line-height:1.55;color:var(--text-3)}
+.chip.picked button{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:inherit;margin-right:-5px}
+.chip.picked button:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.chip.picked button .ic{width:12px;height:12px}
+.att-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.att-list:empty{display:none}
+.att{display:inline-flex;align-items:center;gap:6px;max-width:280px;min-height:30px;padding:0 4px 0 9px;border-radius:9px;background:var(--surface-3);font-size:12.5px;color:var(--text-2)}
+.att .ic{width:14px;height:14px;flex:none}
+.att > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att small{flex:none;font-size:12px;color:var(--text-3)}
+.att button{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--text-3);flex:none}
+.att button:hover{background:var(--surface-2);color:var(--text)}
+.att button .ic{width:12px;height:12px}
+.msg-files{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;white-space:normal}
+.msg-files .att{background:var(--surface);padding-right:9px}
+.pick-none{margin:0;padding:6px 10px 10px;font-size:13px;color:var(--text-3)}
+.chip.picked{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.lv-menu{width:min(320px,calc(100vw - 40px));left:0;right:auto}
+.lv-menu button{align-items:flex-start}
+.lv-menu button[aria-current="true"]{background:color-mix(in srgb,var(--lc) 8%,var(--surface))}
+.lv-menu .ic{color:var(--lc);margin-top:3px}
+.lv-menu .t{display:flex;flex-direction:column;line-height:1.5;min-width:0}
+.lv-menu b{font-weight:600;color:var(--lc)}
+.lv-menu small{font-size:12.5px;color:var(--text-3);font-weight:400}
+.chip.lv .ic:last-child{width:12px;height:12px;opacity:.75}
+.conn-row .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.conn-row .t b{font-weight:600;color:var(--text)}
+.conn-row .t small{font-size:12.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conn-row .lv-tag{flex:none;font-size:12px}
+.st{flex:none;width:52px;text-align:right;font-size:12.5px;font-weight:600}
+.st.ok{color:var(--ok)} .st.warn{color:var(--warn)} .st.mute{color:var(--text-3)}
+.conn-more{display:block;padding:8px 10px 6px;font-size:12.5px;font-weight:600;color:var(--accent)}
+.conn-more:hover{text-decoration:underline}
+.typing{display:inline-flex;gap:4px;padding:8px 0}
+.typing b{width:7px;height:7px;border-radius:50%;background:var(--text-3);animation:blink 1.2s infinite}
+.typing b:nth-child(2){animation-delay:.2s}
+.typing b:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.c-foot{flex:none;padding:0 24px 16px;background:linear-gradient(to bottom,transparent,var(--bg) 20%)}
+.c-foot .composer{max-width:760px;margin:0 auto}
+.c-foot .hint{text-align:center;font-size:12.5px;color:var(--text-3);margin:8px 0 0}
+
+/* 新增資料夾 */
+dialog{border:0;border-radius:18px;padding:0;width:min(480px,calc(100% - 32px));background:var(--surface);color:var(--text);box-shadow:var(--shadow-md)}
+dialog::backdrop{background:rgba(20,18,14,.45)}
+/* 新增資料夾、修改資料安全設定：加寬並把兩個欄位並排，1280×550 的畫面不用捲動也看得完 */
+#folderDlg,#secDlg{width:min(680px,calc(100% - 32px))}
+#folderDlg .row2 .field,#secDlg .row2 .field{flex:1 1 260px;min-width:0}
+#fInstr{min-height:64px}
+.dlg{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{margin:0;font-size:18px}
+.dlg p.sub{margin:-8px 0 0;color:var(--text-3);font-size:13px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.field input,.field textarea{width:100%;border:1px solid var(--border-2);border-radius:10px;padding:9px 11px;font-size:14px;background:var(--surface);outline:none}
+.field textarea{min-height:80px;resize:vertical;line-height:1.6}
+.field input:focus,.field textarea:focus{border-color:var(--accent)}
+.field small{display:block;font-size:12px;color:var(--text-3);margin-top:5px}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-3);gap:2px}
+.seg button{height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-3);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.row2{display:flex;gap:16px;flex-wrap:wrap}
+.dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+
+/* 通知 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shadow-md);transition:opacity .3s,transform .3s;z-index:100;display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px)}
+.toast .ic{width:16px;height:16px;flex:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.has-act{pointer-events:auto}
+.toast [data-undo]{margin-left:6px;font-weight:700;text-decoration:underline;color:inherit}
+.scrim{display:none}
+
+/* ============ 響應式 ============ */
+@media (max-width:1100px){
+  .fv{grid-template-columns:1fr}
+  .fpanel{position:static}
+}
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .cside{position:fixed;left:0;top:0;bottom:0;width:290px;z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.nav-open .cside{transform:none;box-shadow:var(--shadow-md)}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,14,.4);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+  body.nav-open .scrim{opacity:1;pointer-events:auto}
+  .menu-btn{display:grid}
+  .cs-back{display:flex}
+}
+@media (max-width:600px){
+  .m-head{padding:0 10px;gap:6px}
+  .m-act .btn span{display:none}
+  .nc{padding:7vh 16px 32px}
+  .nc h1{font-size:21px}
+  .fv{padding:22px 16px 40px}
+  .chat{padding:20px 16px}
+  .c-foot{padding:0 12px 12px}
+  .msg.u{max-width:90%}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 12.9 8.6 18 10.5l-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ========== 平台側邊欄（和其他頁相同） ========== -->
+  <aside class="sidebar" id="sidebar" aria-label="側邊導覽">
+    <a class="brand" href="index.html"><span class="logo"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>AI 工作台</b></a>
+    <nav class="nav" aria-label="主要功能">
+      <a href="index.html"><svg class="ic"><use href="#i-home"/></svg>首頁</a>
+      <a href="AI對話助理.html" class="active" aria-current="page"><svg class="ic"><use href="#i-chat"/></svg>AI 對話助理</a>
+      <a href="全部工具.html"><svg class="ic"><use href="#i-grid"/></svg>全部工具</a>
+      <a href="知識庫.html"><svg class="ic"><use href="#i-database"/></svg>知識庫</a>
+      <a href="Prompt範本庫.html"><svg class="ic"><use href="#i-bookmark"/></svg>Prompt 範本庫</a>
+      <a href="歷史紀錄.html"><svg class="ic"><use href="#i-history"/></svg>歷史紀錄</a>
+    </nav>
+    <div class="side-foot">
+      <button class="user" data-toast="個人設定"><span class="avatar">小</span><span><b>王小明</b><small>培訓發展部 · 專員</small></span></button>
+    </div>
+  </aside>
+
+  <!-- ========== 對話側欄 ========== -->
+  <aside class="cside" id="cside" aria-label="對話與資料夾">
+    <a class="cs-back" href="index.html"><svg class="ic"><use href="#i-arrow-l"/></svg>回到首頁</a>
+    <div class="cs-top">AI 對話助理</div>
+    <button class="new-chat" data-go="new"><svg class="ic"><use href="#i-plus"/></svg>新對話</button>
+    <label class="cs-search"><svg class="ic"><use href="#i-search"/></svg><input id="csSearch" type="search" placeholder="搜尋對話…" aria-label="搜尋對話"></label>
+    <div class="cs-scroll">
+      <div class="cs-h">資料夾<button data-new-folder aria-label="新增資料夾" title="新增資料夾"><svg class="ic"><use href="#i-plus"/></svg></button></div>
+      <div id="folderList"></div>
+      <div id="sharedWrap" hidden><div class="cs-h">同單位分享</div><div id="sharedList"></div></div>
+      <div class="cs-h">最近對話</div>
+      <div id="chatList"></div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ========== 主畫面 ========== -->
+  <main class="cmain" id="cmain"></main>
+</div>
+
+<!-- 新增資料夾 -->
+<dialog id="folderDlg" aria-labelledby="dlgTitle">
+  <form class="dlg" id="folderForm" method="dialog">
+    <h2 id="dlgTitle">新增資料夾</h2>
+    <p class="sub">把同一件工作的對話、檔案和指示放在一起，AI 會記得這個資料夾的背景。</p>
+    <div class="row2">
+      <div class="field"><label for="fName">名稱</label><input id="fName" required maxlength="30" placeholder="例如：2027 年度招生規劃"></div>
+      <div class="field"><label for="fDesc">說明（選填）</label><input id="fDesc" maxlength="60" placeholder="這個資料夾在處理什麼"></div>
+    </div>
+    <div class="field"><label for="fInstr">給 AI 的指示（選填，這個資料夾裡的每段對話都會套用）</label><textarea id="fInstr" rows="2" placeholder="例如：用給主管的口吻回答；數字要註明出自哪個檔案。"></textarea></div>
+    <div class="row2">
+      <div class="field"><label>資料等級</label><div class="seg" data-dlg="lv"><button type="button" data-val="1">L1 公開</button><button type="button" data-val="2" aria-pressed="true">L2 內部</button><button type="button" data-val="3">L3 機密</button></div><p class="sec-desc" id="fLvDesc"></p></div>
+      <div class="field"><label>誰看得到</label><div class="seg" data-dlg="share"><button type="button" data-val="僅自己" aria-pressed="true">只有你</button><button type="button" data-val="培訓發展部（12 人）">我的單位</button></div><p class="sec-desc" id="fShareDesc"></p></div>
+    </div>
+    <div class="dlg-act"><button class="btn" type="button" data-close-dlg>取消</button><button class="btn primary" type="submit">建立資料夾</button></div>
+  </form>
+</dialog>
+
+<!-- 資料夾的安全設定 -->
+<dialog id="secDlg" aria-labelledby="secTitle">
+  <form class="dlg" id="secForm" method="dialog">
+    <h2 id="secTitle">修改資料安全設定</h2>
+    <p class="sub" id="secName"></p>
+    <div class="row2">
+      <div class="field"><label>資料等級</label><div class="seg" data-sec="lv"><button type="button" data-val="1" aria-pressed="false">L1 公開</button><button type="button" data-val="2" aria-pressed="false">L2 內部</button><button type="button" data-val="3" aria-pressed="false">L3 機密</button></div><p class="sec-desc" id="secLvDesc"></p></div>
+      <div class="field"><label>誰看得到</label><div class="seg" data-sec="share"><button type="button" data-val="僅自己" aria-pressed="false">只有你</button><button type="button" data-val="培訓發展部（12 人）" aria-pressed="false">我的單位</button></div><p class="sec-desc" id="secShareDesc"></p></div>
+    </div>
+    <div class="sec-warn" id="secWarn" role="alert" hidden></div>
+    <div class="dlg-act"><button class="btn" type="button" data-sec-cancel>取消</button><button class="btn primary" type="submit" id="secSave">儲存</button></div>
+  </form>
+</dialog>
+
+<!-- 送出前的安全提醒：發現金鑰或密碼（一律不能送），或 L1、L2 對話發現疑似個資時出現 -->
+<dialog id="piiDlg" aria-labelledby="piiTitle">
+  <div class="dlg">
+    <h2 id="piiTitle">這段內容可能有個資</h2>
+    <p class="sub" id="piiSub"></p>
+    <div class="sec-warn" id="piiFound"></div>
+    <p class="sec-desc" id="piiNote">個資屬於 L3 機密資料。遮罩會把這些內容換成「［身分證字號］」這類文字，AI 仍看得懂前後文。</p>
+    <div class="dlg-act pii-act"><button class="btn" type="button" data-pii="edit">回去修改</button><button class="btn" type="button" data-pii="raw">不是個資，照原文送出</button><button class="btn primary" type="button" data-pii="mask">遮罩後送出</button></div>
+  </div>
+</dialog>
+
+<input type="file" id="fileInput" multiple hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"></use></svg>`;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LV = { 1: ['L1 公開資料', '雲端模型'], 2: ['L2 內部資料', '機構內模型'], 3: ['L3 機密', '地端模型'] };
+  // 說明寫等級之間的實際差別（能放什麼、AI 查哪些知識、有沒有稽核）；用哪個模型已寫在標題（與首頁一致）
+  const LV_DESC = {
+    1: '要寫對外的內容（回信、文案、新聞稿），或要把公開的錄音轉成文字時選；AI 只用公開資料回答，不會帶入內部知識。',
+    2: '一般內部工作都選這個：內部文件、會議資料都可以放；AI 也查內規、研究等內部知識，並留稽核紀錄。',
+    3: '有個資、成績、人事或財務資料時選；只用地端模型處理，全程留稽核紀錄。',
+  };
+  const STORE = 'aiwb-chat-v2'; // v2：示範資料改用新的組織名稱
+  const LIVE = window.AIWB || null; // 透過伺服器開啟時才有；直接開 HTML 檔時維持原型行為
+  // 調整版本：參考 WorkBuddy 加的功能（置頂、套用範本、貼上截圖、成果面板）。目前只在原型裡，正式平台還沒做；
+  // 原型展示版的「原本版本」（build-demo 加上 APP_V1）關掉這些功能，給主管對照
+  const V2 = !LIVE && !window.APP_V1;
+  // 正式版依伺服器設定顯示 L1、L2 實際用的模型
+  const sp = (s) => (/[A-Za-z0-9]$/.test(s) ? `${s} ` : s); // 英文結尾後面接中文時空一格
+  if (LIVE) [1, 2].forEach((n) => { LV[n][1] = LIVE.model(n) || LV[n][1]; });
+  // 同單位同仁分享的資料夾：只能用來開始對話、不能修改；檔案內容在伺服器，對話時由伺服器帶入
+  const SHARED = LIVE ? (LIVE.data.sharedFolders || []).map((s) => ({ ...s, id: `s-${s.id}`, sid: s.id, shared: true })) : [];
+  const FILE_MAX = 280000;   // 單次送給 AI 的檔案文字上限（伺服器收 30 萬字，留空間給檔名）
+  const STORE_MAX = 2500000; // 整份對話資料的字數上限，超過同步上限就存不回伺服器
+  const READABLE = /\.(pdf|docx|txt|md|csv|tsv|json|log)$/i;
+  const CTX_MAX = 300000;    // 一次送給 AI 的檔案文字總上限（和伺服器相同）：資料夾檔案＋這段對話之前附的檔案＋這次附的檔案
+
+  /* ---------- 把 AI 回答的 Markdown 轉成畫面：先跳脫再加標記，不放行任何 HTML ---------- */
+  const mdInline = (s) => esc(s).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  function md(src) {
+    const lines = String(src).replace(/\r/g, '').split('\n');
+    const out = [];
+    const item = /^\s*(?:[-*•]|\d+[.、)])\s+/;
+    const block = /^#{1,6}\s|^\s*```/;
+    const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+    const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((x) => mdInline(x.trim()));
+    for (let i = 0; i < lines.length;) {
+      const l = lines[i];
+      if (!l.trim() || /^\s*(?:-{3,}|\*{3,})\s*$/.test(l)) { i += 1; continue; }
+      if (/^\s*```/.test(l)) {
+        const buf = [];
+        for (i += 1; i < lines.length && !/^\s*```/.test(lines[i]); i += 1) buf.push(lines[i]);
+        i += 1;
+        out.push(`<pre>${esc(buf.join('\n'))}</pre>`);
+      } else if (/^#{1,6}\s/.test(l)) {
+        out.push(`<p><b>${mdInline(l.replace(/^#+\s*/, ''))}</b></p>`);
+        i += 1;
+      } else if (isRow(l) && /^[\s:|-]+$/.test(lines[i + 1] || '')) {
+        const th = cells(l);
+        const rows = [];
+        for (i += 2; i < lines.length && isRow(lines[i]); i += 1) rows.push(cells(lines[i]));
+        out.push(`<table><thead><tr>${th.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      } else if (item.test(l)) {
+        const n = parseInt(l, 10);
+        const buf = [];
+        for (; i < lines.length && item.test(lines[i]); i += 1) buf.push(`<li>${mdInline(lines[i].replace(item, ''))}</li>`);
+        out.push(n ? `<ol start="${n}">${buf.join('')}</ol>` : `<ul>${buf.join('')}</ul>`);
+      } else {
+        const buf = [mdInline(l)];
+        for (i += 1; i < lines.length && lines[i].trim() && !block.test(lines[i]) && !item.test(lines[i]) && !isRow(lines[i]); i += 1) buf.push(mdInline(lines[i]));
+        out.push(`<p>${buf.join('<br>')}</p>`);
+      }
+    }
+    return out.join('');
+  }
+
+  /* ---------- 示範資料（內容皆為示意） ---------- */
+  const c = (name) => `<cite data-file="${name}">${ic('file')}${name}</cite>`;
+  const DEFAULT = {
+    folders: [
+      { id: 'f1', name: '永續金融班企劃', desc: '2027 年永續金融人才培訓班的課程與招生規劃', lv: 2, share: '培訓發展部（12 人）',
+        instr: '以培訓發展部企劃的角度回答，建議要具體、可執行；引用數據時註明出自哪個檔案。',
+        files: [['永續金融課程簡報.pptx', '12.3 MB'], ['去年課後問卷結果.xlsx', '860 KB'], ['講師名單.docx', '120 KB']] },
+      { id: 'f2', name: '11 月處務會議', desc: '會議紀錄、錄影逐字稿與後續追蹤', lv: 3, share: '僅自己',
+        instr: '整理決議與待辦時，負責人寫單位名稱，期限用「月/日」。',
+        files: [['11 月處務會議紀錄.docx', '286 KB'], ['會議錄影逐字稿.txt', '64 KB']] },
+      { id: 'f3', name: 'AI 平台導入提案', desc: '彙整各單位需求，準備給主管的導入提案', lv: 2, share: '僅自己',
+        instr: '用給主管看的提案口吻，先講結論再講原因，每段不超過三句。',
+        files: [['各單位需求訪談紀錄.docx', '48 KB'], ['金融業運用 AI 指引.pdf', '1.2 MB']] },
+    ],
+    chats: [
+      { id: 'c1', folder: 'f1', title: '課程大綱調整建議', time: '今天', msgs: [
+        { r: 'u', t: '根據去年的問卷，明年的課程大綱要怎麼調整？' },
+        { r: 'a', h: `<p>我看了去年的問卷和目前的課程簡報，學員最常提到兩件事：<b>實務案例不夠</b>、<b>時數偏短</b>。建議這樣調整：</p>
+          <ol><li><b>單元二改成分組實作</b>：情境分析從講授改為分組操作，時數由 3 小時增加到 4 小時。${c('永續金融課程簡報.pptx')}</li>
+          <li><b>單元三增加一堂個案演練</b>：用最新年度的綠色債券案例，讓學員實際試算。${c('去年課後問卷結果.xlsx')}</li>
+          <li><b>新增課前影片</b>：把國際揭露準則的基礎內容改成課前觀看，節省上課時間。</li></ol>
+          <p>調整後總時數約 14 小時，比原本多 2 小時。</p>` },
+        { r: 'u', t: '講師名單裡有誰適合教單元二？' },
+        { r: 'a', h: `<p>依講師名單，有兩位講師專長是氣候風險情境分析，也教過相關課程：${c('講師名單.docx')}</p>
+          <ul><li><b>講師 A</b>：曾任銀行風險管理部主管，去年課程滿意度 4.6 分。</li><li><b>講師 B</b>：顧問公司永續諮詢經理，擅長帶分組實作。</li></ul>
+          <p>需要的話，我可以幫你草擬邀請信。</p>` },
+      ] },
+      { id: 'c4', folder: 'f2', title: '決議追蹤表', time: '今天', msgs: [
+        { r: 'u', t: '把會議紀錄整理成決議追蹤表' },
+        { r: 'a', h: `<p>依會議紀錄整理出 4 項決議：${c('11 月處務會議紀錄.docx')}</p>
+          <table><thead><tr><th>決議</th><th>負責單位</th><th>期限</th></tr></thead><tbody>
+          <tr><td>明年度課程以「永續金融」「金融 AI 應用」為兩大主軸</td><td>培訓發展部</td><td>11/20</td></tr>
+          <tr><td>AI 應用系列先開 3 門試辦班</td><td>培訓發展部</td><td>12/15</td></tr>
+          <tr><td>提出講師建議名單與預算初稿</td><td>各單位</td><td>11/28</td></tr>
+          <tr><td>報告本年度課程滿意度調查結果</td><td>培訓發展部</td><td>12/5</td></tr></tbody></table>
+          <p>錄影逐字稿中另外提到線上學習平台第一季改版，但會議沒有做成決議，我先沒有列入。${c('會議錄影逐字稿.txt')}</p>` },
+      ] },
+      { id: 'c6', folder: 'f3', title: '各單位需求整理', time: '昨天', msgs: [
+        { r: 'u', t: '把訪談紀錄依單位整理成需求表' },
+        { r: 'a', h: `<p><b>結論：</b>10 個單位共提出約 40 項需求，其中 25 項可以用 AI 工具協助，其餘屬於系統串接或資料整合。${c('各單位需求訪談紀錄.docx')}</p>
+          <table><thead><tr><th>單位</th><th>可用 AI 協助</th><th>需先整合系統</th></tr></thead><tbody>
+          <tr><td>資訊部</td><td>網站監控、資安分析、需求單分析</td><td>—</td></tr>
+          <tr><td>行政管理部</td><td>內規查詢、履歷初篩</td><td>財務分攤、人事資料</td></tr>
+          <tr><td>客服營運部</td><td>客服回覆、招生網頁、自動通知</td><td>訂單同步、CRM</td></tr>
+          <tr><td>測驗行政部</td><td>題庫健檢、評閱輔助、報名預測</td><td>考生歷程資料</td></tr></tbody></table>
+          <p>其餘單位的對照，要我接著補上嗎？</p>` },
+      ] },
+      { id: 'c8', folder: null, title: '國內出差住宿費上限？', time: '昨天', msgs: [
+        { r: 'u', t: '國內出差住宿費上限是多少？' },
+        { r: 'a', h: `<p>依機構內出差規定，國內出差住宿費依職等與地區有不同上限，申請時需檢附收據。${c('國內出差旅費報支要點')}</p>
+          <p>原型示意：正式版會從知識庫找出實際條文與金額，並附上條號。</p>` },
+      ] },
+      { id: 'c2', folder: 'f1', title: '招生 EDM 標題三種語氣', time: '10/29', msgs: [
+        { r: 'u', t: '幫我寫三種語氣的招生 EDM 標題' },
+        { r: 'a', h: `<ol><li><b>專業穩重</b>：掌握永續揭露新要求，2027 永續金融人才培訓班開放報名</li>
+          <li><b>親切直接</b>：永續揭露搞不懂？14 小時帶你從準則走到實務</li>
+          <li><b>強調急迫</b>：揭露期限將至，你的團隊準備好了嗎？</li></ol>
+          <p>三個標題都依資料夾指示，避免誇大用語。</p>` },
+      ] },
+      { id: 'c9', folder: null, title: '英文 email 潤稿', time: '10/28', msgs: [
+        { r: 'u', t: '幫我把這封邀請國外講者的英文信改得更正式' },
+        { r: 'a', h: '<p>好的，請貼上信件內容。我會調整用詞與語氣，並標出修改的地方。</p>' },
+      ] },
+    ],
+  };
+
+  // 調整版本：成果面板的示範對話（邀請信第 1 版、改得更正式後的第 2 版，可以看修改處）
+  const INVITE = `主旨：邀請擔任「永續金融人才培訓班」單元二講師
+
+講師 A 您好：
+
+本機構規劃於 2027 年開設「永續金融人才培訓班」，單元二將改為氣候風險情境分析的分組實作。久仰您在銀行風險管理的實務經驗，誠摯邀請您擔任這個單元的講師。
+
+課程預定於 2027 年 1 月 21 日（週四）下午，共 4 小時，鐘點費依本機構標準支給；課程大綱與學員背景請見附件。
+
+期待您的回覆，謝謝！
+
+示範機構 培訓發展部 王小明 敬上`;
+  // 原型裡「請 AI 修改」的示範：依要求套用固定的改寫規則（正式版由 AI 改寫）
+  const REVISE = /正式|簡短|精簡|短一點|改短|口語|親切|輕鬆|修改|改一下|改得|調整|潤稿|潤飾/;
+  function revise(text, ask) {
+    const rules = /短|精簡/.test(ask) ? [[/久仰[^，]*，/, ''], ['課程大綱與學員背景請見附件', '細節請見附件'], ['課程時間、時數與鐘點費等細節，請見附件', '細節請見附件'], ['期待您的回覆，謝謝！', '敬請回覆，謝謝！']]
+      : /親切|口語|輕鬆/.test(ask) ? [['誠摯邀請您擔任', '很希望能邀請您來擔任'], ['期待您的回覆，謝謝！', '如果您有興趣，歡迎直接回信給我，我們再約時間聊聊細節，謝謝！']]
+        : [[/您好：/, '道鑒：'], ['誠摯邀請您擔任', '敬邀 台端擔任'], [/久仰(您|老師)在/, '素仰 台端於'], ['請見附件', '詳如附件'], ['期待您的回覆，謝謝！', '敬請惠予同意，並於 12 月 5 日前撥冗回覆，至為感荷。']];
+    let out = rules.reduce((t, [a, b]) => t.replace(a, b), text);
+    const lines = out.split('\n');
+    const sign = lines.length - 1;
+    if (!/短|精簡|親切|口語|輕鬆/.test(ask) && !out.includes('敬頌')) lines.splice(sign, 0, '敬頌', '教祺', '');
+    out = lines.join('\n').replace(/\n{3,}/g, '\n\n');
+    // 規則都套用過了：補一句，讓這一版仍有可以對照的修改
+    if (out === text) out = out.replace(/\n\n([^\n]*敬上)$/, '\n\n如上課時間不便，亦可另議其他場次。\n\n$1');
+    return out;
+  }
+  if (V2) {
+    DEFAULT.chats.unshift({ id: 'c10', folder: 'f1', title: '講師邀請信', time: '今天', msgs: [
+      { r: 'u', t: '幫我寫一封邀請講師 A 擔任單元二講師的 email' },
+      { r: 'a', h: '<p>草稿放在右邊的成果面板，可以直接修改、複製或下載 Word。</p>', art: { title: '講師邀請信', versions: [INVITE] } },
+      { r: 'u', t: '語氣再正式一點，並請對方 12 月 5 日前回覆' },
+      { r: 'a', h: '<p>已改成正式的公文用語，並加上回覆期限。在成果面板按「修改處」，可以看改了哪些地方。</p>', art: { title: '講師邀請信', versions: [INVITE, revise(INVITE, '正式')] } },
+    ] });
+  }
+  // 調整版本：輸入框旁的「範本」（和 Prompt 範本庫的官方範本相同）；打「/」也能叫出來
+  const TPLS = [
+    { id: 't1', title: '報告重點給主管版', desc: '把長篇報告濃縮成主管 1 分鐘看得完的重點。', body: '請把以下報告整理成給主管看的重點：先講結論，再列出 3 個重點和需要主管決定的事項，總字數不超過 300 字。\n\n報告內容：\n{報告內容}' },
+    { id: 't2', title: '會議逐字稿整理成決議追蹤表', desc: '把錄音逐字稿整理成決議、負責單位與期限。', body: '請把以下會議逐字稿整理成表格，欄位為「決議事項、負責單位、期限」，沒有明確期限的寫「待確認」，負責單位寫全名。\n\n逐字稿：\n{會議逐字稿}' },
+    { id: 't3', title: '學員詢問回覆草稿', desc: '依相關規定，草擬親切、正確的學員回覆。', body: '學員來信詢問：「{學員問題}」\n請依照以下規定，用親切、簡潔的語氣草擬回覆，最後附上承辦窗口與聯絡方式。\n\n相關規定：\n{相關規定}' },
+    { id: 't5', title: '簽呈說明段落改寫', desc: '把口語草稿改成正式的公文用語。', body: '請把以下說明改寫成正式簽呈的「說明」段落，以一、二、三條列，使用公文用語，不要改變原意。\n\n原稿：\n{原稿}' },
+    { id: 't7', title: '問卷開放意見歸納', desc: '把幾百則開放式意見歸成主題，附上代表性原文。', body: '以下是課後問卷的開放式意見，請歸納成 3 到 5 個主題，每個主題附上提及次數與一則代表性原文，最後提出 2 個改善建議。\n\n意見：\n{問卷意見}' },
+  ];
+  /* ---------- 調整版本（依主管建議）：常用流程、工具與範本一起找、機構內文件 ---------- */
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // 常用流程：把一件事的做法存起來，下次只填會變動的資料（和 Prompt 範本庫的「常用流程」相同）
+  const FLOWS = [
+    { id: 'fl-survey', name: '課後問卷分析', kind: 'page', href: '課程成效與滿意度.html?sample=esg', desc: '上傳問卷 Excel → 確認欄位 → 統計滿意度 → 歸納意見 → 產生主管摘要與改善追蹤表' },
+    { id: 'fl-outline', name: '課程大綱', kind: 'chat', desc: '填課程主題、對象、時數 → 套用機構內企劃書格式 → 產生課程大綱', q: '請把「{課程主題}」展開成課程大綱，對象：{對象}，總時數：{時數}，用機構內企劃書格式。' },
+    { id: 'fl-invite', name: '講師邀請信', kind: 'chat', desc: '填課程、講師、上課時間 → 套用邀請信版型 → 產生正式的邀請信', q: '請依「{課程名稱}」草擬講師邀請信，講師：{講師}，上課時間：{上課時間}，語氣正式，請對方在 {回覆期限} 前回覆。' },
+    { id: 'fl-edm', name: '招生 EDM', kind: 'chat', desc: '填課程名稱、對象 → 寫三種語氣的標題與開頭 → 避開誇大用語', q: '請依「{課程名稱}」寫三種語氣的招生 EDM 標題與開頭，對象：{對象}，不要使用誇大用語。' },
+    { id: 'fl-minutes', name: '會議決議追蹤', kind: 'chat', desc: '附上逐字稿 → 整理決議、負責單位、期限 → 標出待確認', q: '請把附上的會議逐字稿整理成決議追蹤表，欄位為「決議事項、負責單位、期限」，沒有明確期限的寫「待確認」。{補充說明}' },
+  ];
+  // 同仁自己存的（工具頁、成果面板按「存成常用流程」）放在 aiwb-flows
+  const flowsAll = () => [...lsGet('aiwb-flows', []).map((x) => ({ ...x, desc: x.desc || `${x.tool || 'AI 對話助理'} · 自己存的做法` })), ...FLOWS];
+  const flowOf = (id) => flowsAll().find((x) => x.id === id) || null;
+  // 對話裡一起找工具：carry 表示這個工具頁能接收從對話帶過去的需求與附件
+  const TOOLS_LITE = [
+    ['TRN-03', '課程成效與滿意度', '課程成效與滿意度.html', '適合整份問卷 Excel，產出統計與分析', true],
+    ['GEN-03', '文件摘要', '文件摘要.html', '適合整份 PDF、Word 或簡報，產出重點摘要'],
+    ['GEN-04', '錄影與會議整理', '錄影與會議整理.html', '適合錄影、錄音檔，產出逐字稿與決議'],
+    ['FIN-01', '開班企劃助理', '工具.html?code=FIN-01', '輸入開班方向，產出 3 個企劃方向', true],
+    ['TRN-02', '招生網頁產生', '招生網頁產生.html', '輸入課程資訊，產出招生網頁與文案'],
+    ['TRN-01', '客服回覆助理', '客服回覆助理.html', '學員來信，依知識庫草擬回覆'],
+    ['PUB-01', '廣告成效分析', '工具.html?code=PUB-01', '各管道數據，產出成效比較與預算建議', true],
+    ['PR-01', '新聞與輿情追蹤', '工具.html?code=PR-01', '新聞報導，判斷正負面與是否回應', true],
+    ['EXM-04', '報名預測與場次規劃', '工具.html?code=EXM-04', '歷年報名資料，預估人數與場次', true],
+    ['GEN-05', '開放資料查詢', '工具.html?code=GEN-05', '想了解的主題，找政府開放資料分析', true],
+  ];
+  const toolOf = (code) => TOOLS_LITE.find((t) => t[0] === code);
+  // 輸入需求時建議合適的工具或範本，並寫出兩者的差別
+  const INTENTS = [
+    [/問卷|滿意度|課後意見/, [['tool', 'TRN-03', '適合整份問卷 Excel，產出統計與分析'], ['tpl', 't7', '適合貼上一段開放意見，產出主題分類']]],
+    [/會議|逐字稿|錄影|錄音|決議/, [['tool', 'GEN-04', '適合錄影、錄音檔，產出逐字稿與決議'], ['tpl', 't2', '適合已經有逐字稿，整理成決議追蹤表']]],
+    [/摘要|重點|報告|PDF/i, [['tool', 'GEN-03', '適合整份 PDF、Word 或簡報'], ['tpl', 't1', '適合貼上一段文字，整理成給主管的重點']]],
+    [/開班|課程規劃|企劃方向/, [['tool', 'FIN-01', '輸入開班方向，產出 3 個企劃方向']]],
+    [/學員.*(問|詢問|來信)|客服|回覆學員/, [['tool', 'TRN-01', '學員來信，依知識庫草擬回覆'], ['tpl', 't3', '自己貼上相關規定，草擬回覆']]],
+    [/廣告|投放|管道成效/, [['tool', 'PUB-01', '各管道數據，產出成效比較與預算建議']]],
+    [/輿情|新聞|報導/, [['tool', 'PR-01', '新聞報導，判斷正負面與是否回應']]],
+    [/簽呈|公文用語/, [['tpl', 't5', '把口語草稿改成正式的簽呈說明']]],
+  ];
+  // 從機構內文件選取：先接平台自己的知識庫（唯讀、保留版本與更新時間）；公文、信箱、檔案伺服器還沒開通
+  const KB_DOCS = [
+    ['金融業運用人工智慧（AI）指引', 'law', '法規與主管機關公告', '現行版', '2026/08/01'],
+    ['國內出差旅費報支要點', 'reg', '內規與行政', 'v2025.07', '2025/07/01'],
+    ['人事管理規章', 'reg', '內規與行政', 'v2026.10', '2026/10/15'],
+    ['永續金融課程簡報', 'course', '課程講義與錄影', '2026 版', '2026/09/30'],
+    ['金融 AI 應用講義', 'course', '課程講義與錄影', '2026 版', '2026/10/08'],
+    ['2026 金融科技趨勢報告', 'research', '研究資料庫', '定稿', '2026/10/20'],
+    ['金融業人才需求調查', 'research', '研究資料庫', '定稿', '2026/06/30'],
+    ['報名與繳費常見問題', 'faq', '對外客服 FAQ', '官網', '2026/10/30'],
+    ['海外合作機構備忘錄彙整', 'intl', '國際交流', '2026 版', '2026/04/09'],
+  ];
+  const kbDoc = (name) => KB_DOCS.find((d) => d[0] === name);
+  if (V2) {
+    Object.assign(DEFAULT.folders[0], { flows: ['fl-outline', 'fl-invite', 'fl-edm'], formats: ['機構內企劃書格式', '邀請信版型'] });
+    Object.assign(DEFAULT.folders[1], { flows: ['fl-minutes'], formats: ['決議追蹤表（決議事項、負責單位、期限）'] });
+    Object.assign(DEFAULT.folders[2], { flows: [], formats: ['給主管的提案：先講結論，每段不超過三句'] });
+  }
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  // 上次離開時還在產生的回答：有內容就留下來並註明沒產生完，空的就拿掉；
+  // 最後只剩提問、沒有回答的，補一則可以「再試一次」的訊息，不讓問題懸在那裡
+  function tidy(x) {
+    x.msgs = x.msgs.filter((m) => m.r !== 'typing' && !(m.streaming && !m.t));
+    x.msgs.forEach((m) => { if (m.streaming) { delete m.streaming; m.left = true; } });
+    const last = x.msgs[x.msgs.length - 1];
+    if (last && last.r === 'u') x.msgs.push({ r: 'a', t: '', err: '離開頁面時這個問題還沒得到回答，可以按「再試一次」重新產生。' });
+  }
+  function load() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STORE));
+      if (v && Array.isArray(v.folders) && Array.isArray(v.chats)) {
+        if (LIVE) v.chats.forEach(tidy);
+        return v;
+      }
+    } catch (e) {}
+    return LIVE ? { folders: [], chats: [] } : clone(DEFAULT); // 新使用者從空白開始
+  }
+  function save() {
+    if (LIVE) db.chats.forEach((x) => { x.lv = levelOf(x); });
+    let json = JSON.stringify(db);
+    // 對話附件的文字跟著對話存，對話到期或刪除時一起清掉；太多時先清最舊的
+    for (let i = db.chats.length - 1; LIVE && i >= 0 && json.length > STORE_MAX; i -= 1) {
+      if (db.chats[i].docs) { delete db.chats[i].docs; db.chats[i].docsGone = true; json = JSON.stringify(db); }
+    }
+    try { localStorage.setItem(STORE, json); } catch (e) { if (LIVE) toast('對話資料太多，這次沒有存到。請刪掉一些對話或檔案', 'alert'); }
+  }
+  let db = load();
+
+  const state = { view: { type: 'new' }, pickFolder: null, lv: 2, q: '', attach: [] };
+  const runs = new Map(); // 正在產生回答的對話：對話 id → AbortController
+  const isRunning = () => !!LIVE && state.view.type === 'chat' && runs.has(state.view.id);
+  const folderOf = (id) => db.folders.find((f) => f.id === id) || SHARED.find((f) => f.id === id) || null;
+  const chatOf = (id) => db.chats.find((x) => x.id === id) || null;
+  const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  // 有 at 的對話依實際時間顯示，舊資料沿用當時寫下的文字
+  const whenOf = (x) => {
+    if (!x.at) return x.time;
+    const d = new Date(x.at);
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(x.at).setHours(0, 0, 0, 0)) / 864e5);
+    return days === 0 ? '今天' : days === 1 ? '昨天' : `${d.getMonth() + 1}/${d.getDate()}`;
+  };
+
+  /* ---------- 通知 ---------- */
+  let toastTimer;
+  let undoFn = null;
+  function toast(msg, icon = 'sparkles') {
+    const el = $('#toast');
+    el.innerHTML = `${ic(icon)}<span>${esc(msg)}</span>`;
+    el.classList.remove('has-act');
+    el.classList.add('show');
+    undoFn = null;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  // 可以復原的動作（例如刪除對話）：通知裡附「復原」，停留久一點
+  function toastUndo(msg, fn) {
+    const el = $('#toast');
+    el.innerHTML = `${ic('check')}<span>${esc(msg)}</span><button type="button" data-undo>復原</button>`;
+    el.classList.add('show', 'has-act');
+    undoFn = fn;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('show', 'has-act'); undoFn = null; }, 6000);
+  }
+
+  /* ---------- 對話選項：重新命名、刪除 ---------- */
+  let renaming = null;
+  let chatMenuId = null;
+  const chatMenu = document.createElement('div');
+  chatMenu.className = 'menu chat-menu';
+  chatMenu.setAttribute('role', 'menu');
+  chatMenu.hidden = true;
+  chatMenu.innerHTML = `${V2 ? `<button type="button" role="menuitem" data-chat-pin>${ic('pin')}<span>置頂</span></button>` : ''}<button type="button" role="menuitem" data-chat-rename>${ic('pen')}重新命名</button><button type="button" role="menuitem" class="danger" data-chat-del>${ic('trash')}刪除</button>`;
+  document.body.appendChild(chatMenu);
+  function closeChatMenu() {
+    if (chatMenu.hidden) return;
+    chatMenu.hidden = true;
+    const b = $(`[data-chat-more="${chatMenuId}"]`);
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function commitRename(input, keep) {
+    const x = chatOf(input.dataset.rename);
+    renaming = null;
+    if (x && keep && input.value.trim()) { x.title = input.value.trim(); save(); }
+    if (state.view.type === 'chat' && x && state.view.id === x.id) render(); else renderSide();
+  }
+
+  /* ---------- 側欄 ---------- */
+  function renderSide() {
+    const v = state.view;
+    const folderItem = (f) => {
+      const n = db.chats.filter((x) => x.folder === f.id).length;
+      const on = v.type === 'folder' && v.id === f.id;
+      return `<button class="cs-item ${on ? 'active' : ''}" data-go="folder" data-id="${f.id}">${ic('folder')}<span class="t">${esc(f.name)}</span><small>${n}</small></button>`;
+    };
+    $('#folderList').innerHTML = db.folders.map(folderItem).join('') || '<div class="cs-empty">還沒有資料夾</div>';
+    $('#sharedWrap').hidden = !SHARED.length;
+    $('#sharedList').innerHTML = SHARED.map(folderItem).join('');
+    // 正在改名時不重畫對話清單（例如別段對話剛產生完），打到一半的名稱才不會被蓋掉；改完名稱再一起更新
+    if (renaming && $(`#chatList [data-rename="${renaming}"]`)) return;
+    const q = state.q.toLowerCase();
+    const list = db.chats.filter((x) => !q || x.title.toLowerCase().includes(q));
+    if (V2) list.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0)); // 置頂的對話排在最上面
+    $('#chatList').innerHTML = list.map((x) => {
+      const f = folderOf(x.folder);
+      const on = v.type === 'chat' && v.id === x.id;
+      const meta = `<small>${f ? `${ic('folder')}${esc(f.name)} · ` : ''}${whenOf(x)}</small>`;
+      if (renaming === x.id) return `<div class="cs-row"><div class="cs-item cs-chat ${on ? 'active' : ''}"><input class="cs-rename" data-rename="${x.id}" value="${esc(x.title)}" aria-label="對話名稱" maxlength="40">${meta}</div></div>`;
+      return `<div class="cs-row"><button class="cs-item cs-chat ${on ? 'active' : ''}" data-go="chat" data-id="${x.id}"><span class="t">${V2 && x.pin ? `${ic('pin', 'cs-pin')}<span class="sr">已置頂：</span>` : ''}${esc(x.title)}</span>${meta}</button>
+        <button type="button" class="cs-more" data-chat-more="${x.id}" aria-label="「${esc(x.title)}」的選項" aria-haspopup="menu" aria-expanded="${chatMenuId === x.id && !chatMenu.hidden}">${ic('more')}</button></div>`;
+    }).join('') || `<div class="cs-empty">${q ? '找不到符合的對話' : '還沒有對話'}</div>`;
+  }
+
+  /* ---------- 輸入框 ---------- */
+  // 迴紋針附上的檔案：只跟著這段對話，送出前可以移除
+  const attChip = ([name, size], i) => `<span class="att">${ic('file')}<span>${esc(name)}</span><small>${esc(size || '')}</small>${i === undefined ? '' : `<button type="button" data-att-rm="${i}" aria-label="移除「${esc(name)}」">${ic('x')}</button>`}</span>`;
+  const attHTML = () => state.attach.map((f, i) => attChip(f, i)).join('');
+  function renderAttach() { const el = $('#attList'); if (el) el.innerHTML = attHTML(); renderCtx(); }
+
+  /* ---------- 一次送給 AI 的檔案總量：超過伺服器上限就先擋下，並讓同仁看到、移除這段對話之前附的檔案 ---------- */
+  const wan = (n) => String(Math.round(n / 1000) / 10); // 字數換成「萬字」，取到小數一位
+  const charLabel = (n) => (n >= 10000 ? `約 ${wan(n)} 萬字` : `${n.toLocaleString('zh-TW')} 字`);
+  // 和伺服器算法相同：每個檔案是「《檔名》＋換行＋內容」，檔案之間空一行
+  const ctxChars = (list) => list.reduce((n, x) => n + String(x.name).length + String(x.text || '').length + 3, 0) + Math.max(0, list.length - 1) * 2;
+  // 自己的資料夾檔案（同單位分享的資料夾，檔案在伺服器，這裡算不到）
+  const folderFiles = (f) => (f && !f.shared ? f.files.filter((x) => x[2]).map(([name, , text]) => ({ name, text })) : []);
+  // 這段對話每次提問都會送出的檔案：資料夾檔案＋之前附的檔案
+  const chatFiles = (chat) => [...folderFiles(folderOf(chat.folder)), ...(chat.docs || [])];
+  // 這次送出會一起送的檔案：再加上輸入框裡這次附的檔案
+  function pendingFiles() {
+    const v = state.view;
+    const chat = v.type === 'chat' ? chatOf(v.id) : null;
+    const add = state.attach.filter((a) => typeof a[2] === 'string').map(([name, , text]) => ({ name, text }));
+    return [...(chat ? chatFiles(chat) : folderFiles(currentFolder())), ...add];
+  }
+  function ctxNoteHTML() {
+    if (!LIVE) return '';
+    const total = ctxChars(pendingFiles());
+    if (total <= CTX_MAX) return '';
+    const chat = state.view.type === 'chat' ? chatOf(state.view.id) : null;
+    return `${ic('alert')}<span>附的檔案加起來${charLabel(total)}，超過一次能送給 AI 的 ${wan(CTX_MAX)} 萬字，問題送不出去。請移除一些檔案${chat && chat.docs && chat.docs.length ? '（上方「之前附的檔案」也可以移除）' : ''}。</span>`;
+  }
+  function renderCtx() { const el = $('#ctxNote'); if (el) el.innerHTML = ctxNoteHTML(); }
+  function docsHTML(chat) {
+    if (!LIVE || !chat || !chat.docs || !chat.docs.length) return '';
+    return `<p class="doc-h">之前附的檔案，每次提問都會一起送給 AI；不需要了可以按 × 移除：</p>${chat.docs.map((d, i) => `<span class="att">${ic('clip')}<span>${esc(d.name)}</span><small>${charLabel(String(d.text || '').length)}</small><button type="button" data-doc-rm="${i}" aria-label="之後的提問不再附上「${esc(d.name)}」" title="之後的提問不再附上">${ic('x')}</button></span>`).join('')}`;
+  }
+  function renderDocs(chat) { const el = $('#docList'); if (el) el.innerHTML = docsHTML(chat); renderCtx(); }
+  // 「加入資料」：上傳檔案、工作資料夾、機構內系統都從這裡開始，按下去先選要做什麼，再選檔案
+  const currentFolder = () => {
+    const v = state.view;
+    if (v.type === 'folder') return folderOf(v.id);
+    if (v.type === 'chat') return folderOf(chatOf(v.id).folder);
+    return folderOf(state.pickFolder);
+  };
+  // 調整版本：「工具與範本」選單的清單（常用流程、工具、範本一起找）
+  function tplListHTML(q) {
+    const has = (...s) => !q || s.join(' ').toLowerCase().includes(q.toLowerCase());
+    const sec = (title, rows) => (rows ? `<p class="tpl-sec">${title}</p>${rows}` : '');
+    const out = sec('常用流程', flowsAll().filter((x) => has(x.name, x.desc)).map((x) => addRow(`data-flow-use="${esc(x.id)}"`, 'layers', esc(x.name), esc(x.desc))).join(''))
+      + sec('工具', TOOLS_LITE.filter((t) => has(t[1], t[3])).map((t) => addRow(`data-tool-use="${t[0]}"`, 'grid', esc(t[1]), esc(t[3]))).join(''))
+      + sec('範本', TPLS.filter((t) => has(t.title, t.desc)).map((t) => addRow(`data-tpl-use="${t.id}"`, 'bookmark', esc(t.title), esc(t.desc))).join(''));
+    return out || '<p class="tpl-none">找不到符合的工具、範本或常用流程</p>';
+  }
+  const addRow = (attrs, icon, title, sub, more) => `<button type="button" class="conn-row" role="menuitem" ${attrs}>${ic(icon)}<span class="t"><b>${title}</b><small>${sub}</small></span>${more ? ic('chev-d', 'add-go') : ''}</button>`;
+  function addMenuHTML(view) {
+    const back = (t) => `<button type="button" class="add-back" data-add-view="root">${ic('arrow-l')}${t}</button>`;
+    if (view === 'folders') {
+      return `${back('使用工作資料夾')}<p class="add-hint">AI 會讀資料夾裡的檔案、照設定的指示回答。一次性的問題不用選。</p>
+        ${[...db.folders, ...SHARED].map((f) => addRow(`data-pick="${f.id}"`, 'folder', esc(f.name), `${f.files.length} 個檔案 · ${LV[f.lv][0]}${f.shared ? ` · ${esc(f.owner)}分享` : ''}`)).join('') || '<p class="pick-none">還沒有資料夾，可以從左邊新增。</p>'}`;
+    }
+    if (view === 'systems') {
+      const st = { ok: LIVE ? ['mute', '示範'] : ['ok', '可查詢'], none: ['warn', '沒有權限'], closed: ['mute', '尚未開放'] };
+      return `${back('查詢機構內系統')}<p class="add-hint">${LIVE ? '機構內系統還沒串接，回答會是示範資料。' : '只會讀取、不會修改，權限和你的帳號相同。'}點一下帶入範例問題。</p>
+        ${Object.values(CONN).map((x) => `<button type="button" class="conn-row" data-fill="${x.try}">${ic(x.access === 'ok' ? 'database' : 'lock')}<span class="t"><b>${x.name}</b><small>${x.what}</small></span><span class="lv-tag l${x.lv}">L${x.lv}</span><span class="st ${st[x.access][0]}">${st[x.access][1]}</span></button>`).join('')}
+        <hr><a class="conn-more" href="全部工具.html">需要查其他系統？到「全部工具」提出需求</a>`;
+    }
+    // 調整版本：從機構內文件選取（先接知識庫，唯讀；其他系統標「尚未開通」）
+    if (view === 'docs') {
+      return `${back('從機構內文件選取')}<p class="add-hint">只讀取、不會修改。AI 回答時會標出文件的版本與更新時間，可以點開原文。</p>
+        ${KB_DOCS.map((d, i) => `<button type="button" class="conn-row" role="menuitem" data-kb-pick="${i}">${ic('file')}<span class="t"><b>${esc(d[0])}</b><small>${esc(d[2])} · ${esc(d[3])} · ${esc(d[4])} 更新</small></span></button>`).join('')}
+        <p class="tpl-sec">其他來源</p>
+        ${[['公文系統', '簽稿與來文'], ['機構信箱', '信件與附件'], ['檔案伺服器', '各單位的共用資料夾']].map(([n, w]) => `<div class="conn-row off" aria-disabled="true">${ic('lock')}<span class="t"><b>${n}</b><small>${w}</small></span><span class="st mute">尚未開通</span></div>`).join('')}`;
+    }
+    const f = currentFolder();
+    const who = f && (f.share === '僅自己' ? '目前只有你看得到' : `分享對象「${esc(f.share)}」也看得到`);
+    return [
+      addRow('data-add="chat"', 'clip', '上傳檔案', `${f ? '只用在這段對話，不會存進資料夾' : '只用在這段對話'}${V2 ? '。PDF、Word、Excel、PowerPoint、圖片都讀得懂，也可以直接貼上截圖或把檔案拖進來' : ''}`),
+      f && !f.shared ? addRow('data-add="folder"', 'folder', `上傳到「${esc(f.name)}」`, `之後的對話都會參考；${who}`) : '',
+      V2 ? addRow('data-add-view="docs"', 'file', '從機構內文件選取', '知識庫的文件，保留版本、更新時間與原文連結', true) : '',
+      // 機構內系統還沒串接，正式版先不放；原型照舊，簡報時可以展示構想
+      LIVE ? '' : addRow('data-add-view="systems"', 'database', '查詢機構內系統', '報名人數、匯率等即時資料', true),
+    ].join('');
+  }
+  // 這個等級的模型還沒上線：問題不會送出（正式版不再用示範內容回答）；能改用 L2 時附上按鈕
+  const notReadyText = (lv) => (lv === 3 ? 'L3 機密只能用地端模型處理，地端模型還沒上線，所以問題沒有送出。' : `${LV[lv][0]}的 AI 模型還沒設定，所以問題沒有送出，請洽平台管理員。`);
+  // 改用 L2 適不適合：L2 已經能用，而且不是 L3 資料夾（資料夾的檔案本身就是機密）
+  const canUseL2 = (lv, f) => lv === 3 && LIVE.aiReady(2) && !(f && f.lv === 3);
+  function aiNoteHTML(lv) {
+    if (!LIVE || LIVE.aiReady(lv)) return '';
+    const v = state.view;
+    const f = currentFolder();
+    let act = '';
+    if (canUseL2(lv, f)) {
+      if (v.type === 'chat') act = '<button type="button" data-l2-new>改用 L2 開新對話</button>';
+      else if (v.type === 'new' && !f) act = '<button type="button" data-set-lv="2">改用 L2</button>';
+    }
+    const why = lv === 3 ? 'L3 機密只能用地端模型處理，地端模型還沒上線，問題送不出去。' : `${LV[lv][0]}的 AI 模型還沒設定，問題送不出去，請洽平台管理員。`;
+    const more = act ? '內容沒有機密資料或個資的話，可以改用 L2。' : f && f.lv === lv ? `資料等級由「${esc(f.name)}」資料夾設定。` : '';
+    return `${ic('alert')}<span>${why}${more}</span>${act}`;
+  }
+  const lvOff = (n) => (LIVE && !LIVE.aiReady(n) ? `<span class="lv-off">${n === 3 ? '等地端模型上線' : '模型尚未設定'}</span>` : '');
+  function composerHTML({ placeholder, folder, pick, up, scope, lockScope, chat }) {
+    // 選了資料夾，對話就用資料夾的資料等級，這裡要跟著顯示
+    const pf = pick ? folderOf(state.pickFolder) : null;
+    const lvFolder = folder || pf;
+    let lv = chat ? levelOf(chat) : lvFolder ? lvFolder.lv : state.lv;
+    if (LIVE && SCOPES[scope]) lv = Math.max(lv, SCOPES[scope].lv); // 指定知識空間時，等級不低於該空間
+    const lvChip = lvFolder
+      ? `<span class="chip lv l${lv} locked" title="由資料夾設定">${ic('lock')}<span>${LV[lv][0]} · ${LV[lv][1]}</span></span>`
+      : `<div class="menu-wrap"><button type="button" class="chip lv l${lv}" data-menu-btn="lv" title="選擇資料等級">${ic('lock')}<span>${LV[lv][0]} · ${LV[lv][1]}</span>${ic('chev-d')}</button>
+        <div class="menu ${up ? 'up' : ''} lv-menu" data-menu="lv" hidden>
+          ${[1, 2, 3].map((n) => `<button type="button" class="l${n}" data-set-lv="${n}" aria-current="${n === lv}">${ic('lock')}<span class="t"><b>${LV[n][0]} · ${LV[n][1]}${lvOff(n)}</b><small>${LV_DESC[n]}</small></span></button>`).join('')}
+        </div></div>`;
+    // 目前使用的資料夾：資料夾頁、資料夾裡的對話是固定的；新對話選了可以取消
+    let folderChip = '';
+    if (folder) folderChip = `<span class="chip" title="這段對話會參考資料夾裡的檔案與指示">${ic('folder')}<span>${esc(folder.name)} · ${folder.files.length} 個檔案</span></span>`;
+    if (pf) folderChip = `<span class="chip picked" title="AI 會讀這個資料夾的檔案和指示">${ic('folder')}<span>${esc(pf.name)}</span><button type="button" data-pick="" aria-label="不使用這個資料夾">${ic('x')}</button></span>`;
+    const add = `<div class="menu-wrap"><button type="button" class="add-btn" data-menu-btn="add" aria-haspopup="menu">${ic('plus')}<span>加入資料</span></button>
+      <div class="menu ${up ? 'up' : ''} add-menu" data-menu="add" role="menu" hidden></div></div>${V2 ? `<div class="menu-wrap"><button type="button" class="add-btn" data-menu-btn="tpl" aria-haspopup="menu">${ic('grid')}<span>工具與範本</span></button>
+      <div class="menu ${up ? 'up' : ''} tpl-menu" data-menu="tpl" role="menu" hidden><input type="search" class="tpl-q" data-tpl-q placeholder="搜尋工具、範本或常用流程" aria-label="搜尋工具、範本或常用流程" autocomplete="off">
+        <div data-tpl-list>${tplListHTML('')}</div>
+        <div class="tpl-foot"><a href="全部工具.html">全部工具</a><a href="Prompt範本庫.html">Prompt 範本庫</a><span class="tpl-none" style="margin:0">輸入框打「/」也能叫出</span></div></div></div>` : ''}`;
+    return `<form class="composer" data-composer>
+      ${LIVE && chat ? `<div class="doc-list" id="docList">${docsHTML(chat)}</div>` : ''}
+      ${V2 ? '<div class="suggest" id="suggest" role="region" aria-label="建議的工具與範本" hidden></div>' : ''}
+      <div class="att-list" id="attList">${attHTML()}</div>
+      <textarea rows="1" placeholder="${placeholder}" aria-label="輸入訊息"></textarea>
+      <div class="cbar">
+        ${add}${scope && SCOPES[scope] ? scopeChip(scope, lockScope) : ''}${folderChip}${lvChip}
+        <button class="send" aria-label="送出" disabled>${ic('up')}</button>
+      </div>
+      ${LIVE ? `<p class="ai-note" id="aiNote">${aiNoteHTML(lv)}</p><p class="ai-note" id="ctxNote">${ctxNoteHTML()}</p>` : ''}
+    </form>`;
+  }
+
+  function head(inner, actions = '') {
+    return `<header class="m-head"><button class="icon-btn menu-btn" data-open-nav aria-label="開啟對話清單">${ic('menu')}</button><div class="crumb">${inner}</div><div class="m-act">${actions}</div></header>`;
+  }
+
+  /* ---------- 限定知識空間：「行政小幫手」「研究資料庫檢索」就是只查單一知識空間的 AI 對話助理 ---------- */
+  const SCOPES = {
+    reg: { tool: '行政小幫手', space: '內規與行政', lv: 2, owner: '行政管理部', hint: '查內規、福利、分機，以及請假與出差規定，回答會附上出處。',
+      sugg: [['國內出差住宿費上限是多少？', '出差住宿費'], ['同仁的分機和座位要去哪裡查？', '查分機'], ['育嬰留職停薪期間的勞健保要怎麼處理？', '育嬰留停勞健保']] },
+    research: { tool: '研究資料庫檢索', space: '研究資料庫', lv: 2, owner: '研究部', hint: '搜尋機構內的研究報告、講義與訪談紀錄，回答會附上出處。',
+      sugg: [['金融業現在最缺哪一種人才？', '人才需求'], ['金融機構用生成式 AI 做哪些事？', '生成式 AI 應用'], ['銀行做永續揭露遇到哪些困難？', '永續揭露']] },
+  };
+  const scopeChip = (key, locked) => `<span class="chip scope" title="只查「${SCOPES[key].space}」知識空間">${ic('database')}<span>限定：${SCOPES[key].space}</span>${locked ? '' : `<button type="button" data-unscope aria-label="取消限定，查詢全部知識空間">${ic('x')}</button>`}</span>`;
+
+  /* ---------- 主畫面：新對話 ---------- */
+  function renderNew() {
+    const h = new Date().getHours();
+    const hi = h < 11 ? '早安' : h < 18 ? '午安' : '晚安';
+    const sc = SCOPES[state.scope];
+    if (sc) {
+      $('#cmain').innerHTML = head(`<b>${sc.tool}</b>`) + `
+        <div class="m-body"><div class="nc">
+          <span class="nc-ic">${ic('database')}</span>
+          <h1>${sc.tool}</h1>
+          <p class="nc-sub">${sc.hint}</p>
+          ${composerHTML({ placeholder: '輸入問題…', pick: true, scope: state.scope })}
+          <div class="sugg">${sc.sugg.map(([q, label]) => `<button data-fill="${q}">${label}</button>`).join('')}</div>
+          <p class="nc-hint">只會從「${sc.space}」知識空間找資料；要查其他資料，按輸入框裡的 × 取消限定。</p>
+        </div></div>`;
+      return;
+    }
+    $('#cmain').innerHTML = head('<b>新對話</b>') + `
+      <div class="m-body"><div class="nc">
+        <span class="nc-ic">${ic('sparkles')}</span>
+        <h1>${hi}，${esc(CALL)}，今天想做什麼？</h1>
+        ${composerHTML({ placeholder: '輸入問題…', pick: true })}
+        <div class="sugg">
+          <button data-fill="幫我把這份會議紀錄整理成決議與待辦">整理會議紀錄</button>
+          <button data-fill="請把以下內容翻譯成正式的英文：&#10;">翻譯成英文</button>
+          <button data-fill="國內出差住宿費上限是多少？">查詢出差規定</button>
+          <button data-fill="育嬰留職停薪期間的勞健保要怎麼處理？">問育嬰留停的勞健保</button>
+          <button data-fill="幫我寫一封邀請講師的 email">草擬邀請信</button>
+        </div>
+        <p class="nc-hint">會持續一段時間的工作，可以在左側「資料夾」建一個工作資料夾，之後點資料夾開新對話，AI 會記得那件工作的檔案和指示。</p>
+      </div></div>`;
+  }
+
+  /* ---------- 主畫面：資料夾 ---------- */
+  function fileType(name) {
+    const e = (String(name).split('.').pop() || '').toLowerCase();
+    if (e === 'pdf') return ['f-pdf', 'PDF'];
+    if (e.startsWith('doc')) return ['f-doc', 'DOC'];
+    if (e.startsWith('ppt')) return ['f-ppt', 'PPT'];
+    if (e.startsWith('xls') || e === 'csv') return ['f-xls', 'XLS'];
+    return ['f-txt', 'TXT'];
+  }
+  // 資料夾的安全設定：用白話說明對使用者的影響
+  const LV_PLAIN = LV_DESC; // 資料夾的資料等級和等級選單用同一套說明
+  // 選資料夾等級時的完整說明：能放什麼、AI 查哪些知識，加上實際由哪個模型處理；模型還沒上線要直接講
+  const lvChoiceDesc = (lv) => `${LV_PLAIN[lv]}${!LIVE ? '' : LIVE.aiReady(lv) ? `由${sp(LV[lv][1])}處理。` : '地端模型還沒上線，現在選這個等級，AI 暫時無法回答。'}`;
+  const whoLabel = (share) => (share === '僅自己' ? '只有你' : share);
+  const whoDesc = (share) => (share === '僅自己' ? '資料夾的檔案和指示，其他人都看不到。' : '同單位同仁可以用這份檔案和指示開始對話，但不能修改。');
+  let editingInstr = false;
+  const fileChars = (f) => f.files.reduce((n, x) => n + (x[2] ? x[2].length : 0), 0);
+  // 調整版本：資料夾的常用流程（點了套用到輸入框）與最新成果（對話裡的成果、從工具放進來的結果）
+  function folderFlowsHTML(f) {
+    const list = (f.flows || []).map(flowOf).filter(Boolean);
+    return list.length ? `<div class="fv-flows"><span>常用流程：</span>${list.map((x) => `<button type="button" data-flow-use="${esc(x.id)}" title="${esc(x.desc)}">${ic('layers')}${esc(x.name)}</button>`).join('')}</div>` : '';
+  }
+  function folderResultsHTML(f, chats) {
+    const arts = [];
+    chats.forEach((x) => { const i = x.msgs.map((m) => Boolean(m.art)).lastIndexOf(true); if (i >= 0) arts.push([x, i]); });
+    const rows = [...arts.map(([x, i]) => { const a = x.msgs[i].art; return `<button type="button" class="res-row" data-res-art="${x.id}:${i}">${ic('file')}<span class="t"><b>${esc(a.title)}</b><small>第 ${a.versions.length} 版 · 對話「${esc(x.title)}」 · ${whenOf(x)}</small></span></button>`; }),
+      ...(f.results || []).map((r) => `<button type="button" class="res-row" data-toast-msg="原型示意：打開「${esc(r.name)}」">${ic('file')}<span class="t"><b>${esc(r.name)}</b><small>從「${esc(r.from)}」放進來 · 已加進資料夾檔案</small></span></button>`)];
+    return rows.length ? `<div class="conv-h"><span>最新成果</span><span>${rows.length} 份</span></div><div class="res-list">${rows.join('')}</div>` : '';
+  }
+  function renderFolder(f) {
+    const chats = db.chats.filter((x) => x.folder === f.id);
+    const used = LIVE ? Math.min(100, Math.round((fileChars(f) / FILE_MAX) * 100)) : Math.min(96, 6 + f.files.length * 6);
+    const own = !f.shared; // 別人分享的資料夾只能使用，不能修改
+    $('#cmain').innerHTML = head(`<span>${own ? '資料夾' : '同單位分享'}</span><span class="sep">/</span><b>${esc(f.name)}</b>`,
+      !own ? '' : LIVE ? `<button class="btn" data-edit-sec>${ic('lock')}<span>資料安全</span></button>` : `<button class="btn" data-edit-sec>${ic('share')}<span>分享</span></button>`) + `
+      <div class="m-body"><div class="fv">
+        <div>
+          <h1>${ic('folder')}${esc(f.name)}</h1>
+          <p class="desc">${esc(f.desc || '沒有說明')}</p>
+          ${composerHTML({ placeholder: '在這個資料夾開始新對話…', folder: f })}
+          ${V2 ? folderFlowsHTML(f) : ''}
+          ${V2 ? folderResultsHTML(f, chats) : ''}
+          <div class="conv-h"><span>這個資料夾的對話</span><span>${chats.length} 段</span></div>
+          ${chats.length ? chats.map((x) => {
+            const last = [...x.msgs].reverse().find((m) => m.r === 'u');
+            return `<button class="conv" data-go="chat" data-id="${x.id}"><span class="conv-t"><b>${esc(x.title)}</b><small>${whenOf(x)}</small></span><p>${last ? esc(last.t) : ''}</p></button>`;
+          }).join('') : '<div class="conv-empty">還沒有對話，從上面的輸入框開始吧。</div>'}
+        </div>
+        <aside class="fpanel">
+          <section class="fp">
+            <div class="fp-h">資料夾檔案${own ? `<button data-add-file>${ic('plus')} 加入檔案</button>` : ''}</div>
+            <p class="fp-sub">這個資料夾的對話都會參考這些檔案</p>
+            ${f.files.map(([n, s], i) => { const [cls, lab] = fileType(n); return `<div class="file"><span class="ftype ${cls}">${lab}</span><span class="t">${esc(n)}</span><small>${esc(s || '')}</small>${LIVE && own ? `<button type="button" class="file-x" data-file-rm="${i}" aria-label="移除「${esc(n)}」">${ic('x')}</button>` : ''}</div>`; }).join('') || '<p class="fp-sub">還沒有檔案</p>'}
+            ${own ? `<div class="cap"><i style="width:${used}%"></i></div><p class="fp-sub" style="margin:6px 0 0">已使用容量 ${used}%</p>` : ''}
+          </section>
+          <section class="fp">
+            <div class="fp-h">給 AI 的指示${editingInstr || !own ? '' : '<button data-edit-instr>編輯</button>'}</div>
+            ${editingInstr && own
+              ? `<textarea class="instr-edit" id="instrEdit">${esc(f.instr)}</textarea><div class="dlg-act" style="margin-top:8px"><button class="btn" data-cancel-instr>取消</button><button class="btn primary" data-save-instr>儲存</button></div>`
+              : `<p class="instr">${esc(f.instr || (own ? '尚未設定。可以寫下希望 AI 用什麼口吻、注意哪些規則。' : '沒有設定'))}</p>`}
+          </section>
+          ${V2 ? `<section class="fp"><div class="fp-h">指定輸出格式</div><p class="fp-sub">AI 在這個資料夾產出的東西，會照這些格式</p>
+            <div class="fmt">${(f.formats || []).map((x) => `<span>${esc(x)}</span>`).join('') || '<span>還沒有指定</span>'}</div>
+            <p class="fp-sub" style="margin:8px 0 0">每次回答下方都會標出「本次使用」了哪些檔案、指示和格式。</p></section>` : ''}
+          <section class="fp">
+            <div class="fp-h">資料安全${own ? '<button data-edit-sec>修改</button>' : ''}</div>
+            <div class="sec-row"><div class="sec-top"><span>資料等級</span><span class="lv-tag l${f.lv}">${LV[f.lv][0]}</span></div><p>${LV_PLAIN[f.lv]}</p></div>
+            ${own
+              ? `<div class="sec-row"><div class="sec-top"><span>誰看得到</span><b>${esc(whoLabel(f.share))}</b></div><p>${whoDesc(f.share)}</p></div>`
+              : `<div class="sec-row"><div class="sec-top"><span>分享的人</span><b>${esc(f.owner)}</b></div><p>檔案和指示由${esc(f.owner)}維護，你可以用來開始對話，但不能修改。你在這裡的對話只有自己看得到。</p></div>`}
+          </section>
+        </aside>
+      </div></div>`;
+  }
+
+  /* ---------- 主畫面：對話 ---------- */
+  // 出處連到該文件所在的知識空間
+  const docHref = (name) => {
+    const hit = LIVE.data.search.docs.find((d) => d[1] === name);
+    return hit ? `知識庫.html?space=${encodeURIComponent(hit[0])}` : '知識庫.html';
+  };
+  const srcHTML = (list) => `<p class="src-list"><span>出處</span>${list.map((s) => `<a href="${docHref(s.name)}" title="${esc(s.space)}">${ic('file')}${esc(s.name)}</a>`).join('')}</p>`;
+  function gapHTML(key) {
+    const sc = SCOPES[key];
+    if (!sc) return '';
+    return `<div class="kb-gap">${ic('send')}<div><b>已匿名轉給「${sc.space}」的負責單位（${sc.owner}）</b>
+      <p>已加進知識庫的「答不出來的問題」清單。清單只記問題，不記提問人。</p>${ROLE === 'staff' ? '' : `<p class="kb-act"><a href="知識庫.html?space=${key}&tab=gaps">到知識庫查看</a></p>`}</div></div>`;
+  }
+  // 這個等級查不到、較高等級可能有資料：提示改用較高等級再問；已經改用就不再顯示
+  function higherHTML(h) {
+    const chat = state.view.type === 'chat' ? chatOf(state.view.id) : null;
+    if (!chat || !LV[h.level] || levelOf(chat) >= h.level) return '';
+    // 那個等級的模型還沒上線（例如 L3）：不給「改用」按鈕，免得對話變成 L3 卻問不了
+    const ready = LIVE.aiReady(h.level);
+    return `<div class="kb-gap">${ic('lock')}<div><b>${esc(LV[h.level][0])}的「${h.spaces.map(esc).join('」「')}」可能有相關資料</b>
+      <p>這段對話是 ${esc(LV[levelOf(chat)][0])}，不會查 L${h.level} 的內部文件，所以這次的回答沒有引用機構內資料。</p>
+      ${ready ? `<p class="kb-act"><button type="button" data-relv="${h.level}">改用 L${h.level} 再問一次</button></p>` : `<p>L${h.level} 的資料要等${h.level === 3 ? '地端模型上線' : '模型設定好'}才能查詢。</p>`}</div></div>`;
+  }
+  function liveBody(m) {
+    if (m.streaming && !m.t) return '<span class="typing"><b></b><b></b><b></b></span>';
+    return `${md(m.t)}${m.streaming ? '<span class="caret"></span>' : ''}${m.gap ? gapHTML(m.gap) : ''}${m.higher ? higherHTML(m.higher) : ''}${m.src ? srcHTML(m.src) : ''}
+      ${m.cut ? '<p class="msg-note">回答太長，後面被截斷了。可以請 AI 接著寫。</p>' : ''}${m.stopped ? '<p class="msg-note">已停止產生。</p>' : ''}${m.left ? '<p class="msg-note">離開頁面時回答還沒產生完，只留下到這裡的內容。</p>' : ''}`;
+  }
+  // 問題沒送出（模型還沒上線）時的按鈕：能改用 L2 就給「改用 L2 開新對話」
+  function notReadyAct() {
+    const chat = state.view.type === 'chat' ? chatOf(state.view.id) : null;
+    if (!LIVE || !chat || !canUseL2(levelOf(chat), folderOf(chat.folder))) return '';
+    return `<button class="btn" data-l2-new>${ic('chat')}改用 L2 開新對話</button>`;
+  }
+  function msgHTML(m, i, all) {
+    if (m.r === 'u') return `<div class="msg u">${m.files ? `<div class="msg-files">${m.files.map((f) => attChip(f)).join('')}</div>` : ''}${esc(m.t)}</div>`;
+    if (m.r === 'typing') return `<div class="msg a"><span class="ai-av">${ic('sparkles')}</span><div class="ai-body">${m.tool ? `<span class="tool-run"><i class="spin"></i>正在查詢「${m.tool}」…</span>` : '<span class="typing"><b></b><b></b><b></b></span>'}</div></div>`;
+    const isLast = i === all.length - 1;
+    if (m.err) {
+      const act = m.notReady ? (isLast ? notReadyAct() : '') : '';
+      return `<div class="msg a" data-msg="${i}"><span class="ai-av">${ic('sparkles')}</span><div class="ai-body"><p class="msg-err">${ic('alert')}<span>${esc(m.err)}</span></p>${act || `<button class="btn" data-regen>${ic('refresh')}再試一次</button>`}</div></div>`;
+    }
+    const regen = !LIVE ? `<button data-toast-msg="原型示意：重新產生回答" aria-label="重新產生">${ic('refresh')}</button>` : isLast ? `<button data-regen aria-label="重新產生">${ic('refresh')}</button>` : '';
+    // 讚、倒讚：正式版還沒有記錄回饋的地方，先不放，免得按了以為有送出；原型照舊
+    const rate = LIVE ? '' : `<button data-toast-msg="謝謝回饋！" aria-label="有幫助">${ic('thumb')}</button><button class="down" data-down="${i}" aria-label="需要改進">${ic('thumb')}</button>`;
+    const acts = m.streaming ? '' : `<div class="msg-act"><button data-copy="${i}" aria-label="複製">${ic('copy')}</button>${regen}${rate}</div>`;
+    return `<div class="msg a" data-msg="${i}"><span class="ai-av">${ic('sparkles')}</span><div class="ai-body ${m.fresh ? 'reveal' : ''}">${m.h !== undefined ? m.h : liveBody(m)}${V2 && m.art ? artCardHTML(m.art, i) : ''}
+      ${acts}</div></div>`;
+  }
+
+  function renderChat(x) {
+    const f = folderOf(x.folder);
+    const scopeTag = SCOPES[x.scope] ? `<span class="scope-tag">${ic('database')}${SCOPES[x.scope].tool}</span><span class="sep">/</span>` : '';
+    const crumb = scopeTag + (f
+      ? `<button data-go="folder" data-id="${f.id}">${ic('folder')}${esc(f.name)}</button><span class="sep">/</span><b>${esc(x.title)}</b>`
+      : `<b>${esc(x.title)}</b>`);
+    const move = `<div class="menu-wrap"><button class="btn" data-menu-btn="move">${ic('folder')}<span>${f ? '移動' : '放進資料夾'}</span>${ic('chev-d')}</button>
+      <div class="menu" data-menu="move" hidden>
+        ${db.folders.map((d) => `<button data-move="${d.id}" aria-current="${x.folder === d.id}">${ic('folder')}${esc(d.name)}</button>`).join('')}
+        <hr><button data-move="" aria-current="${!x.folder}">不放進資料夾</button>
+      </div></div>`;
+    const arts = V2 ? x.msgs.filter((m) => m.art).length : 0;
+    const artBtn = arts ? `<button class="btn" data-art-list>${ic('layers')}<span>成果 ${arts}</span></button>` : '';
+    $('#cmain').innerHTML = head(crumb, artBtn + move) + `
+      <div class="m-body" id="chatBody"><div class="chat" id="chatList2">${x.msgs.map(msgHTML).join('')}${x.docsGone ? '<p class="msg-note">這段對話較早附上的檔案內容已清除，需要的話請重新附加。</p>' : ''}</div></div>
+      <div class="c-foot">${composerHTML({ placeholder: '繼續提問…', folder: f, up: true, scope: x.scope, lockScope: true, chat: x })}
+        <p class="hint">Enter 送出、Shift + Enter 換行 · AI 產生的內容可能有誤，重要資訊請以原文為準。</p></div>`;
+    x.msgs.forEach((m) => { delete m.fresh; });
+    const body = $('#chatBody');
+    body.scrollTop = body.scrollHeight;
+    if (!renaming) $('#cmain textarea').focus(); // 正在改對話名稱時不搶走游標
+    if (LIVE) syncSend();
+  }
+
+  // 串流中只重畫這一則訊息，輸入框裡打到一半的字不受影響
+  function paintMsg(chat, m) {
+    if (state.view.type !== 'chat' || state.view.id !== chat.id) return;
+    const i = chat.msgs.indexOf(m);
+    const el = $(`#chatList2 [data-msg="${i}"]`);
+    const box = $('#chatBody');
+    if (!el || !box) return;
+    const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    el.outerHTML = msgHTML(m, i, chat.msgs);
+    if (stick) box.scrollTop = box.scrollHeight;
+  }
+
+  function render() {
+    const v = state.view;
+    $$('[data-menu]').forEach((m) => { m.hidden = true; });
+    if (v.type === 'folder' && folderOf(v.id)) renderFolder(folderOf(v.id));
+    else if (v.type === 'chat' && chatOf(v.id)) renderChat(chatOf(v.id));
+    else { state.view = { type: 'new' }; renderNew(); }
+    renderSide();
+    // 成果面板只跟著打開它的那段對話；換到別的畫面就收起來
+    if (V2 && !artPanel.hidden && !(state.view.type === 'chat' && state.view.id === art.chat)) closeArt();
+  }
+
+  // 還沒送出的附件跟著原本的畫面：換到別的對話再回來，附件還在（還在讀取、轉文字的也會繼續，讀好就留在那裡）。
+  // 不帶到別的畫面，避免較高等級對話附的檔案被送到較低等級的對話
+  const drafts = new Map();
+  const viewKey = (v) => (v.type === 'new' ? 'new' : `${v.type}:${v.id}`);
+  function go(view) {
+    const from = viewKey(state.view);
+    const to = viewKey(view);
+    if (from !== to) {
+      if (state.attach.length) {
+        drafts.set(from, state.attach);
+        toast(`還沒送出的 ${state.attach.length} 個附件先留在原本的畫面，回去就看得到`, 'file');
+      } else drafts.delete(from);
+      state.attach = drafts.get(to) || [];
+      drafts.delete(to);
+    }
+    state.view = view;
+    editingInstr = false;
+    document.body.classList.remove('nav-open');
+    render();
+  }
+
+  /* ---------- 知識庫答不出來的問題：匿名轉給負責單位（與知識庫頁共用紀錄） ---------- */
+  const GAP_STORE = 'aiwb-kb-gaps-v1';
+  const ROLE = document.documentElement.dataset.role || 'staff'; // 待補充清單只有窗口與管理員看得到
+  const KB_SPACES = { reg: ['內規與行政', '行政管理部'], faq: ['對外客服 FAQ', '客服營運部、測驗行政部'], course: ['課程講義與錄影', '培訓發展部、創新科技部'], intl: ['國際交流', '國際交流部'] };
+  const KB_TOPICS = [
+    ['reg', /請假|育嬰|留職|加班|補休|出差|住宿|福利|分機|採購|考核|進修|勞健保|年假|特休/],
+    ['faq', /報名|繳費|退費|補課|准考證|成績|發票|團報|重複觀看|看幾次|延長作答/],
+    ['course', /TCFD|ISSB/i],
+    ['intl', /新加坡|合作機構|海外機構|國際交流/],
+  ];
+  const KB_KNOWN = /出差|住宿|繳費|退費|分機|座位|採購/; // 知識庫裡有資料、答得出來的主題
+  // 「內規與行政」答得出來的問題：出處文件與摘錄（與知識庫頁的文件一致）
+  const REG_ANS = [
+    [/出差|住宿/, '國內出差旅費報支要點', '國內出差住宿費依職等與出差地區分級，核實報支，並應檢附住宿收據。'],
+    [/分機|座位/, '分機與座位表', '分機與座位表每週同步一次，可以直接搜尋同仁姓名或單位；異動請洽行政管理部。'],
+    [/採購/, '採購作業要點', '採購依金額分級辦理，請購前先確認預算科目，並依要點附上估價單。（摘要示意）'],
+  ];
+  // 「研究資料庫」的研究發現（與知識庫頁、文件摘要頁的內容一致）
+  const RESEARCH = [
+    [/人才|招募|缺/, '金融業人才需求調查', '超過四成受訪者表示，最難招募的是同時具備金融業務知識與資料分析能力的人才。', '機構傾向以內部培訓補足，偏好實作型、短週期的課程。'],
+    [/AI|人工智慧|生成式/i, '2026 金融科技趨勢報告', '受訪機構中，已有逾六成將生成式 AI 用於客服或內部知識檢索，並計畫於兩年內擴大至核心作業流程。', ''],
+    [/永續|揭露|ESG/i, '銀行業永續揭露訪談紀錄', '受訪銀行最常提到的困難，是相關資料分散在不同部門，以及排放量的估算方法還不一致。（摘要示意）', ''],
+  ];
+  function regAnswer(text) {
+    const hit = REG_ANS.find(([re]) => re.test(text));
+    return hit ? `<p>依《${hit[1]}》：${hit[2]}${c(hit[1])}</p><p>原型示意：正式版會列出實際的規定條文與條號。</p>` : '';
+  }
+  function researchAnswer(text) {
+    const hit = RESEARCH.find(([re]) => re.test(text));
+    if (!hit) return `<p>研究資料庫裡沒有直接回答這個問題的段落。內容最接近的是這兩份，可以從這裡開始看：${c('2026 金融科技趨勢報告')}${c('金融業人才需求調查')}</p><p>也可以換個關鍵字，或把問題問得更具體。</p>`;
+    return `<p>${hit[2]}${c(hit[1])}</p>${hit[3] ? `<p>${hit[3]}</p>` : ''}<p>以上摘自研究部的研究資料，引用到簡報或報告前，請到原文確認上下文。</p>`;
+  }
+  // 知識庫頁已列出的問題；新的提問若問的是同一件事，就合併計次
+  const KB_GAPS = [
+    ['reg-0', 'reg', /育嬰|留職/, 6], ['reg-1', 'reg', /進修/, 4],
+    ['faq-0', 'faq', /重複觀看|看幾次/, 11], ['faq-1', 'faq', /發票|團報/, 5], ['faq-2', 'faq', /延長作答|身心障礙/, 3],
+    ['course-0', 'course', /TCFD|ISSB/i, 7], ['intl-0', 'intl', /新加坡/, 2],
+  ];
+  const kbTopic = (text) => (KB_TOPICS.find(([, re]) => re.test(text)) || [null])[0];
+  // 只記問題、不記提問人；姓名、身分證字號、電話先遮罩
+  const maskPII = (text) => text
+    .replace(/[A-Z][12]\d{8}/g, '○○○')
+    .replace(/09\d{2}-?\d{3}-?\d{3}/g, '○○○')
+    .replace(/[一-龥]{2,3}(?=的(請假|紀錄|薪資|考核|資料)|先生|小姐|同仁|專員)/g, '某同仁');
+  function logGap(space, text) {
+    const gap = KB_GAPS.find(([, s, re]) => s === space && re.test(text));
+    const q = maskPII(text.replace(/\s+/g, ' ').trim());
+    const key = gap ? gap[0] : `new-${space}-${q}`;
+    let logs = [];
+    try { logs = JSON.parse(localStorage.getItem(GAP_STORE)) || []; } catch (e) {}
+    logs.push({ key, space, q, at: Date.now() });
+    try { localStorage.setItem(GAP_STORE, JSON.stringify(logs)); } catch (e) {}
+    return { count: (gap ? gap[3] : 0) + logs.filter((l) => l.key === key).length, isNew: !gap };
+  }
+  // 接上伺服器後，對話的等級只升不降：用過 L3 的內容不能再跟著歷史一起送到較低等級的模型
+  const levelOf = (chat) => {
+    const f = folderOf(chat.folder);
+    if (!LIVE) return f ? f.lv : state.lv;
+    return Math.max(f ? f.lv : 0, chat.lv || (f ? 0 : state.lv), SCOPES[chat.scope] ? SCOPES[chat.scope].lv : 0);
+  };
+  function kbMiss(chat, space, text) {
+    const [sname, owner] = KB_SPACES[space];
+    const head = `<p>知識庫「${sname}」裡找不到可以回答這個問題的資料。我先不猜答案，以免給你錯誤的資訊；需要的話可以先洽<b>${owner.split('、')[0]}</b>。</p>`;
+    if (LIVE) return head; // 示範回答不會真的轉給負責單位，不說已轉出
+    if (levelOf(chat) === 3) {
+      return `${head}<div class="kb-gap l3">${ic('lock')}<div><b>這段對話屬於 L3 機密，問題不會列入待補充清單</b><p>機密對話的內容不會出現在其他人看得到的地方。</p></div></div>`;
+    }
+    const { count, isNew } = logGap(space, text);
+    return `${head}<div class="kb-gap">${ic('send')}<div><b>已匿名轉給「${sname}」的負責單位（${owner}）</b>
+      <p>${isNew ? '這是新的問題，已加進知識庫的「答不出來的問題」清單。' : `這個問題本週已經被問了 ${count} 次，負責單位會優先補上。`}清單只記問題，不記提問人。</p>
+      <p class="kb-act">${ROLE === 'staff' ? '' : `<a href="知識庫.html?space=${space}&tab=gaps">到知識庫查看</a>`}<button data-toast-msg="資料補上後會通知你">補上後通知我</button></p></div></div>`;
+  }
+
+  /* ---------- 即時資料：平台替 AI 接好的唯讀查詢，權限跟著提問的人 ---------- */
+  const ME = LIVE ? { name: LIVE.user.name, unit: LIVE.user.unit } : { name: '王小明', unit: '培訓發展部' };
+  const CALL = ME.name.length === 3 ? ME.name.slice(1) : ME.name; // 問候語只叫名字
+  const EXM_OK = (() => { try { return (JSON.parse(localStorage.getItem('aiwb-admin-v1')) || {}).perm === 'ok'; } catch (e) { return false; } })();
+  const CONN = {
+    trn: { name: '培訓報名系統', what: '各班報名人數、名額、繳費狀態', lv: 2, access: 'ok', try: '永續金融班目前報名幾人？' },
+    fx: { name: '臺灣銀行牌告匯率', what: '外幣即期與現金匯率（公開資料）', lv: 1, access: 'ok', try: '國外講師鐘點費 800 美元，換算台幣是多少？' },
+    // 平台管理員在「管理後台」核准權限申請後，這裡就變成可查詢
+    exm: { name: '測評報名系統', what: '各項測驗與 CBT 場次的報名人數', lv: 2, access: EXM_OK ? 'ok' : 'none', owner: '認證業務部', try: '這週 CBT 場次報名多少人？' },
+    acct: { name: '會計系統', what: '收入、支出與預算執行', lv: 3, access: 'closed', try: '這個月的營收是多少？' },
+  };
+  const CLASSES = [
+    { re: /永續/, name: '2027 永續金融人才培訓班', short: '永續金融班', cap: 45, n: 38, paid: 31, due: '12/15', last: 32 },
+    { re: /AI|人工智慧/i, name: '金融 AI 應用實務（試辦）', short: '金融 AI 班', cap: 40, n: 40, paid: 36, due: '11/30', wait: 12 },
+    { re: /洗錢|防制/, name: '洗錢防制實務研習班', short: '洗錢防制班', cap: 60, n: 27, paid: 20, due: '11/20', last: 33 },
+  ];
+  const FX = [['美元', /美元|美金|USD/i, [32.035, 32.135], [31.7, 32.37]], ['日圓', /日圓|日幣|JPY/i, [0.2093, 0.2133], [0.2025, 0.2153]], ['歐元', /歐元|EUR/i, [37.21, 37.61], [36.58, 37.92]]];
+  function liveOf(text) {
+    if (/學員|考生/.test(text) && /名單|電話|手機|身分證|聯絡|地址/.test(text)) return { kind: 'pii' };
+    if (/測評|CBT|考場/i.test(text) && /報名|人數|場次|幾人|多少/.test(text)) return { conn: 'exm' };
+    if (/營收|收入|支出|帳務|預算執行/.test(text)) return { conn: 'acct' };
+    if (/學員/.test(text) && /分布|分佈|來自|哪些(公司|機構)/.test(text)) return { conn: 'trn', mix: true };
+    if (/報名(人數|幾人|狀況|情形|進度|多少)|幾(個)?人報名|多少人報名|名額|額滿/.test(text)) return { conn: 'trn' };
+    if (/匯率|美元|美金|日圓|日幣|歐元/.test(text)) return { conn: 'fx' };
+    return null;
+  }
+  const canQuery = (chat, live) => !!live && !!live.conn && CONN[live.conn].access === 'ok' && CONN[live.conn].lv <= levelOf(chat);
+  const stamp = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const money = (v) => Math.round(v).toLocaleString('zh-TW');
+  function trace(conn, rows, ok = true) {
+    const said = LIVE ? ['示範查詢', '沒有實際連線'] : ['已查詢', `唯讀 · ${(0.3 + Math.random() * 0.5).toFixed(1)} 秒`];
+    return `<details class="tool ${ok ? '' : 'no'}"><summary>${ic(ok ? 'database' : 'lock', 't-ic')}<span>${ok ? said[0] : '沒有查詢'}「${conn.name}」</span><small>${ok ? said[1] : '已擋下'}</small>${ic('chev-d', 't-chev')}</summary>
+      <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>`;
+  }
+  const srcLine = (conn, note = '') => (LIVE
+    ? `<p class="src">${ic('database')}示範資料，不是「${conn.name}」的真實數字</p>`
+    : `<p class="src">${ic('database')}資料來源：${conn.name} · 查詢時間 ${stamp()}${note}</p>`);
+
+  function liveAnswer(chat, text, live) {
+    const me = `${ME.name}（${ME.unit}）`;
+    if (live.kind === 'pii') {
+      return `${trace(CONN.trn, [['原因', '問題要求學員的姓名、聯絡方式等個人資料'], ['規則', 'AI 只查統計數字，不讀取個人資料']], false)}
+        <p>學員名單含有姓名、電話等個人資料，<b>AI 不會讀取</b>，也不會出現在對話裡。需要名單的話，請到報名系統匯出，系統會留下匯出紀錄。</p>
+        <p>如果是想了解學員組成，我可以改查不含個資的統計：</p>
+        <p class="next-q"><button data-fill="永續金融班學員來自哪些機構？">看學員機構分布</button><button data-fill="各班目前的報名狀況？">看各班報名人數</button></p>`;
+    }
+    const conn = CONN[live.conn];
+    const lv = levelOf(chat);
+    if (conn.access === 'closed') {
+      return `${trace(conn, [['狀態', '尚未開放給 AI 查詢'], ['原因', '需先完成 MIS 與會計系統串接；資料等級 L3']], false)}
+        <p>「${conn.name}」目前<b>還沒有開放給 AI 查詢</b>。收支資料要先完成 MIS 與會計系統的串接，各系統的數字才對得起來；在那之前，AI 查到的也會是不一致的數字。</p>
+        <p>這項需求列在「全部工具」的<b>收支報表與預測</b>（規劃中），可以到那裡按「我也需要」。</p>`;
+    }
+    if (conn.access === 'none') {
+      return `${trace(conn, [['使用權限', me], ['結果', '這個帳號沒有查詢權限']], false)}
+        <p>你的帳號屬於<b>${ME.unit}</b>，沒有「${conn.name}」的查詢權限。AI 用的是你的權限，所以也查不到。</p>
+        <p class="next-q"><button data-toast-msg="原型示意：已送出申請，由${conn.owner}與資訊部審核">申請查詢權限</button></p>`;
+    }
+    if (conn.lv > lv) {
+      return `${trace(conn, [['資料等級', LV[conn.lv][0]], ['這段對話', `${LV[lv][0]} · ${LV[lv][1]}`], ['結果', '等級不符，沒有查詢']], false)}
+        <p>「${conn.name}」屬於 <b>${LV[conn.lv][0]}</b>，這段對話設定為 ${LV[lv][0]}，使用的是${LV[lv][1]}。等級較高的資料不能在等級較低的對話裡使用，所以我沒有查詢。</p>
+        ${folderOf(chat.folder) ? `<p>這個資料夾的等級是 L${lv}，要查內部資料，請在 L${conn.lv} 以上的資料夾提問。</p>` : `<p class="next-q"><button data-relv="${conn.lv}">改用 L${conn.lv} 再查一次</button></p>`}`;
+    }
+
+    if (live.conn === 'exm') {
+      const S = [['金融基礎知識', '11/4（二）', 46], ['信託實務能力測驗', '11/5（三）', 58], ['授信實務能力測驗', '11/7（五）', 33]];
+      return `${trace(conn, [['查詢條件', '本週 CBT 場次'], ['使用權限', `${me}（資訊部核准，唯讀）`], ['取得欄位', '各場次報名人數、座位數（不含考生個人資料）']])}
+        <p>本週有 ${S.length} 場 CBT，共 <b>${S.reduce((a, s) => a + s[2], 0)} 人</b>報名：</p>
+        <table><thead><tr><th>測驗</th><th>日期</th><th>報名／座位</th></tr></thead><tbody>
+        ${S.map(([t, d, n]) => `<tr><td>${t}</td><td>${d}</td><td>${n} / 60${n >= 55 ? '（接近額滿）' : ''}</td></tr>`).join('')}</tbody></table>
+        ${srcLine(conn, ' · 數字為示意')}`;
+    }
+    if (live.conn === 'fx') {
+      const [cur, , spot, cash] = FX.find(([, re]) => re.test(text)) || FX[0];
+      const amt = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:美元|美金|日圓|日幣|歐元|USD|JPY|EUR)/i);
+      const v = amt ? Number(amt[1].replace(/,/g, '')) : 0;
+      const r = (x) => x.toFixed(x < 1 ? 4 : 3);
+      return `${trace(conn, [['查詢條件', `幣別＝${cur}`], ['使用權限', '公開資料，不需權限'], ['取得欄位', '即期、現金的買入與賣出匯率']])}
+        <p>臺灣銀行今天的${cur}牌告匯率：</p>
+        <table><thead><tr><th></th><th>銀行買入</th><th>銀行賣出</th></tr></thead><tbody>
+        <tr><td>即期</td><td>${r(spot[0])}</td><td>${r(spot[1])}</td></tr><tr><td>現金</td><td>${r(cash[0])}</td><td>${r(cash[1])}</td></tr></tbody></table>
+        ${v ? `<p>${v.toLocaleString('zh-TW')} ${cur}用即期賣出匯率換算，約 <b>NT$ ${money(v * spot[1])}</b>。實際金額以付款當天的匯率為準。</p>` : ''}
+        ${srcLine(conn, ' · 數字為示意')}`;
+    }
+
+    const one = CLASSES.find((k) => k.re.test(text));
+    const rows = [['查詢條件', one ? `班別＝${one.name}` : '開放報名中的班別'], ['使用權限', me]];
+    if (live.mix) {
+      const k = one || CLASSES[0];
+      const w = [['銀行', 22], ['保險', 8], ['證券、投信', 5]].map(([t, x]) => [t, Math.round((k.n * x) / 38)]);
+      w.push(['其他', k.n - w.reduce((s, [, x]) => s + x, 0)]);
+      return `${trace(conn, [...rows, ['取得欄位', '學員所屬機構類型（統計，不含姓名）']])}
+        <p><b>${k.name}</b>目前 ${k.n} 位學員的機構分布：</p>
+        <table><thead><tr><th>機構類型</th><th>人數</th><th>占比</th></tr></thead><tbody>
+        ${w.map(([t, x]) => `<tr><td>${t}</td><td>${x}</td><td>${Math.round((x / k.n) * 100)}%</td></tr>`).join('')}</tbody></table>
+        <p>銀行業學員占多數，課程案例可以多用銀行的情境。</p>${srcLine(conn)}`;
+    }
+    rows.push(['取得欄位', '報名人數、名額、繳費狀態（不含個人資料）']);
+    if (one) {
+      const k = one;
+      const full = k.n >= k.cap;
+      const diff = k.last ? k.n - k.last : 0;
+      return `${trace(conn, rows)}
+        <p><b>${k.name}</b>目前報名 <b>${k.n} 人</b>，名額 ${k.cap} 人，${full ? `已額滿，另有 ${k.wait} 人候補` : `還剩 ${k.cap - k.n} 個名額`}。</p>
+        <table class="kv"><tbody><tr><td>已繳費</td><td>${k.paid} 人</td></tr><tr><td>待繳費</td><td>${k.n - k.paid} 人</td></tr><tr><td>報名截止</td><td>${k.due}</td></tr>
+        ${k.last ? `<tr><td>去年同期</td><td>${k.last} 人</td></tr>` : ''}</tbody></table>
+        ${k.last ? `<p>${diff >= 0 ? `比去年同期多 ${diff} 人，報名速度比去年快。` : `比去年同期少 ${-diff} 人，截止前可以考慮加強宣傳。`}</p>` : ''}
+        ${srcLine(conn)}
+        <p class="next-q"><button data-fill="${k.short}學員來自哪些機構？">看學員機構分布</button><button data-fill="各班目前的報名狀況？">看其他班別</button></p>`;
+    }
+    const low = CLASSES.filter((k) => k.n < k.cap).sort((a, b) => a.n / a.cap - b.n / b.cap)[0];
+    const fullOne = CLASSES.find((k) => k.n >= k.cap);
+    return `${trace(conn, rows)}
+      <p>目前開放報名的 ${CLASSES.length} 個班別：</p>
+      <table><thead><tr><th>班別</th><th>報名／名額</th><th>已繳費</th><th>截止</th></tr></thead><tbody>
+      ${CLASSES.map((k) => `<tr><td>${k.name}</td><td>${k.n} / ${k.cap}${k.n >= k.cap ? '（額滿）' : ''}</td><td>${k.paid}</td><td>${k.due}</td></tr>`).join('')}</tbody></table>
+      <p>${fullOne ? `${fullOne.short}已額滿，候補 ${fullOne.wait} 人；` : ''}${low.short}報名率 ${Math.round((low.n / low.cap) * 100)}%，是目前最低的，報名截止日是 ${low.due}。</p>
+      ${srcLine(conn)}`;
+  }
+
+  /* ---------- AI 回覆（原型以預先寫好的內容示意） ---------- */
+  function answer(chat, text) {
+    const live = LIVE ? null : liveOf(text); // 正式版不用示範的系統資料回答
+    if (live) return liveAnswer(chat, text, live);
+    // 限定知識空間的對話：只從那個空間找答案，找不到就轉給負責單位
+    if (chat.scope === 'research') return researchAnswer(text);
+    if (chat.scope === 'reg') return (KB_KNOWN.test(text) && regAnswer(text)) || kbMiss(chat, 'reg', text);
+    const f = folderOf(chat.folder);
+    const files = f ? f.files.map(([n]) => n) : [];
+    const cites = files.slice(0, 2).map(c).join('');
+    // 調整版本：信件等成果放進成果面板；說「再正式一點」之類的要求，就改出新的一版並標出修改處
+    if (V2) {
+      const last = [...chat.msgs].reverse().find((m) => m.art);
+      if (last && REVISE.test(text)) {
+        const a = last.art;
+        return { h: `<p>已依你的要求改好第 ${a.versions.length + 1} 版。在成果面板按「修改處」，可以看改了哪些地方。</p>`, art: { title: a.title, versions: [...a.versions, revise(a.versions[a.versions.length - 1], text)] } };
+      }
+      // 課程名稱：從「」裡拿（例如從開班企劃帶過來的「方向一：金融業 AI 治理實務」）
+      const quoted = (text.match(/「([^」{}]{2,30})」/) || [])[1];
+      const course = quoted ? quoted.replace(/^方向[一二三四五]：/, '') : '';
+      if (/課程大綱|大綱/.test(text)) {
+        const name = course || (f ? f.name : '新課程');
+        const ai = /AI|人工智慧|治理/.test(name);
+        const units = ai ? [['主管機關對金融業運用 AI 的要求', '1 小時', ['指引重點與自評要求', '國內外的監理趨勢']], ['AI 治理小組的分工與決策流程', '1.5 小時', ['誰提案、誰審查、誰核准', '案例：導入前的審查會議']], ['AI 應用清冊與風險分級', '1.5 小時', ['建立單位的 AI 應用清冊', '高、中、低風險怎麼判斷']], ['分組演練：導入前審查清單', '2 小時', ['分組替自己的單位擬一份審查清單', '各組報告與講師回饋']]]
+          : [[`${name}的基本觀念`, '1 小時', ['為什麼現在要談這個主題', '國內外的發展現況']], ['實務案例', '2 小時', ['金融業的導入案例', '常見的困難與做法']], ['分組實作', '2 小時', ['分組演練', '各組報告與講師回饋']], ['課程總結', '1 小時', ['重點回顧', '課後行動計畫']]];
+        const outline = `課程名稱：${name}\n對象：${/中階主管/.test(text) ? '銀行、保險業中階主管' : '（待確認）'}\n總時數：6 小時（一天）\n課程目標：${ai ? '了解主管機關對金融業運用 AI 的要求，能在單位內建立 AI 治理的分工與審查流程。' : `掌握${name}的重點，並能應用在自己的工作。`}\n\n${units.map(([u, h, pts], i) => `單元${'一二三四'[i]}　${u}（${h}）\n${pts.map((p) => `・${p}`).join('\n')}`).join('\n\n')}\n\n評量方式：分組報告（60%）、課後測驗（40%）\n待確認：講師人選、上課日期（資料裡沒有提到）`;
+        return { h: `<p>課程大綱放在成果面板，照機構內企劃書的格式排好。講師人選和上課日期資料裡沒有，先標「待確認」，告訴我之後幫你補上。</p>`, art: { title: `課程大綱：${name}`, versions: [outline] } };
+      }
+      if (/email|信/i.test(text)) {
+        const draft = f && f.id === 'f1' && !course ? INVITE : `主旨：邀請擔任「${course || (f ? f.name : '課程')}」講師\n\n○○老師您好：\n\n本機構規劃於明年開設「${course || '相關課程'}」，久仰老師在此領域的專業，誠摯邀請您擔任講師。課程時間、時數與鐘點費等細節，請見附件。\n\n期待您的回覆，謝謝！\n\n示範機構 ${ME.name} 敬上`;
+        const miss = draft.includes('○○') ? '講師姓名還沒有，先用「○○」標示，告訴我之後幫你補上。' : '';
+        return { h: `<p>草稿放在右邊的成果面板，可以直接修改、複製或下載 Word。${miss}${f ? `語氣依資料夾指示調整。${cites}` : ''}</p>`, art: { title: '講師邀請信', versions: [draft] } };
+      }
+    }
+    if (/email|信/i.test(text)) {
+      return `<p>以下是草稿，可以直接修改：</p><pre>主旨：邀請擔任「${f ? esc(f.name) : '課程'}」講師
+
+○○老師您好：
+
+本機構規劃於明年開設相關課程，久仰老師在此領域的專業，誠摯邀請您擔任講師。課程時間、時數與鐘點費等細節，附件中有完整說明。
+
+期待您的回覆，謝謝！
+
+示範機構　${esc(ME.name)} 敬上</pre>${f ? `<p>語氣依資料夾指示調整。${cites}</p>` : ''}`;
+    }
+    if (/整理|摘要|重點|決議|待辦/.test(text)) {
+      return f
+        ? `<p>我依資料夾裡的檔案整理出重點：${cites}</p><ol><li>第一項重點（示意）</li><li>第二項重點（示意）</li><li>第三項重點（示意）</li></ol><p>原型示意：正式版會實際閱讀這些檔案，並依「${esc(f.instr)}」的指示整理。</p>`
+        : '<p>可以，請附加檔案或貼上內容，我會整理成重點、決議與待辦事項。如果這件工作還會持續一段時間，建議先放進一個資料夾，之後的對話都能沿用同一份資料。</p>';
+    }
+    const space = kbTopic(text);
+    if (space && !KB_KNOWN.test(text)) return kbMiss(chat, space, text);
+    if (space) {
+      return (space === 'reg' && regAnswer(text)) || `<p>這類問題我會從知識庫查詢，並附上出處。${c(space === 'reg' ? '國內出差旅費報支要點' : '報名與繳費常見問題')}</p><p>原型示意：正式版會列出實際的規定內容與條號。</p>`;
+    }
+    return f
+      ? `<p>我參考了資料夾裡的 ${files.length} 個檔案和你設定的指示來回答。${cites}</p><p>原型示意：正式版會由${sp(LV[f.lv][1])}依這些資料回答「${esc(text)}」。</p>`
+      : `<p>原型示意：正式版會由機構內模型回答「${esc(text)}」。</p><p>如果這是一件會持續處理的工作，可以從上方「放進資料夾」，之後的對話就能沿用同樣的檔案與指示。</p>`;
+  }
+
+  /* ---------- 真的 AI：帶入對話歷史、資料等級、資料夾指示與檔案，串流顯示回答 ---------- */
+  // 舊版留下的示範回答（.demo-tag）、沒送出的問題都沒有對應的文字，那一問一答就不帶進歷史；最多 29 則，第一則一定是提問
+  function historyOf(chat) {
+    const out = [];
+    chat.msgs.forEach((m) => {
+      if (m.r === 'u') out.push({ role: 'user', text: m.t });
+      else if (m.r === 'a' && m.t) out.push({ role: 'assistant', text: m.t });
+      else if (m.r === 'a' && out.length && out[out.length - 1].role === 'user') out.pop();
+    });
+    return out.slice(-29);
+  }
+  async function askLive(chat) {
+    const f = folderOf(chat.folder);
+    // 檔案加起來超過伺服器上限：不送出，說明要移除檔案（重新產生、改用較高等級再問也會走到這裡）
+    if (ctxChars(chatFiles(chat)) > CTX_MAX) {
+      chat.msgs.push({ r: 'a', t: '', err: `這段對話附的檔案加起來超過一次能送給 AI 的 ${wan(CTX_MAX)} 萬字，所以問題沒有送出。請在輸入框上方移除一些「之前附的檔案」，再按「再試一次」。` });
+      chat.at = Date.now();
+      save();
+      go({ type: 'chat', id: chat.id });
+      return;
+    }
+    const body = {
+      messages: historyOf(chat),
+      level: levelOf(chat),
+      instr: f && !f.shared ? f.instr : '',
+      files: chatFiles(chat),
+      shared: f && f.shared ? f.sid : null, // 同單位分享的資料夾：檔案與指示由伺服器帶入
+      space: chat.scope || null,
+    };
+    const m = { r: 'a', t: '', streaming: true };
+    const ctrl = new AbortController();
+    chat.msgs.push(m);
+    runs.set(chat.id, ctrl);
+    save();
+    go({ type: 'chat', id: chat.id });
+    let timer = 0;
+    let savedAt = Date.now();
+    const paint = () => { timer = 0; paintMsg(chat, m); };
+    try {
+      const out = await LIVE.stream('/chat', body, (d, all) => {
+        m.t = all;
+        if (!timer) timer = setTimeout(paint, 80);
+        // 產生中每 4 秒存一次：中途離開頁面，已經產生的內容也會留下來（離開時另外再存一次，見 visibilitychange）
+        if (Date.now() - savedAt > 4000) { savedAt = Date.now(); save(); }
+      }, ctrl.signal);
+      m.t = out.text;
+      if (out.sources && out.sources.length) m.src = out.sources;
+      if (out.gap) m.gap = chat.scope;
+      if (out.higher) m.higher = out.higher;
+      if (out.truncated) m.cut = true;
+      if (out.level) chat.lv = Math.max(levelOf(chat), out.level);
+      if (!m.t) m.err = '沒有收到回答，請再試一次';
+    } catch (err) {
+      if (err.name === 'AbortError') m.stopped = true;
+      else if (err.code === 'not_configured') { m.err = notReadyText(levelOf(chat)); m.notReady = true; } // 不用示範內容冒充回答
+      else m.err = err.message || 'AI 處理時發生錯誤';
+    }
+    clearTimeout(timer);
+    delete m.streaming;
+    runs.delete(chat.id);
+    chat.at = Date.now();
+    save();
+    paintMsg(chat, m);
+    syncSend();
+    renderSide();
+  }
+
+  function reply(chat, text, files = []) {
+    if (LIVE) {
+      // 正式版一律交給真的 AI；這個等級的模型還沒上線，就說明問題沒有送出，不顯示示範內容
+      const lv = levelOf(chat);
+      if (LIVE.aiReady(lv)) { askLive(chat); return; }
+      chat.msgs.push({ r: 'a', t: '', err: notReadyText(lv), notReady: true });
+      chat.at = Date.now();
+      save();
+      go({ type: 'chat', id: chat.id });
+      return;
+    }
+    const live = liveOf(text);
+    const tool = canQuery(chat, live) ? CONN[live.conn].name : '';
+    chat.msgs.push({ r: 'typing', tool });
+    go({ type: 'chat', id: chat.id });
+    setTimeout(() => {
+      chat.msgs = chat.msgs.filter((m) => m.r !== 'typing');
+      const read = !files.length ? '' : V2 ? readLine(files) : `<p>已讀取你附上的「${esc(files[0][0])}」${files.length > 1 ? `等 ${files.length} 個檔案` : ''}（只用在這段對話）。</p>`;
+      const res = answer(chat, text);
+      const m = { r: 'a', h: read + (res.h !== undefined ? res.h : res) + (V2 ? usedHTML(chat, files, res) : ''), fresh: true };
+      if (res.art) m.art = res.art;
+      chat.msgs.push(m);
+      if (state.view.type === 'chat' && state.view.id === chat.id) {
+        renderChat(chat);
+        if (m.art) openArt(chat.id, chat.msgs.length - 1, m.art.versions.length > 1 ? 'diff' : 'doc', true);
+      } else chat.msgs.forEach((x) => { delete x.fresh; });
+      save();
+      renderSide();
+    }, reduceMotion ? 0 : tool ? 1600 : 900);
+  }
+
+  function send(text) {
+    const v = state.view;
+    const files = state.attach;
+    state.attach = []; // 已經送出，不再留在輸入框
+    let chat;
+    if (v.type === 'chat') chat = chatOf(v.id);
+    else {
+      const folder = v.type === 'folder' ? v.id : state.pickFolder;
+      chat = { id: uid('c'), folder: folder || null, scope: state.scope || null, title: text.replace(/\s+/g, ' ').slice(0, 18) + (text.length > 18 ? '…' : ''), time: '剛剛', msgs: [] };
+      db.chats.unshift(chat);
+      state.pickFolder = null;
+    }
+    // 訊息上只留檔名和大小，檔案文字放在 docs，之後的提問也讀得到
+    const shown = LIVE ? files.map(([n, s]) => [n, s]) : files;
+    chat.msgs.push(files.length ? { r: 'u', t: text, files: shown } : { r: 'u', t: text });
+    chat.time = '剛剛';
+    db.chats = [chat, ...db.chats.filter((x) => x !== chat)];
+    if (LIVE) {
+      chat.at = Date.now();
+      chat.lv = levelOf(chat);
+      if (files.length) chat.docs = [...(chat.docs || []), ...files.map(([name, , t]) => ({ name, text: t }))];
+    }
+    reply(chat, text, files);
+  }
+
+  /* ---------- 調整版本：成果面板（參考 WorkBuddy）。AI 產生的信件放在右側，可以直接修改、下載 Word，並比較各版的修改處 ---------- */
+  // 兩版文字逐字比對，標出新增與刪除；中間只隔一兩個字的修改合併成一處，比較好讀
+  function diffOf(a, b) {
+    const n = a.length;
+    const m = b.length;
+    if (n * m > 4e6) return { html: esc(b), count: a === b ? 0 : 1 };
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i -= 1) for (let j = m - 1; j >= 0; j -= 1) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const ops = [];
+    const put = (k, s) => { const last = ops[ops.length - 1]; if (last && last.k === k) last.s += s; else ops.push({ k, s }); };
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) { put('', a[i]); i += 1; j += 1; } else if (dp[i + 1][j] >= dp[i][j + 1]) { put('del', a[i]); i += 1; } else { put('ins', b[j]); j += 1; }
+    }
+    if (i < n) put('del', a.slice(i));
+    if (j < m) put('ins', b.slice(j));
+    let html = '';
+    let count = 0;
+    let del = '';
+    let ins = '';
+    const flush = () => { if (del || ins) { count += 1; html += `${del ? `<del>${esc(del)}</del>` : ''}${ins ? `<ins>${esc(ins)}</ins>` : ''}`; del = ''; ins = ''; } };
+    ops.forEach((o, k) => {
+      const between = o.k === '' && o.s.length <= 2 && !o.s.includes('\n') && k > 0 && k < ops.length - 1;
+      if (o.k === 'del') del += o.s;
+      else if (o.k === 'ins') ins += o.s;
+      else if (between) { del += o.s; ins += o.s; } else { flush(); html += esc(o.s); }
+    });
+    flush();
+    return { html, count };
+  }
+  const artPanel = document.createElement('aside');
+  artPanel.className = 'art';
+  artPanel.hidden = true;
+  artPanel.setAttribute('aria-label', '成果面板');
+  document.body.appendChild(artPanel);
+  const art = { chat: null, i: -1, ver: 0, tab: 'doc' }; // 打開中的成果：哪段對話、第幾則訊息、第幾版、看內容／修改處／全部成果
+  const artOf = () => { const x = chatOf(art.chat); return x && x.msgs[art.i] && x.msgs[art.i].art ? x.msgs[art.i].art : null; };
+  function artCardHTML(a, i) {
+    const n = a.versions.length;
+    const sub = n > 1 ? `第 ${n} 版 · 有 ${diffOf(a.versions[n - 2], a.versions[n - 1]).count} 處修改` : '可以直接修改、複製或下載 Word';
+    return `<button type="button" class="art-card" data-art="${i}"><span class="art-ic">${ic('file')}</span><span class="t"><b>${esc(a.title)}</b><small>${sub}</small></span><span class="go">打開</span></button>`;
+  }
+  const artHead = (title) => `<div class="art-h"><span class="art-ic">${ic('layers')}</span><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-art-close aria-label="關閉成果面板">${ic('x')}</button></div>`;
+  function renderArt() {
+    const x = chatOf(art.chat);
+    if (!x) { closeArt(); return; }
+    if (art.tab === 'list') {
+      const list = x.msgs.map((m, i) => [m, i]).filter(([m]) => m.art);
+      artPanel.innerHTML = `${artHead('這段對話的成果')}<div class="art-b"><div class="art-list">${list.map(([m, i]) => artCardHTML(m.art, i)).join('')}</div></div>
+        <div class="art-f"><p class="hint">AI 產生的信件、草稿都收在這裡，不用在對話裡往回找。</p></div>`;
+      return;
+    }
+    const a = artOf();
+    if (!a) { closeArt(); return; }
+    if (art.tab === 'flow') {
+      const f = folderOf(x.folder);
+      const fmts = (f && f.formats) || [];
+      artPanel.innerHTML = `${artHead('存成常用流程')}<div class="art-b"><p class="art-legend" style="margin-bottom:14px">把這次的做法存起來，下次只要換掉 {大括號} 裡的內容，不用重新交代整套做法。</p>
+        <div class="field"><label for="artFlowName">名稱</label><input id="artFlowName" class="art-in" value="${esc(a.title.split('：')[0])}" maxlength="40" autocomplete="off"></div>
+        <div class="field"><label for="artFlowQ">每次怎麼問（{大括號} 是每次要換的地方）</label><textarea id="artFlowQ" class="art-in" rows="4">${esc(flowDraft())}</textarea></div>
+        <ol class="art-steps"><li>說明需求（上面這段）</li>${f ? `<li>套用「${esc(f.name)}」的指示${fmts.length ? `和格式「${esc(fmts.join('、'))}」` : ''}</li>` : ''}<li>產生到成果面板，需要時再請 AI 修改</li></ol></div>
+        <div class="art-f"><button type="button" class="btn primary" data-art-flow-save>${ic('check')}存起來</button><button type="button" class="btn" data-art-tab="doc">取消</button>
+          <p class="hint">存好後，在輸入框的「工具與範本」${f ? `和「${esc(f.name)}」資料夾` : ''}都找得到。</p></div>`;
+      return;
+    }
+    const n = a.versions.length;
+    art.ver = Math.min(art.ver, n - 1);
+    if (art.ver === 0 && art.tab === 'diff') art.tab = 'doc';
+    const tabs = `<div class="art-tabs"><div role="tablist" aria-label="檢視方式" style="display:contents"><button type="button" role="tab" data-art-tab="doc" aria-selected="${art.tab === 'doc'}">內容</button>${art.ver > 0 ? `<button type="button" role="tab" data-art-tab="diff" aria-selected="${art.tab === 'diff'}">修改處</button>` : ''}</div>
+      ${n > 1 ? `<select class="art-ver" data-art-ver aria-label="版本">${a.versions.map((_, v) => `<option value="${v}"${v === art.ver ? ' selected' : ''}>第 ${v + 1} 版${v === n - 1 ? '（最新）' : ''}</option>`).join('')}</select>` : ''}</div>`;
+    const body = art.tab === 'diff'
+      ? `<p class="art-legend"><span>和第 ${art.ver} 版比較</span><span><ins>新增的字</ins></span><span><del>刪掉的字</del></span></p><div class="art-diff">${diffOf(a.versions[art.ver - 1], a.versions[art.ver]).html}</div>`
+      : `<div class="art-doc" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" data-art-doc aria-label="${esc(a.title)}，可以直接修改">${esc(a.versions[art.ver])}</div>`;
+    const more = x.msgs.filter((m) => m.art).length > 1 ? `<button type="button" class="btn" data-art-list>${ic('layers')}全部成果</button>` : '';
+    artPanel.innerHTML = `${artHead(a.title)}${tabs}<div class="art-b">${body}</div>
+      <div class="art-f"><button type="button" class="btn" data-art-copy>${ic('copy')}複製</button><button type="button" class="btn" data-art-word>${ic('download')}下載 Word</button><button type="button" class="btn" data-art-flow>${ic('layers')}存成常用流程</button>${more}
+        <p class="hint">可以直接在上面修改。要請 AI 改，在對話裡說「語氣再正式一點」「改短一點」，會產生新的一版。</p></div>`;
+  }
+  function openArt(chatId, i, tab, quiet) {
+    art.chat = chatId;
+    art.i = i;
+    const x = chatOf(chatId);
+    const a = i >= 0 && x && x.msgs[i] ? x.msgs[i].art : null;
+    art.ver = a ? a.versions.length - 1 : 0;
+    art.tab = tab || 'doc';
+    artPanel.hidden = false;
+    renderArt();
+    if (!quiet) $('[data-art-close]', artPanel).focus();
+  }
+  function closeArt() { artPanel.hidden = true; art.chat = null; }
+  function artText() { const a = artOf(); return a ? a.versions[art.ver] : ''; }
+  function artWord() {
+    const a = artOf();
+    if (!a) return;
+    const html = `<html><head><meta charset="utf-8"><title>${esc(a.title)}</title><style>body{font-family:"Microsoft JhengHei",sans-serif;font-size:12pt;line-height:1.7}</style></head><body><p>${esc(artText()).replace(/\n/g, '<br>')}</p></body></html>`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['﻿', html], { type: 'application/msword' }));
+    link.download = `${a.title}（第 ${art.ver + 1} 版）.doc`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    toast('已下載 Word 檔', 'download');
+  }
+  // 調整版本：附上的檔案依類型說明讀了什麼（圖片讀文字和表格、Excel 讀工作表、簡報讀每張投影片）
+  const kindOf = (name) => (/\.(png|jpe?g|gif|webp|bmp)$/i.test(name) ? 'img' : /\.(xlsx?|csv)$/i.test(name) ? 'sheet' : /\.pptx?$/i.test(name) ? 'slides' : 'doc');
+  const readLine = (files) => `<p>已讀取${files.map(([name]) => {
+    const d = kbDoc(name);
+    if (d) return `機構內文件「${esc(name)}」（${esc(d[3])}，${esc(d[4])} 更新）`;
+    const k = kindOf(name);
+    return `「${esc(name)}」${k === 'img' ? '裡的文字和表格' : k === 'sheet' ? '的工作表和欄位' : k === 'slides' ? '每張投影片的文字' : ''}`;
+  }).join('、')}（只用在這段對話）。</p>`;
+  // 調整版本：回答下方標出這次用了什麼——機構內文件的版本與原文連結，以及資料夾的檔案、指示、輸出格式
+  function usedHTML(chat, files, res) {
+    const docs = files.map(([n]) => kbDoc(n)).filter(Boolean);
+    const src = docs.length ? `<p class="src-list"><span>出處</span>${docs.map((d) => `<a href="知識庫.html?space=${d[1]}" title="${esc(d[2])}">${ic('file')}${esc(d[0])}（${esc(d[3])}，${esc(d[4])} 更新）</a>`).join('')}</p>` : '';
+    const f = folderOf(chat.folder);
+    if (!f) return src;
+    const fmts = f.formats || [];
+    const title = res && res.art ? res.art.title : '';
+    const fmt = /邀請信/.test(title) ? fmts.find((x) => /邀請信/.test(x)) : /大綱/.test(title) ? fmts.find((x) => /企劃書/.test(x)) : fmts[0];
+    const parts = [f.files.length ? `檔案${f.files.slice(0, 2).map(([n]) => `「${esc(n)}」`).join('')}${f.files.length > 2 ? ` 等 ${f.files.length} 個` : ''}` : '', f.instr ? '資料夾的指示' : '', fmt ? `格式「${esc(fmt)}」` : ''].filter(Boolean);
+    return `${src}${parts.length ? `<p class="used">${ic('folder')}<span>本次使用：${parts.join(' · ')}</span></p>` : ''}`;
+  }
+  const two = (v) => String(v).padStart(2, '0');
+  function attachDropped(list, how) {
+    state.attach.push(...list.map((x) => [x.name, sizeLabel(x.size)]));
+    renderAttach();
+    const ta = $('#cmain textarea');
+    if (ta) ta.focus();
+    toast(`已${how} ${list.length} 個檔案，送出時 AI 會一起讀`, 'clip');
+  }
+
+  /* ---------- 調整版本（依主管建議）：套用範本／常用流程、使用工具（帶著需求與附件過去）、輸入時建議工具 ---------- */
+  function selectBlank(ta) {
+    const k = ta.value.indexOf('{');
+    if (k >= 0) ta.setSelectionRange(k, ta.value.indexOf('}', k) + 1); // 選起第一個要填的地方，直接打字就換掉
+  }
+  function applyTpl(id, withText) {
+    const t = TPLS.find((x) => x.id === id);
+    const ta = $('#cmain textarea');
+    if (!t || !ta) return;
+    const mine = withText ? ta.value.trim() : '';
+    ta.value = mine ? t.body.replace(/\{[^}]+\}/, mine) : t.body; // 從建議套用：把已經打的內容放進第一個空格
+    syncSend();
+    ta.focus();
+    selectBlank(ta);
+    sgOff = INTENTS.findIndex(([re]) => re.test(ta.value));
+    renderSuggest();
+    toast(`已套用「${t.title}」${ta.value.includes('{') ? '，把 {大括號} 換成你的內容再送出' : ''}`, 'bookmark');
+  }
+  function useFlow(id) {
+    const fl = flowOf(id);
+    if (!fl) return;
+    if (fl.kind === 'tool') { location.href = `工具.html?code=${encodeURIComponent(fl.code)}&flow=${encodeURIComponent(fl.id)}`; return; }
+    if (fl.kind === 'page') { location.href = fl.href; return; }
+    const ta = $('#cmain textarea');
+    if (!ta) return;
+    ta.value = fl.q;
+    syncSend();
+    ta.focus();
+    selectBlank(ta);
+    toast(`已套用常用流程「${fl.name}」${fl.q.includes('{') ? '，把 {大括號} 換成這次的內容再送出' : ''}`, 'layers');
+  }
+  function useTool(code) {
+    const t = toolOf(code);
+    if (!t) return;
+    const ta = $('#cmain textarea');
+    const text = ta ? ta.value.trim() : '';
+    if (t[4] && (text || state.attach.length)) {
+      try { sessionStorage.setItem('aiwb-carry', JSON.stringify({ text, files: state.attach.map(([n, s]) => [n, s]) })); } catch (e) {}
+      location.href = `${t[2]}${t[2].includes('?') ? '&' : '?'}carry=1`;
+    } else location.href = t[2];
+  }
+  let sgOff = -1; // 按了「不用，直接問 AI」的那一類建議，同一類就不再出現
+  let sgTimer = 0;
+  function renderSuggest() {
+    const box = $('#suggest');
+    const ta = $('#cmain textarea');
+    if (!box || !ta) return;
+    const text = ta.value.trim();
+    const idx = text.length >= 4 && !text.includes('{') ? INTENTS.findIndex(([re]) => re.test(text)) : -1;
+    if (idx < 0 || idx === sgOff) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="sg-h">這件事可以用：</p>${INTENTS[idx][1].map(([kind, id, why]) => {
+      if (kind === 'tool') { const t = toolOf(id); return `<div class="sg-row">${ic('grid')}<span class="t"><b>${esc(t[1])}</b><small>${esc(why)}</small></span><button type="button" data-sg-tool="${id}">使用這個工具</button></div>`; }
+      const t = TPLS.find((x) => x.id === id);
+      return `<div class="sg-row">${ic('bookmark')}<span class="t"><b>${esc(t.title)}</b><small>${esc(why)}</small></span><button type="button" data-sg-tpl="${id}">套用範本</button></div>`;
+    }).join('')}<button type="button" class="sg-x" data-sg-x>不用，直接問 AI</button>`;
+    box.hidden = false;
+  }
+  // 成果面板的「存成常用流程」：整理這次怎麼問的（「」裡的內容改成每次要填的空格），確認後存起來
+  // 整套做法＝第一次的要求＋之後每次請 AI 修改的要求；課程名稱、講師、日期換成每次要填的 {空格}
+  function flowDraft() {
+    const x = chatOf(art.chat);
+    const asks = x ? x.msgs.slice(0, art.i).filter((m) => m.r === 'u').map((m) => m.t) : [];
+    let base = asks.length - 1;
+    while (base > 0 && REVISE.test(asks[base])) base -= 1;
+    let n = 0;
+    return asks.slice(Math.max(base, 0)).join('。\n')
+      .replace(/「[^」]+」/g, () => (n++ ? '「{內容}」' : '「{課程名稱}」'))
+      .replace(/講師\s?[A-Z○]+/g, '講師 {講師}')
+      .replace(/\d{1,2}\s?月\s?\d{1,2}\s?日/g, '{日期}');
+  }
+
+  /* ---------- 事件 ---------- */
+  function closeMenus(except) { $$('[data-menu]').forEach((m) => { if (m !== except) m.hidden = true; }); }
+
+  document.addEventListener('click', (e) => {
+    const el = (s) => e.target.closest(s);
+    let n;
+    if (!el('.menu-wrap')) closeMenus();
+    if (!el('.chat-menu') && !el('[data-chat-more]')) closeChatMenu();
+    if ((n = el('[data-stop]'))) { const run = runs.get(state.view.id); if (run) run.abort(); return; }
+    // 調整版本：置頂、套用範本、成果面板
+    if ((n = el('[data-chat-pin]'))) {
+      closeChatMenu();
+      const x = chatOf(chatMenuId);
+      if (!x) return;
+      x.pin = !x.pin;
+      save();
+      renderSide();
+      toast(x.pin ? `已置頂「${x.title}」，會一直排在對話清單最上面` : `已取消置頂「${x.title}」`, 'pin');
+      return;
+    }
+    if ((n = el('[data-tpl-use]'))) { closeMenus(); applyTpl(n.dataset.tplUse, false); return; }
+    if ((n = el('[data-flow-use]'))) { closeMenus(); useFlow(n.dataset.flowUse); return; }
+    if ((n = el('[data-tool-use]'))) { closeMenus(); useTool(n.dataset.toolUse); return; }
+    if ((n = el('[data-sg-tool]'))) { useTool(n.dataset.sgTool); return; }
+    if ((n = el('[data-sg-tpl]'))) { applyTpl(n.dataset.sgTpl, true); return; }
+    if ((n = el('[data-sg-x]'))) {
+      const ta = $('#cmain textarea');
+      sgOff = INTENTS.findIndex(([re]) => re.test(ta.value));
+      renderSuggest();
+      ta.focus();
+      return;
+    }
+    if ((n = el('[data-kb-pick]'))) {
+      const d = KB_DOCS[Number(n.dataset.kbPick)];
+      closeMenus();
+      state.attach.push([d[0], `機構內文件 · ${d[3]}`]);
+      renderAttach();
+      toast(`已加入機構內文件「${d[0]}」（${d[3]}，${d[4]} 更新）`, 'file');
+      $('#cmain textarea').focus();
+      return;
+    }
+    if ((n = el('[data-res-art]'))) {
+      const [cid, i] = n.dataset.resArt.split(':');
+      go({ type: 'chat', id: cid });
+      openArt(cid, Number(i));
+      return;
+    }
+    if ((n = el('[data-art-flow]'))) { art.tab = 'flow'; renderArt(); $('#artFlowName', artPanel).focus(); return; }
+    if ((n = el('[data-art-flow-save]'))) {
+      const x = chatOf(art.chat);
+      const fl = { id: `fl-${Date.now()}`, name: $('#artFlowName', artPanel).value.trim() || '常用流程', kind: 'chat', folder: x ? x.folder : null, q: $('#artFlowQ', artPanel).value.trim(), desc: '自己存的做法：說明需求 → 套用資料夾的指示與格式 → 產生到成果面板', at: Date.now() };
+      lsSet('aiwb-flows', [fl, ...lsGet('aiwb-flows', [])]);
+      const f = x && folderOf(x.folder);
+      if (f && !f.shared) { f.flows = [fl.id, ...(f.flows || [])]; save(); }
+      art.tab = 'doc';
+      renderArt();
+      renderChat(x);
+      toast(`已存成常用流程「${fl.name}」，在「工具與範本」${f ? `和「${f.name}」資料夾` : ''}都找得到`, 'layers');
+      return;
+    }
+    if ((n = el('[data-art]'))) { openArt(state.view.id, Number(n.dataset.art)); return; }
+    if ((n = el('[data-art-list]'))) { openArt(state.view.id, -1, 'list'); return; }
+    if ((n = el('[data-art-close]'))) { closeArt(); return; }
+    if ((n = el('[data-art-tab]'))) { art.tab = n.dataset.artTab; renderArt(); $(`[data-art-tab="${art.tab}"]`, artPanel).focus(); return; }
+    if ((n = el('[data-art-copy]'))) {
+      (navigator.clipboard ? navigator.clipboard.writeText(artText()) : Promise.reject()).then(() => toast('已複製', 'copy'), () => toast('瀏覽器不允許自動複製，請手動選取文字', 'copy'));
+      return;
+    }
+    if ((n = el('[data-art-word]'))) { artWord(); return; }
+    if ((n = el('[data-regen]'))) {
+      const x = chatOf(state.view.id);
+      if (runs.has(x.id)) return;
+      while (x.msgs.length && x.msgs[x.msgs.length - 1].r !== 'u') x.msgs.pop();
+      if (x.msgs.length) reply(x, x.msgs[x.msgs.length - 1].t);
+      return;
+    }
+    if ((n = el('[data-doc-rm]'))) {
+      // 這段對話之前附的檔案：移除後，之後的提問不再附上（對話裡的檔名紀錄還在）
+      const x = chatOf(state.view.id);
+      const i = Number(n.dataset.docRm);
+      if (!x || !x.docs || !x.docs[i]) return;
+      const [gone] = x.docs.splice(i, 1);
+      if (!x.docs.length) delete x.docs;
+      save();
+      renderDocs(x);
+      toastUndo(`之後的提問不再附上「${gone.name}」`, () => {
+        x.docs = x.docs || [];
+        x.docs.splice(i, 0, gone);
+        save();
+        if (state.view.type === 'chat' && state.view.id === x.id) renderDocs(x);
+      });
+      return;
+    }
+    if ((n = el('[data-l2-new]'))) {
+      // L3 對話不能調低：改用 L2 開一段新對話，帶入還沒送出的文字（或剛才沒送出的問題），送出前由同仁自己確認內容
+      const x = chatOf(state.view.id);
+      if (!x) return;
+      const ta = $('#cmain textarea');
+      let draft = ta ? ta.value : '';
+      if (!draft.trim()) { const q = [...x.msgs].reverse().find((m) => m.r === 'u'); draft = q ? q.t : ''; }
+      const f = folderOf(x.folder);
+      state.scope = x.scope || null;
+      state.lv = 2;
+      state.pickFolder = f && f.lv < 3 ? f.id : null;
+      go({ type: 'new' });
+      const ta2 = $('#cmain textarea');
+      ta2.value = draft;
+      ta2.focus();
+      syncSend();
+      toast(`已改用 ${LV[pendingLevel()][0]}開新對話。送出前請確認內容沒有機密資料或個資`, 'lock');
+      return;
+    }
+    if ((n = el('[data-chat-more]'))) {
+      const same = chatMenuId === n.dataset.chatMore && !chatMenu.hidden;
+      closeChatMenu();
+      if (same) return;
+      chatMenuId = n.dataset.chatMore;
+      const pin = $('[data-chat-pin] span', chatMenu);
+      if (pin) pin.textContent = chatOf(chatMenuId) && chatOf(chatMenuId).pin ? '取消置頂' : '置頂';
+      chatMenu.hidden = false;
+      const r = n.getBoundingClientRect();
+      chatMenu.style.top = `${Math.min(r.bottom + 4, innerHeight - chatMenu.offsetHeight - 12)}px`;
+      chatMenu.style.left = `${Math.max(12, r.right - chatMenu.offsetWidth)}px`;
+      n.setAttribute('aria-expanded', 'true');
+      chatMenu.querySelector('button').focus();
+      return;
+    }
+    if ((n = el('[data-chat-rename]'))) {
+      closeChatMenu();
+      renaming = chatMenuId;
+      renderSide();
+      const input = $(`[data-rename="${renaming}"]`);
+      input.focus();
+      input.select();
+      return;
+    }
+    if ((n = el('[data-chat-del]'))) {
+      closeChatMenu();
+      const i = db.chats.findIndex((x) => x.id === chatMenuId);
+      if (i < 0) return;
+      const [removed] = db.chats.splice(i, 1);
+      if (runs.has(removed.id)) runs.get(removed.id).abort();
+      save();
+      if (state.view.type === 'chat' && state.view.id === removed.id) go({ type: 'new' }); else renderSide();
+      toastUndo(`已刪除「${removed.title}」`, () => { db.chats.splice(i, 0, removed); save(); renderSide(); });
+      return;
+    }
+    if ((n = el('[data-undo]'))) {
+      if (undoFn) undoFn();
+      undoFn = null;
+      $('#toast').classList.remove('show', 'has-act');
+      toast('已復原', 'refresh');
+      return;
+    }
+    if ((n = el('[data-go]'))) {
+      const t = n.dataset.go;
+      if (t === 'new') state.scope = null; // 「新對話」回到一般模式
+      go(t === 'new' ? { type: 'new' } : { type: t, id: n.dataset.id });
+      return;
+    }
+    if ((n = el('[data-unscope]'))) {
+      const ta = $('#cmain textarea');
+      const draft = ta ? ta.value : '';
+      state.scope = null;
+      renderNew();
+      $('#cmain textarea').value = draft;
+      syncSend();
+      $('#cmain textarea').focus();
+      return;
+    }
+    if ((n = el('[data-menu-btn]'))) {
+      const m = $(`[data-menu="${n.dataset.menuBtn}"]`);
+      closeMenus(m);
+      if (n.dataset.menuBtn === 'add') {
+        m.innerHTML = addMenuHTML('root');
+        // 選單裡只有「上傳檔案」一項時（不在資料夾裡），直接開選檔視窗，少按一次
+        const rows = m.querySelectorAll('[data-add], [data-add-view]');
+        if (m.hidden && rows.length === 1 && rows[0].dataset.add === 'chat') { fileMode = 'chat'; $('#fileInput').click(); return; }
+      }
+      m.hidden = !m.hidden;
+      // 範本選單比較長：往上或往下看哪邊空間大就開哪邊，還放不下就在選單裡捲動，不會超出畫面
+      if (!m.hidden && n.dataset.menuBtn === 'tpl') {
+        const q = $('[data-tpl-q]', m);
+        if (q) { q.value = ''; $('[data-tpl-list]', m).innerHTML = tplListHTML(''); }
+        m.classList.remove('up');
+        m.style.maxHeight = '';
+        const b = n.getBoundingClientRect();
+        const below = innerHeight - b.bottom - 16;
+        const above = b.top - 16;
+        if (m.offsetHeight > below && above > below) m.classList.add('up');
+        m.style.maxHeight = `${Math.max(160, m.classList.contains('up') ? above : below)}px`;
+      }
+      // 選單不超出畫面左右兩側（手機上特別容易發生）
+      m.style.marginLeft = '';
+      if (!m.hidden) {
+        // 用畫面實際寬度：手機上選單一超出去，innerWidth 會跟著變寬，就算不出來
+        const r = m.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        if (r.right > vw - 12) m.style.marginLeft = `${vw - 12 - r.right}px`;
+        else if (r.left < 12) m.style.marginLeft = `${12 - r.left}px`;
+      }
+      return;
+    }
+    if ((n = el('[data-pick]'))) {
+      state.pickFolder = n.dataset.pick || null;
+      const ta = $('#cmain textarea');
+      const draft = ta ? ta.value : '';
+      renderNew();
+      $('#cmain textarea').value = draft;
+      syncSend();
+      return;
+    }
+    if ((n = el('[data-move]'))) {
+      const x = chatOf(state.view.id);
+      if (LIVE) x.lv = levelOf(x); // 移動前先記住等級，移到等級較低的資料夾也不會調低
+      x.folder = n.dataset.move || null;
+      save();
+      render();
+      toast(x.folder ? `已放進「${folderOf(x.folder).name}」` : '已移出資料夾', 'folder');
+      return;
+    }
+    if ((n = el('[data-set-lv]'))) {
+      const want = Number(n.dataset.setLv);
+      const on = LIVE && state.view.type === 'chat' ? chatOf(state.view.id) : null;
+      if (on && want < levelOf(on)) {
+        closeMenus();
+        toast(`這段對話用過${LV[levelOf(on)][0]}，不能調低。要用較低的等級請開新對話`, 'lock');
+        return;
+      }
+      // 已經在進行的對話：調高就不能再調回，模型還沒上線的等級（例如 L3）先不讓調，免得整段對話再也問不了
+      if (on && want > levelOf(on) && !LIVE.aiReady(want)) {
+        closeMenus();
+        toast(`${want === 3 ? '地端模型還沒上線' : `${LV[want][0]}的模型還沒設定`}，這段對話調高後就無法回答，也不能調回，所以先不調整`, 'lock');
+        return;
+      }
+      if (on) { on.lv = want; save(); }
+      state.lv = want;
+      const shown = LIVE && !on && SCOPES[state.scope] ? Math.max(want, SCOPES[state.scope].lv) : want;
+      const chip = $('[data-menu-btn="lv"]');
+      chip.className = `chip lv l${shown}`;
+      chip.querySelector('span').textContent = `${LV[shown][0]} · ${LV[shown][1]}`;
+      $$('.lv-menu [data-set-lv]').forEach((b) => b.setAttribute('aria-current', Number(b.dataset.setLv) === want));
+      if (LIVE) $('#aiNote').innerHTML = aiNoteHTML(shown);
+      closeMenus();
+      $('#cmain textarea').focus();
+      return;
+    }
+    if ((n = el('[data-relv]'))) {
+      // 對話等級不夠：調高等級後，用同一個問題再查一次
+      const x = chatOf(state.view.id);
+      const q = [...x.msgs].reverse().find((m) => m.r === 'u');
+      state.lv = Number(n.dataset.relv);
+      if (LIVE) x.lv = Math.max(levelOf(x), state.lv);
+      if (q) send(q.t);
+      return;
+    }
+    if ((n = el('[data-fill]'))) {
+      closeMenus();
+      const ta = $('#cmain textarea');
+      ta.value = n.dataset.fill;
+      ta.focus();
+      syncSend();
+      return;
+    }
+    if ((n = el('[data-new-folder]'))) { openDialog(); return; }
+    if ((n = el('[data-close-dlg]'))) { $('#folderDlg').close(); return; }
+    if ((n = el('[data-edit-sec]'))) { openSec(); return; }
+    if ((n = el('[data-sec-cancel]'))) { $('#secDlg').close(); return; }
+    if ((n = el('[data-sec] [data-val]'))) {
+      n.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === n));
+      renderSec();
+      return;
+    }
+    if ((n = el('.seg [data-val]'))) {
+      n.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === n));
+      if (n.closest('#folderDlg')) folderDlgDesc();
+      return;
+    }
+    if ((n = el('[data-add-view]'))) { $('[data-menu="add"]').innerHTML = addMenuHTML(n.dataset.addView); return; }
+    if ((n = el('[data-add]'))) { fileMode = n.dataset.add; closeMenus(); $('#fileInput').click(); return; }
+    if ((n = el('[data-add-file]'))) { fileMode = 'folder'; $('#fileInput').click(); return; }
+    if ((n = el('[data-file-rm]'))) {
+      const f = folderOf(state.view.id);
+      const [gone] = f.files.splice(Number(n.dataset.fileRm), 1);
+      save();
+      syncShare(f);
+      render();
+      toast(`已移除「${gone[0]}」`, 'check');
+      return;
+    }
+    if ((n = el('[data-att-rm]'))) { state.attach.splice(Number(n.dataset.attRm), 1); renderAttach(); return; }
+    if ((n = el('[data-edit-instr]'))) { editingInstr = true; render(); $('#instrEdit').focus(); return; }
+    if ((n = el('[data-cancel-instr]'))) { editingInstr = false; render(); return; }
+    if ((n = el('[data-save-instr]'))) {
+      const f = folderOf(state.view.id);
+      f.instr = $('#instrEdit').value.trim();
+      editingInstr = false;
+      save();
+      syncShare(f);
+      render();
+      toast('已更新資料夾指示，之後的對話都會套用', 'check');
+      return;
+    }
+    if ((n = el('[data-copy]'))) {
+      const body = n.closest('.ai-body').cloneNode(true);
+      body.querySelector('.msg-act').remove();
+      const text = body.innerText.trim();
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('已複製回答', 'copy'), () => toast('瀏覽器不允許自動複製，請手動選取文字', 'copy'));
+      return;
+    }
+    if ((n = el('[data-down]'))) {
+      // 按「需要改進」：如果是知識庫範圍的問題，一樣匿名列入待補充清單
+      const x = chatOf(state.view.id);
+      const q = x.msgs.slice(0, Number(n.dataset.down)).reverse().find((m) => m.r === 'u');
+      const space = !LIVE && q && !liveOf(q.t) && kbTopic(q.t);
+      if (space && levelOf(x) !== 3) {
+        logGap(space, q.t);
+        toast(`已回報，這個問題會列入「${KB_SPACES[space][0]}」的待補充清單`, 'send');
+      } else toast('收到，我們會改進', 'thumb');
+      return;
+    }
+    // 出處標籤只出現在示範回答（正式版的出處是連結）；正式版裡是舊版留下的示範回答，沒有真的檔案
+    if ((n = el('cite'))) { toast(LIVE ? '這是舊版留下的示範回答，沒有實際的檔案可以開啟' : `原型示意：開啟「${n.dataset.file}」對照原文`, 'file'); return; }
+    if ((n = el('[data-open-nav]'))) { document.body.classList.add('nav-open'); return; }
+    if ((n = el('[data-toast-msg]'))) { toast(n.dataset.toastMsg); return; }
+    if ((n = el('[data-toast]'))) { e.preventDefault(); toast(`原型示意：「${n.dataset.toast}」頁面尚未製作`); }
+  });
+
+  // 輸入框：自動長高、空白時不能送出、Enter 送出
+  function syncSend() {
+    const ta = $('#cmain textarea');
+    const btn = $('#cmain .send');
+    if (!ta || !btn) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`;
+    const run = isRunning();
+    if (LIVE) {
+      // 產生中，送出鈕變成停止鈕
+      btn.classList.toggle('stop', run);
+      btn.toggleAttribute('data-stop', run);
+      btn.type = run ? 'button' : 'submit';
+      btn.setAttribute('aria-label', run ? '停止產生' : '送出');
+      btn.innerHTML = ic(run ? 'stop' : 'up');
+    }
+    btn.disabled = !run && !ta.value.trim();
+  }
+  document.addEventListener('input', (e) => {
+    // 調整版本：空白的輸入框打「/」叫出範本選單
+    if (V2 && e.target.matches('[data-composer] textarea') && e.target.value === '/') {
+      e.target.value = '';
+      const b = $('#cmain [data-menu-btn="tpl"]');
+      if (b && $('[data-menu="tpl"]').hidden) b.click();
+      const q = $('#cmain [data-tpl-q]');
+      if (q) q.focus(); // 直接打字搜尋工具、範本或常用流程
+    }
+    // 調整版本：「工具與範本」的搜尋；輸入需求時建議合適的工具或範本
+    if (e.target.matches('[data-tpl-q]')) { e.target.closest('[data-menu]').querySelector('[data-tpl-list]').innerHTML = tplListHTML(e.target.value.trim()); return; }
+    if (V2 && e.target.matches('[data-composer] textarea')) { clearTimeout(sgTimer); sgTimer = setTimeout(renderSuggest, 250); }
+    // 調整版本：在成果面板直接修改，存回這一版
+    if (e.target.matches('[data-art-doc]')) {
+      const a = artOf();
+      if (a) { a.versions[art.ver] = e.target.innerText.replace(/\n$/, ''); save(); }
+    }
+    if (e.target.matches('[data-composer] textarea')) syncSend();
+    if (e.target.id === 'csSearch') { state.q = e.target.value.trim(); renderSide(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    // 調整版本：在「工具與範本」的搜尋框按 Enter，用第一個結果
+    if (e.target.matches('[data-tpl-q]') && e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      const first = e.target.closest('[data-menu]').querySelector('[data-flow-use], [data-tool-use], [data-tpl-use]');
+      if (first) first.click();
+      return;
+    }
+    if (e.target.matches('[data-composer] textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      e.target.closest('form').requestSubmit();
+    }
+    // 對話改名：Enter 儲存、Esc 取消
+    if (e.target.matches('[data-rename]')) {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commitRename(e.target, true); }
+      else if (e.key === 'Escape') { commitRename(e.target, false); }
+      return;
+    }
+    if (e.key === 'Escape' && !chatMenu.hidden) {
+      closeChatMenu();
+      const b = $(`[data-chat-more="${chatMenuId}"]`);
+      if (b) b.focus();
+      return;
+    }
+    if (e.key === 'Escape' && V2 && !artPanel.hidden && !$$('[data-menu]').some((m) => !m.hidden)) { closeArt(); return; }
+    if (e.key === 'Escape') { document.body.classList.remove('nav-open'); closeMenus(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-art-ver]')) {
+      art.ver = Number(e.target.value);
+      if (art.ver === 0) art.tab = 'doc';
+      renderArt();
+    }
+  });
+  // 調整版本：在輸入框貼上截圖或檔案、把檔案拖進對話，都會加進附件（原型只記檔名，正式版會讀內容）
+  if (V2) {
+    document.addEventListener('paste', (e) => {
+      if (!e.target.matches('[data-composer] textarea')) return;
+      const files = [...((e.clipboardData && e.clipboardData.files) || [])];
+      if (!files.length) return;
+      e.preventDefault();
+      const d = new Date();
+      attachDropped(files.map((x) => ({ name: /^image\.\w+$/i.test(x.name) || !x.name ? `截圖 ${two(d.getHours())}${two(d.getMinutes())}.png` : x.name, size: x.size })), '貼上');
+    });
+    const hasFiles = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+    let depth = 0;
+    document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth += 1; document.body.classList.add('drop-on'); });
+    document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('drop-on'); });
+    document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    document.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      document.body.classList.remove('drop-on');
+      const files = [...e.dataTransfer.files];
+      if (files.length) attachDropped(files, '加入');
+    });
+  }
+  document.addEventListener('focusout', (e) => { if (e.target.matches('[data-rename]') && renaming) commitRename(e.target, true); });
+  // 離開頁面或切到別的分頁時，正在產生的回答先存一次（比換頁時同步到伺服器的時機早，存到的內容才會帶走）
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && runs.size) save(); });
+  window.addEventListener('resize', closeChatMenu);
+  const csScroll = $('.cs-scroll');
+  if (csScroll) csScroll.addEventListener('scroll', closeChatMenu);
+  document.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-composer]')) return;
+    e.preventDefault();
+    if (isRunning()) return;
+    if (LIVE && state.attach.some((a) => a.busy)) { toast('檔案還在讀取，請稍等一下', 'file'); return; }
+    const text = e.target.querySelector('textarea').value.trim();
+    if (text) guardedSend(text);
+  });
+
+  /* ---------- 送出前的安全掃描：金鑰、密碼一律不能送；L1、L2 不該有個資 ---------- */
+  // 規則和伺服器共用（/_app/scan.js）；直接開 HTML 檔的原型沒有載入，就不掃描
+  const SCAN = window.APP_SCAN || null;
+  const findPII = (text) => (SCAN ? SCAN.scan(text).pii : []);
+  const maskSendPII = (text) => (SCAN ? SCAN.maskPII(text) : text);
+
+  // 這次送出會用的等級：對話已有的等級，或新對話的資料夾、知識空間、選單等級
+  function pendingLevel() {
+    const v = state.view;
+    if (v.type === 'chat' && chatOf(v.id)) return levelOf(chatOf(v.id));
+    const f = v.type === 'folder' ? folderOf(v.id) : folderOf(state.pickFolder);
+    const lv = f ? f.lv : state.lv;
+    return SCOPES[state.scope] ? Math.max(lv, SCOPES[state.scope].lv) : lv;
+  }
+  let piiPending = null;
+  // 對話框兩種用法：發現金鑰（只能回去修改）、發現個資（可以遮罩、照原文送出或回去修改）
+  function showScan(kind, hits, lv) {
+    const secret = kind === 'secret';
+    $('#piiTitle').textContent = secret ? '這段內容有金鑰或密碼' : '這段內容可能有個資';
+    $('#piiSub').textContent = secret ? '為了資安，金鑰、密碼不能送給 AI，任何資料等級都一樣。' : `這段對話是 ${LV[lv][0]}，內容會送到${LV[lv][1]}。`;
+    $('#piiFound').innerHTML = `<p><b>發現：</b>${esc(SCAN.count(hits))}</p>
+      <p class="pii-hits">${hits.slice(0, 4).map((h) => `${esc(SCAN.hide(h.value))}（${esc(h.where)}）`).join('、')}${hits.length > 4 ? ` 等 ${hits.length} 處` : ''}</p>`;
+    $('#piiNote').textContent = secret ? '請刪掉金鑰或密碼再送出；需要協助設定系統時，請洽資訊部。' : '個資屬於 L3 機密資料。遮罩會把這些內容換成「［身分證字號］」這類文字，AI 仍看得懂前後文。';
+    $$('#piiDlg [data-pii="raw"], #piiDlg [data-pii="mask"]').forEach((b) => { b.hidden = secret; });
+    $('#piiDlg').showModal();
+    $(`#piiDlg [data-pii="${secret ? 'edit' : 'mask'}"]`).focus();
+  }
+  function guardedSend(text) {
+    const lv = pendingLevel();
+    if (LIVE) {
+      // 送不出去的先擋下，問題留在輸入框：這個等級的模型還沒上線、檔案加起來超過上限
+      if (!LIVE.aiReady(lv)) {
+        toast(lv === 3 ? '問題沒有送出：地端模型還沒上線，L3 機密暫時不能使用 AI' : `問題沒有送出：${LV[lv][0]}的 AI 模型還沒設定`, 'lock');
+        piiBackToEdit(text);
+        return;
+      }
+      if (ctxChars(pendingFiles()) > CTX_MAX) {
+        toast(`附的檔案加起來超過 ${wan(CTX_MAX)} 萬字，問題沒有送出，請先移除一些檔案`, 'alert');
+        piiBackToEdit(text);
+        renderCtx();
+        return;
+      }
+    }
+    if (!SCAN) { send(text); return; }
+    const sources = [['訊息', text], ...state.attach.filter((a) => a[2]).map((a) => [a[0], a[2]])];
+    const found = sources.map(([where, t]) => [where, SCAN.scan(t)]);
+    const secrets = found.flatMap(([where, r]) => r.secret.map((h) => ({ ...h, where })));
+    const pii = lv >= 3 ? [] : found.flatMap(([where, r]) => r.pii.map((h) => ({ ...h, where })));
+    if (!secrets.length && !pii.length) { send(text); return; }
+    piiPending = text;
+    showScan(secrets.length ? 'secret' : 'pii', secrets.length ? secrets : pii, lv);
+  }
+  function piiBackToEdit(text) {
+    const ta = $('#cmain textarea');
+    if (!ta) return;
+    if (!ta.value.trim()) ta.value = text;
+    ta.focus();
+    syncSend();
+  }
+  $('#piiDlg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pii]');
+    if (!b || piiPending === null) return;
+    const text = piiPending;
+    piiPending = null;
+    $('#piiDlg').close();
+    if (b.dataset.pii === 'mask') {
+      state.attach.forEach((a) => { if (a[2]) a[2] = maskSendPII(a[2]); });
+      send(maskSendPII(text));
+      toast('已遮罩個資後送出', 'lock');
+    } else if (b.dataset.pii === 'raw') send(text);
+    else piiBackToEdit(text);
+  });
+  // 按 Esc 關掉：當作回去修改（用 cancel，關閉事件可能晚到，會誤清掉下一次的待送內容）
+  $('#piiDlg').addEventListener('cancel', () => {
+    if (piiPending === null) return;
+    const text = piiPending;
+    piiPending = null;
+    piiBackToEdit(text);
+  });
+
+  // 接上伺服器時真的讀檔案內容：先轉成文字，附在對話或存進資料夾
+  const sizeLabel = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  // 錄音檔先送語音服務轉成逐字稿；語音服務在雲端，只給 L1、L2 用
+  const isAudio = (name) => Boolean(LIVE && LIVE.audioExt.test(name));
+  async function readFile(x, lv) {
+    let r;
+    if (isAudio(x.name)) {
+      if (!LIVE.speech.ready) throw new Error('是錄音檔，語音轉文字還沒設定，請洽平台管理員');
+      if (lv > LIVE.speech.maxLevel) throw new Error(LIVE.speechBlocked(lv));
+      if (x.size > 200 * 1048576) throw new Error('錄音檔超過 200 MB（約 2 小時），請分段後再上傳');
+      r = await LIVE.upload('/speech/transcribe', x, { level: lv });
+    } else {
+      if (!READABLE.test(x.name)) throw new Error('目前讀得懂 PDF、Word（.docx）、純文字、CSV 和錄音檔，其他格式請先另存');
+      if (x.size > 20 * 1048576) throw new Error('檔案超過 20 MB，請分割後再上傳');
+      r = await LIVE.upload('/files/extract', x);
+    }
+    if (r.chars > FILE_MAX) throw new Error(`內容太長（約 ${Math.round(r.chars / 10000)} 萬字），請分批處理`);
+    return r.text;
+  }
+  async function attachLive(x, mode) {
+    const folder = mode === 'folder' ? currentFolder() : null;
+    const lv = folder ? folder.lv : pendingLevel();
+    const audio = isAudio(x.name);
+    const item = [x.name, audio ? '轉文字中…' : '讀取中…'];
+    item.busy = true;
+    if (folder || audio) toast(audio ? `正在把「${x.name}」轉成文字，長的錄音要幾分鐘…` : `正在讀取「${x.name}」…`, 'file');
+    if (!folder) { state.attach.push(item); renderAttach(); }
+    try {
+      item[2] = await readFile(x, lv);
+      item[1] = audio ? `${sizeLabel(x.size)} · 逐字稿` : sizeLabel(x.size);
+      delete item.busy;
+      if (folder) addToFolder(folder, [item]);
+      else renderAttach();
+    } catch (err) {
+      if (!folder) {
+        // 讀不了的檔案拿掉；同仁可能已經換到別的畫面，附件留在那個畫面的暫存裡，也一起拿掉
+        [state.attach, ...drafts.values()].forEach((list) => { const i = list.indexOf(item); if (i >= 0) list.splice(i, 1); });
+        renderAttach();
+      }
+      toast(`「${x.name}」${err.message}`, 'alert');
+    }
+  }
+
+  // 附加檔案：在資料夾頁會加進資料夾檔案
+  $('#fileInput').addEventListener('change', (e) => {
+    let files = [...e.target.files];
+    e.target.value = '';
+    if (!files.length) return;
+    if (LIVE) { files.forEach((x) => attachLive(x, fileMode)); return; }
+    // 原型展示版的「原本版本」：和正式平台一樣，只讀得懂 PDF、Word、純文字和 CSV（Excel、簡報、圖片是調整版本才加的）
+    if (window.APP_V1) {
+      const bad = files.filter((x) => !READABLE.test(x.name));
+      if (bad.length) toast(`「${bad[0].name}」讀不了：目前讀得懂 PDF、Word（.docx）、純文字和 CSV，其他格式請先另存`, 'alert');
+      files = files.filter((x) => READABLE.test(x.name));
+      if (!files.length) return;
+    }
+    const list = files.map((x) => [x.name, sizeLabel(x.size)]);
+    if (fileMode === 'folder') { addToFolder(currentFolder(), list); return; }
+    state.attach.push(...list);
+    renderAttach();
+    $('#cmain textarea').focus();
+  });
+  let fileMode = 'chat';
+  // 分享給單位的資料夾：檔案、指示、等級有變動就同步到伺服器；改成「只有你」就停止分享
+  async function syncShare(f, prev) {
+    if (!LIVE || (f.share === '僅自己' && (prev === undefined ? f.share : prev) === '僅自己')) return;
+    const path = `/folders/${encodeURIComponent(f.id)}/share`;
+    try {
+      if (f.share === '僅自己') await LIVE.api('DELETE', path);
+      else await LIVE.api('PUT', path, { name: f.name, desc: f.desc, instr: f.instr, lv: f.lv, files: f.files.filter((x) => x[2]) });
+    } catch (err) {
+      // 分享設定沒有改成功：畫面改回原本的設定，避免以為已經分享或已經停止分享
+      if (prev !== undefined && prev !== f.share) {
+        f.share = prev;
+        save();
+        if (state.view.type === 'folder' && state.view.id === f.id) render();
+      }
+      toast(`分享沒有更新：${err.message}`, 'alert');
+    }
+  }
+  function addToFolder(f, list) {
+    if (LIVE) {
+      const add = list.reduce((n, x) => n + x[2].length, 0);
+      const all = db.folders.reduce((n, d) => n + fileChars(d), 0);
+      if (fileChars(f) + add > FILE_MAX || all + add > STORE_MAX * 0.8) { toast(`「${f.name}」的檔案內容已滿，請先移除一些檔案`, 'alert'); return; }
+    }
+    // L1、L2 資料夾的檔案每次對話都會送出，存入前先遮罩個資
+    let masked = 0;
+    if (f.lv < 3) list.forEach((x) => {
+      const n = x[2] ? findPII(x[2]).length : 0;
+      if (n) { x[2] = maskSendPII(x[2]); masked += n; }
+    });
+    const ta = $('#cmain textarea');
+    const draft = ta ? ta.value : '';
+    f.files.push(...list);
+    save();
+    syncShare(f);
+    render();
+    const ta2 = $('#cmain textarea');
+    if (ta2) { ta2.value = draft; syncSend(); }
+    toast(masked ? `已加進「${f.name}」，並遮罩 ${masked} 處疑似個資` : `已把 ${list.length} 個檔案加進「${f.name}」`, masked ? 'lock' : 'folder');
+  }
+
+  // 新增資料夾
+  function openDialog() {
+    const form = $('#folderForm');
+    form.reset();
+    $$('.seg[data-dlg="lv"] button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.val === '2'));
+    $$('.seg[data-dlg="share"] button').forEach((b, i) => b.setAttribute('aria-pressed', i === 0));
+    folderDlgDesc();
+    $('#folderDlg').showModal();
+    $('#fName').focus();
+  }
+  // 新增資料夾：選等級、分享對象時，下面直接寫出差別（和「修改資料安全設定」同一套說明）
+  function folderDlgDesc() {
+    $('#fLvDesc').textContent = lvChoiceDesc(Number($('.seg[data-dlg="lv"] [aria-pressed="true"]').dataset.val));
+    $('#fShareDesc').textContent = whoDesc($('.seg[data-dlg="share"] [aria-pressed="true"]').dataset.val);
+  }
+  /* ---------- 資料夾的安全設定：調低等級、調成 L3、擴大分享要先提醒 ---------- */
+  // 沒有按下的按鈕時（例如舊資料的分享對象對不上）就當作第一個，不讓對話框壞掉
+  const secPick = (k) => ($(`[data-sec="${k}"] [aria-pressed="true"]`) || $(`[data-sec="${k}"] button`)).dataset.val;
+  // 開啟對話框時掃描資料夾檔案與指示裡的個資：L3 資料夾的檔案沒有遮罩，調低等級前要先處理
+  let secPII = [];
+  const folderPII = (f) => (SCAN ? [...f.files.filter((x) => x[2]).map((x) => [x[0], x[2]]), ['給 AI 的指示', f.instr || '']]
+    .flatMap(([where, t]) => SCAN.scan(t).pii.map((h) => ({ ...h, where }))) : []);
+  const secMask = (f, lv) => lv < f.lv && lv < 3 && secPII.length > 0; // 這次調低要不要先遮罩
+  function secWarnings(f, lv, share) {
+    const out = [];
+    if (lv < f.lv) out.push(lv === 1 ? `調成 L1 後，內容會${LIVE ? `改${LIVE.where(1)}` : '傳到外部的雲端模型處理'}，只能放公開資料。請先確認裡面沒有內部資料或個資。` :`調低後，內容改由${sp(LV[lv][1])}處理，不再是${LV[f.lv][1]}。請先確認裡面沒有機密資料或個資。`);
+    if (secMask(f, lv)) out.push(`資料夾的檔案或指示裡有疑似個資：${SCAN.count(secPII)}。按「遮罩後調低」會先把這些內容換成「［身分證字號］」這類文字，再調低等級。`);
+    // 調成 L3：資料夾裡的對話會一起變成 L3，之後不會改回來，紀錄也只保存 30 天
+    if (LIVE && lv === 3 && f.lv < 3) {
+      const n = db.chats.filter((x) => x.folder === f.id).length;
+      out.push(`調成 L3 後，${n ? `這個資料夾的 ${n} 段對話也會一起變成 L3 機密` : '之後在這裡的對話都是 L3 機密'}，就算再把資料夾調低也不會改回來；L3 的紀錄只保存 30 天，到期自動刪除。${LIVE.aiReady(3) ? '' : '地端模型上線前，這些對話都無法回答。'}`);
+    }
+    if (share !== '僅自己' && f.share === '僅自己') out.push(`${share}${LIVE ? '的同仁' : ''}都會看到這個資料夾的檔案和指示。${lv === 3 ? '這是 L3 機密資料，請先確認這些同仁都有權限。' : ''}`);
+    return out;
+  }
+  function renderSec() {
+    const f = folderOf(state.view.id);
+    const lv = Number(secPick('lv'));
+    const share = secPick('share');
+    $('#secLvDesc').textContent = lvChoiceDesc(lv);
+    $('#secShareDesc').textContent = whoDesc(share);
+    const warns = secWarnings(f, lv, share);
+    const box = $('#secWarn');
+    box.hidden = !warns.length;
+    box.innerHTML = warns.map((w) => `<p>${esc(w)}</p>`).join('');
+    $('#secSave').textContent = secMask(f, lv) ? '遮罩後調低' : warns.length ? '確認修改' : '儲存';
+  }
+  function openSec() {
+    const f = folderOf(state.view.id);
+    $('#secName').textContent = `「${f.name}」資料夾`;
+    secPII = LIVE ? folderPII(f) : [];
+    $$('[data-sec="lv"] button').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.val) === f.lv));
+    // 分享對象只分「只有你」和「我的單位」：舊資料存的單位名稱對不上，也算是「我的單位」
+    $$('[data-sec="share"] button').forEach((b, i) => b.setAttribute('aria-pressed', i === 0 ? f.share === '僅自己' : f.share !== '僅自己'));
+    renderSec();
+    $('#secDlg').showModal();
+  }
+  $('#secForm').addEventListener('submit', () => {
+    const f = folderOf(state.view.id);
+    const lv = Number(secPick('lv'));
+    const share = secPick('share');
+    const risky = secWarnings(f, lv, share).length > 0;
+    if (lv === f.lv && share === f.share) return;
+    const masking = secMask(f, lv);
+    if (masking) {
+      f.files.forEach((x) => { if (x[2]) x[2] = maskSendPII(x[2]); });
+      f.instr = maskSendPII(f.instr || '');
+    }
+    const prev = f.share;
+    // 只有分享中（或剛停止分享）的資料夾會同步到伺服器，伺服器才會留稽核紀錄；只有自己看得到的資料夾不會
+    const audited = LIVE ? share !== '僅自己' || prev !== '僅自己' : risky;
+    f.lv = lv;
+    f.share = share;
+    save();
+    syncShare(f, prev);
+    render();
+    const note = audited ? '，這次變更會留下稽核紀錄' : '';
+    toast(masking ? `已遮罩 ${secPII.length} 處疑似個資並調低等級${note}` : audited ? `已更新資料安全設定${note}` : '已更新資料安全設定', 'lock');
+  });
+
+  $('#folderForm').addEventListener('submit', (e) => {
+    const name = $('#fName').value.trim();
+    if (!name) { e.preventDefault(); return; }
+    const f = {
+      id: uid('f'),
+      name,
+      desc: $('#fDesc').value.trim(),
+      instr: $('#fInstr').value.trim(),
+      lv: Number($('.seg[data-dlg="lv"] [aria-pressed="true"]').dataset.val),
+      share: $('.seg[data-dlg="share"] [aria-pressed="true"]').dataset.val,
+      files: [],
+    };
+    db.folders.unshift(f);
+    save();
+    syncShare(f, '僅自己');
+    go({ type: 'folder', id: f.id });
+    toast(`已建立資料夾「${name}」`, 'folder');
+  });
+
+  // 深淺色（切換按鈕是標題列右邊的月亮，platform.js 放上去的）
+  const root = document.documentElement;
+  if (!root.dataset.theme) root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+
+  /* ---------- 初始化：首頁送來的問題直接開新對話 ---------- */
+  const params = new URLSearchParams(location.search);
+  if (LV[params.get('lv')]) state.lv = Number(params.get('lv'));
+  if (SCOPES[params.get('space')]) state.scope = params.get('space'); // 從「行政小幫手」「研究資料庫檢索」進來
+  // 從首頁送出：問題和檔案放在這個分頁的 sessionStorage（不放網址，太長會打不開，也不會留在網址和瀏覽紀錄），
+  // 網址只帶等級和選的工作資料夾。站內搜尋「問 AI」等短的連結仍用 ?q=
+  if (folderOf(params.get('folder'))) state.pickFolder = params.get('folder');
+  const fromHome = params.get('from') === 'home';
+  let q = params.get('q');
+  let carried = null;
+  try {
+    if (fromHome) q = sessionStorage.getItem('aiwb-home-q') || q;
+    carried = JSON.parse(sessionStorage.getItem('aiwb-home-attach'));
+  } catch (e) {}
+  try { sessionStorage.removeItem('aiwb-home-q'); sessionStorage.removeItem('aiwb-home-attach'); } catch (e) {}
+  let carriedLost = false; // 首頁的檔案沒讀好（正式版要有檔案文字）：請同仁在這裡重新附加
+  if (fromHome && Array.isArray(carried)) {
+    const list = carried.filter((a) => Array.isArray(a) && a[0]).map((a) => [String(a[0]), String(a[1] || ''), ...(typeof a[2] === 'string' ? [a[2]] : [])]);
+    const usable = LIVE ? list.filter((a) => typeof a[2] === 'string') : list.map(([n, s]) => [n, s]);
+    carriedLost = usable.length < list.length;
+    state.attach = usable;
+  }
+  if (LIVE) {
+    // 「我的單位」：分享給同單位同仁（同仁只能使用，不能修改）
+    $$('[data-dlg="share"] button:not(:first-child), [data-sec="share"] button:not(:first-child)').forEach((b) => { b.dataset.val = LIVE.user.unit; });
+    // 伺服器一律分享給登入者目前的單位：舊資料存的單位名稱對不上時，改成目前的單位
+    db.folders.forEach((f) => { if (f.share !== '僅自己') f.share = LIVE.user.unit; });
+    // 選檔視窗只列出讀得懂的格式（和工具頁、知識庫相同）；錄音檔要語音服務設定好才列
+    $('#fileInput').accept = `.pdf,.docx,.txt,.md,.csv,.tsv,.json,.log${LIVE.speech.ready ? `,${LIVE.audioAccept}` : ''}`;
+    if (!localStorage.getItem(STORE)) save();
+    // 從通知打開別人分享的資料夾
+    if (folderOf(params.get('open'))) state.view = { type: 'folder', id: params.get('open') };
+  }
+  if (chatOf(params.get('chat'))) state.view = { type: 'chat', id: params.get('chat') };
+  if (V2) {
+    // 早一點存下來的資料沒有資料夾的常用流程與輸出格式：補上示範資料
+    db.folders.forEach((f) => { const d = DEFAULT.folders.find((x) => x.id === f.id); if (d && f.flows === undefined) { f.flows = d.flows; f.formats = d.formats; } });
+    // 工具頁按「放進工作資料夾」的結果：加進資料夾的檔案和最新成果
+    const adds = lsGet('aiwb-folder-add', []);
+    adds.forEach((a) => { const f = db.folders.find((x) => x.id === a.folder); if (f) { f.files.push([a.name, a.size]); f.results = [{ name: a.name, from: a.from }, ...(f.results || [])]; } });
+    if (adds.length) { lsSet('aiwb-folder-add', []); save(); }
+    if (folderOf(params.get('openFolder'))) state.view = { type: 'folder', id: params.get('openFolder') };
+  }
+  render();
+  // 調整版本：從 Prompt 範本庫的「常用流程」點進來（?flow=），把做法帶進輸入框
+  if (V2 && params.get('flow') && !q) {
+    const fl = flowOf(params.get('flow'));
+    if (fl && fl.kind === 'chat') { if (fl.folder && folderOf(fl.folder)) { state.view = { type: 'folder', id: fl.folder }; render(); } useFlow(fl.id); }
+  }
+  // 調整版本：?art=1 打開這段對話最新的成果和修改處（展示版的「選擇版本」頁用）
+  if (V2 && params.get('art') && state.view.type === 'chat') {
+    const x = chatOf(state.view.id);
+    const i = x.msgs.map((m) => Boolean(m.art)).lastIndexOf(true);
+    if (i >= 0) openArt(x.id, i, x.msgs[i].art.versions.length > 1 ? 'diff' : 'doc', true);
+  }
+  if (q || fromHome) history.replaceState(null, '', location.pathname);
+  if (q) {
+    if (carriedLost) {
+      $('#cmain textarea').value = q;
+      syncSend();
+      toast('有些首頁附的檔案沒有帶過來，請按「加入資料」重新附加再送出', 'file');
+    } else guardedSend(q);
+  }
+})();
+</script>
+<script src="platform.js"></script>
+</body>
+</html>
